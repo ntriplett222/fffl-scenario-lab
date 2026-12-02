@@ -48,3 +48,10 @@ All standings and seed calculations derive from the schedule and finalized score
 ## Files
 
 `index.html`, `style.css`, `app.js`, `engine.js`: shared dashboard and engine. `data/season-2026.json`: canonical snapshot through W12, with 72 completed games/144 scores reconciled. `data/history/`: archive and index. `data/embedded.js`: offline copy. `scripts/import-week.mjs`: append and validate. `scripts/validate.mjs`: consistency checks. `.github/workflows/validate.yml`: CI. The 2026 season is the initial supported season; new season rollover and playoff rounds are outside v1.
+
+## v1.1 — Playoff Machine and trend history
+
+- What-if Lab now uses one-tap team winner buttons, explicit week tabs for every remaining regular-season week, an immediate projected bracket and seed table, and a mobile sticky team/seed/odds panel with week switching and a Full standings toggle. Selections persist across week tabs. Reset all or clear the active week. Exact-score and tie choices are optional; click Apply scores after entering both values.
+- Expected-score favorites are not necessarily the same as highest win probability. Winner-only selections enforce the chosen outcome for the illustrative bracket with estimated scores, not guaranteed season PF tiebreakers. Conditional odds update automatically using 10,000 fixed-seed samples in a Web Worker; unmodified baseline remains 20,000. Offline/no-worker fallback uses 5,000 samples. Unselected matchups remain modeled.
+- CFP trends show the previous rank and the four most recent completed weeks recalculated with a consistent formula. Weekly snapshot comparison adds prior/current ESPN odds, records and PF added. Week 11 is restored with independently checked records/PF/PA and ESPN odds; Week 12 lineup projections were not available, so the archived Week 11 model is historical-only and is not the original simulation.
+- Install the v1.1 patch by uploading its **contents** to the existing repository root, overwriting the included files. Do not replace the canonical season file, embedded snapshot, validation workflow or existing Week 12 archive. Check Actions, then refresh the hosted app.
