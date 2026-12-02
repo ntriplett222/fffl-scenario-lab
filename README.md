@@ -1,0 +1,50 @@
+# FFFL Scenario Lab — 2026
+
+Static, mobile-first, GitHub Pages-ready dashboard inspired by the F1 Scenario Lab. No API credentials, backend, packages, or account login. This is a working starter, not yet deployed.
+
+## Quick start
+
+- Extract the ZIP, open `index.html` directly for an offline preview (the embedded snapshot is bundled), or run `python -m http.server 8000` in this directory and visit `http://localhost:8000` for full history/fetch behavior.
+- Create a **separate** GitHub repository (suggested `fffl-scenario-lab`). Copy the entire folder, including `.github`, to the repository root. Push to `main`. Enable GitHub Pages: Settings → Pages → Deploy from a branch → main → / (root). The suggested URL is `https://ntriplett222.github.io/fffl-scenario-lab/` after deployment, not active now.
+- GitHub Pages is normally public: team nicknames, scores and forecast inputs in this package are visible to anyone with the link and repository contents can be indexed. No manager real names, screenshots, roster names or credentials are published. If access needs restricting, choose authenticated hosting instead of this public Pages deployment.
+- Open in Safari or Chrome; add to Home Screen using the browser share/menu. Refresh pulls the published snapshot with a cache-busting query. Offline fallback refers to bundled or previously loaded data; this starter does not include an installable service worker.
+
+## Weekly workflow — the contract
+
+1. In our weekly ChatGPT conversation provide: all six final matchup scores, the ESPN standings including PF and PA and odds, and the next-week team projections (rosters if lineup adjustments are useful). Attach the current canonical JSON or supply its GitHub URL. Keep finalized and projected scores distinct.
+2. Export the next-week update template from the app's **Updates** tab, or use `data/week-13-update-template.json`. Ask ChatGPT to fill it from the screenshots. Review any score discrepancies and all lineup adjustments before accepting the file.
+3. Preview the JSON in the browser: Updates → Preview weekly JSON. This updates only your local tab; it does not publish.
+4. Save the filled packet, e.g. `week-13-update.json`, then run from the repository root:
+
+   ```sh
+   node scripts/import-week.mjs /path/to/week-13-update.json --dry-run
+   node scripts/import-week.mjs /path/to/week-13-update.json
+   node scripts/validate.mjs
+   git diff
+   git add data
+   git commit -m "Publish Week 13 final results"
+   git push
+   ```
+
+5. The importer validates the base week, all six scheduled pairings, actual scores, all 12 independent standings records and PF/PA totals. It creates an archived snapshot, refreshes canonical JSON and bundled offline data, and updates the archive selector. Existing archives cannot be overwritten by the weekly append flow. The CI workflow verifies consistency after a commit; use a pull request with required checks if desired for pre-merge protection. Pages republishes from `main`.
+
+### Prompt to reuse each week
+
+> Update FFFL Scenario Lab from the attached canonical snapshot and new ESPN scoreboard, standings and roster projections. Treat only confirmed completed matchups as actual. Fill the next-week packet using stable team IDs and existing schedule orientation. Reconcile all 12 records, PF and PA against the independent standings. Keep raw starter projections and adjusted projections separate; explain each adjustment, flag missing inputs, and set projections to null if unavailable. Do not fabricate data or modify earlier weeks. Return a validated JSON packet plus a short summary of discrepancies and assumptions.
+
+## Views
+
+- Playoff picture: coherent expected-score bracket, odds, actual standings and upcoming games.
+- CFP rankings: current all-play, SOR surplus, PF and previous-week trend using a consistent formula.
+- Team lab: simulated seed distribution, most common record, pivotal game, conditional odds, rooting guide and Jerk Role.
+- What-if lab: lock any upcoming winner or enter scores, inspect resulting seeds, and recalculate conditional odds; export/import personal scenarios separately from official data.
+- Results: finalized scores and remaining schedule.
+- Updates: import and preview weekly JSON, review input assumptions, export snapshot or template; archive selector for weekly history.
+
+## Model v1
+
+All standings and seed calculations derive from the schedule and finalized scores, not handwritten summary tables. The two division winners get seeds 1–2 ordered by record then PF, the five best remaining teams get seeds 3–7, seed 1 receives the bye. Exact matchup ties count half a win (assumption; confirm league settings); identical season record AND PF use stable team ID as a provisional last tiebreaker (unknown official secondary rule). Model probabilities are fixed-seed 20,000-run independent historical-score resampling; for the next week, historical score deviations are centered around a 50/50 blend of historical mean and adjusted lineup projection. Later weeks are historical only. Winner locks sample conditional scores (bounded rejection with a minimal-margin fallback); exact score locks are deterministic. The illustrative bracket uses expected scores and is not the most probable joint outcome. Best/worst are observed simulation ranges, not exact mathematical bounds. No injuries beyond screenshot-derived adjustments, correlations, or live ESPN API. This starter uses explicit revised lineup estimates, not the exact inputs of the previous 300,000-run graphics; expect some probability differences. Every displayed figure is recalculated from the same inputs. CFP formula: 40% all-play win rate, 30% normalized SOR surplus, 20% min-max PF, 10% win rate; SOR expected wins based on other teams' weekly scores against each scheduled opponent. Trend re-evaluates prior completed week using same formula. Jerk Role when either modeled or ESPN odds below 75%, own playoff gain under 10 pp and opponent relevant postseason odds loss ≥10 pp. Rooting guide compares each game's outcome independently, not a guaranteed joint path.
+
+## Files
+
+`index.html`, `style.css`, `app.js`, `engine.js`: shared dashboard and engine. `data/season-2026.json`: canonical snapshot through W12, with 72 completed games/144 scores reconciled. `data/history/`: archive and index. `data/embedded.js`: offline copy. `scripts/import-week.mjs`: append and validate. `scripts/validate.mjs`: consistency checks. `.github/workflows/validate.yml`: CI. The 2026 season is the initial supported season; new season rollover and playoff rounds are outside v1.

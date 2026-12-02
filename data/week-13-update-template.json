@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "season": 2026,
+  "baseCompletedWeek": 12,
+  "completedWeek": 13,
+  "asOf": "YYYY-MM-DD",
+  "games": [
+    {
+      "a": "wod",
+      "b": "chuba",
+      "scoreA": null,
+      "scoreB": null
+    },
+    {
+      "a": "doug",
+      "b": "hot",
+      "scoreA": null,
+      "scoreB": null
+    },
+    {
+      "a": "got",
+      "b": "dak",
+      "scoreA": null,
+      "scoreB": null
+    },
+    {
+      "a": "wow",
+      "b": "meg",
+      "scoreA": null,
+      "scoreB": null
+    },
+    {
+      "a": "nix",
+      "b": "rick",
+      "scoreA": null,
+      "scoreB": null
+    },
+    {
+      "a": "ench",
+      "b": "oj",
+      "scoreA": null,
+      "scoreB": null
+    }
+  ],
+  "standingsCheck": {
+    "wod": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "ench": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "doug": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "got": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "wow": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "nix": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "chuba": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "meg": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "dak": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "hot": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "rick": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    },
+    "oj": {
+      "wins": null,
+      "losses": null,
+      "ties": null,
+      "pf": null,
+      "pa": null,
+      "espnPlayoffPct": null
+    }
+  },
+  "projections": {
+    "week": 14,
+    "teams": {
+      "wod": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "ench": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "doug": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "got": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "wow": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "nix": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "chuba": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "meg": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "dak": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "hot": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "rick": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      },
+      "oj": {
+        "starter": null,
+        "adjusted": null,
+        "note": ""
+      }
+    }
+  },
+  "sourceNotes": [
+    "Replace with verified scoreboard/standings and projection assumptions. Set projections to null if not supplied."
+  ]
+}
