@@ -18,8 +18,40 @@ function add(a,b,x,y){a.pf+=x;b.pf+=y;a.pa+=y;b.pa+=x;if(x>y){a.wins++;b.losses+
 const wt=t=>t.wins+t.ties/2;
 function order(a,b){return wt(b)-wt(a)||b.pf-a.pf||a.id.localeCompare(b.id)}
 function seeds(s){let sorted=s.slice().sort(order), champs=[...new Set(sorted.map(t=>t.division))].map(div=>sorted.find(t=>t.division===div)).sort(order);return champs.concat(sorted.filter(t=>!champs.includes(t))).map((t,i)=>({...t,seed:i+1}))}
-function cfps(d){let s=standings(d),m=Object.fromEntries(s.map(t=>[t.id,t])),n=s.length,w=d.completedWeek;for(let t of s){t.ap=0;t.expected=0}for(let i=0;i<w;i++){for(let t of s){let x=t.history[i];t.ap+=s.filter(u=>u.id!==t.id).reduce((z,u)=>z+(x>u.history[i]?1:x===u.history[i]?0.5:0),0)}for(const g of d.weeks[i].games){for(const [id,opp] of [[g.a,g.b],[g.b,g.a]]){let target=m[opp].history[i];m[id].expected+=s.filter(u=>u.id!==opp).reduce((z,u)=>z+(u.history[i]>target?1:u.history[i]===target?0.5:0),0)/(n-1)}}}
- const min=Math.min(...s.map(t=>t.pf)),max=Math.max(...s.map(t=>t.pf));for(let t of s){t.allPlay=t.ap/(w*(n-1));t.sor=wt(t)-t.expected; t.sorScaled=(t.sor/w+1)/2;t.scoring=max===min?.5:(t.pf-min)/(max-min);t.power=.4*t.allPlay+.3*t.sorScaled+.2*t.scoring+.1*wt(t)/w}return s.sort((a,b)=>b.power-a.power||order(a,b)).map((t,i)=>({...t,rank:i+1}))}
+// CFP v2: original infographic methodology (all four metrics min-max normalized).
+const halfWin=(a,b)=>a>b?1:a===b?.5:0;
+function scoreCFP(s,w){
+ const keys=['allPlay','sorRate','scoringRate','winRate'];
+ const ranges=Object.fromEntries(keys.map(k=>[k,[Math.min(...s.map(t=>t[k])),Math.max(...s.map(t=>t[k]))]]));
+ for(const t of s){const norm=k=>{const [lo,hi]=ranges[k];return hi===lo?.5:(t[k]-lo)/(hi-lo)};t.power=.4*norm('allPlay')+.3*norm('sorRate')+.2*norm('scoringRate')+.1*norm('winRate')}
+ return s.sort((a,b)=>b.power-a.power||order(a,b)).map((t,i)=>({...t,rank:i+1}));
+}
+function cfps(d){
+ const s=standings(d),m=Object.fromEntries(s.map(t=>[t.id,t])),n=s.length,w=d.completedWeek;
+ for(const t of s){t.ap=0;t.expected=0}
+ for(let i=0;i<w;i++){
+  for(const t of s)for(const u of s)if(t.id!==u.id)t.ap+=halfWin(t.history[i],u.history[i]);
+  for(const g of d.weeks[i].games)for(const [id,opp] of [[g.a,g.b],[g.b,g.a]]){
+   const target=m[opp].history[i];m[id].expected+=s.filter(u=>u.id!==id&&u.id!==opp).reduce((z,u)=>z+halfWin(u.history[i],target),0)/(n-2);
+  }
+ }
+ for(const t of s){t.allPlay=t.ap/(w*(n-1));t.sor=wt(t)-t.expected;t.sorRate=t.sor/w;t.scoringRate=t.pf/w;t.winRate=wt(t)/w}
+ return scoreCFP(s,w);
+}
+// Exact expected metrics under the current independent empirical score distributions.
+// Equivalent to averaging infinitely many draws; no playoff seed rules enter this calculation.
+function projectedCFP(d){
+ const s=cfps(d),m=Object.fromEntries(s.map(t=>[t.id,t])),n=s.length,w=d.regularSeasonWeeks;
+ if(d.completedWeek===w)return s;
+ for(const t of s){t.expectedWins=wt(t);t.expectedPF=t.pf}
+ for(const week of d.weeks.slice(d.completedWeek)){
+  const samples=Object.fromEntries(s.map(t=>{const shift=center(d,t,week.week)-mean(t.history);return [t.id,t.history.map(x=>x+shift)]}));
+  const probs={};for(const t of s){t.expectedPF+=mean(samples[t.id]);probs[t.id]={};for(const u of s){if(t.id===u.id)continue;let z=0;for(const a of samples[t.id])for(const b of samples[u.id])z+=halfWin(a,b);probs[t.id][u.id]=z/(samples[t.id].length*samples[u.id].length);t.ap+=probs[t.id][u.id]}}
+  for(const g of week.games)for(const [id,opp] of [[g.a,g.b],[g.b,g.a]]){m[id].expectedWins+=probs[id][opp];m[id].expected+=s.filter(u=>u.id!==id&&u.id!==opp).reduce((z,u)=>z+probs[u.id][opp],0)/(n-2)}
+ }
+ for(const t of s){t.allPlay=t.ap/(w*(n-1));t.sor=t.expectedWins-t.expected;t.sorRate=t.sor/w;t.scoringRate=t.expectedPF/w;t.winRate=t.expectedWins/w}
+ return scoreCFP(s,w);
+}
 function mean(a){return a.reduce((x,y)=>x+y,0)/a.length}
 function center(d,t,w){let h=mean(t.history),p=d.projections;if(p&&p.week===w)return .5*h+.5*p.teams[t.id].adjusted;return h}
 function future(d){return d.weeks.slice(d.completedWeek).flatMap(w=>w.games.map(g=>({...g,week:w.week,key:w.week+':'+g.a+':'+g.b})))}
@@ -28,5 +60,5 @@ function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(
 function forecast(d,overrides={},runs=20000){let base=standings(d),gs=future(d),r=rng(20261202+d.completedWeek),n=base.length,ix=Object.fromEntries(base.map((t,i)=>[t.id,i])),dist=base.map(()=>Array(12).fill(0)), rec=base.map(()=>({})),cond=gs.map(()=>[0,1].map(()=>({n:0,play:Array(n).fill(0),top4:Array(n).fill(0),bye:Array(n).fill(0),seedSum:Array(n).fill(0)})));let m=gs.map(g=>{let a=ix[g.a],b=ix[g.b];return {a,b,key:g.key,week:g.week,ca:center(d,base[a],g.week)-mean(base[a].history),cb:center(d,base[b],g.week)-mean(base[b].history)}});
  for(let k=0;k<runs;k++){let s=base.map(t=>({...t})),out=[];for(let g of m){let a=s[g.a],b=s[g.b],o=overrides[g.key]||{},x,y;const draw=()=>[a.history[Math.floor(r()*a.history.length)]+g.ca,b.history[Math.floor(r()*b.history.length)]+g.cb];if(num(o.a)&&num(o.b)){x=o.a;y=o.b}else { [x,y]=draw();if(o.winner){let good=()=>o.winner===a.id?x>y:y>x;let j=0;while(!good()&&j++<100){[x,y]=draw()}if(!good()){if(o.winner===a.id)x=y+.5;else y=x+.5}}}add(a,b,x,y);out.push(x===y?-1:x>y?0:1)}let rank=seeds(s);for(let i=0;i<n;i++){let t=rank[i],j=ix[t.id];dist[j][i]++;let key=t.wins+'-'+t.losses+(t.ties?'-'+t.ties:'');rec[j][key]=(rec[j][key]||0)+1}for(let h=0;h<gs.length;h++){if(out[h]<0)continue;let c=cond[h][out[h]];c.n++;for(let i=0;i<n;i++){let j=ix[rank[i].id];c.play[j]+=i<7;c.top4[j]+=i<4;c.bye[j]+=i===0;c.seedSum[j]+=i+1}}}
  const pct=x=>100*x/runs;let teams=base.map((t,i)=>{let a=dist[i], mode=a.indexOf(Math.max(...a))+1, rr=Object.entries(rec[i]).sort((a,b)=>b[1]-a[1])[0];return {...t,play:pct(a.slice(0,7).reduce((x,y)=>x+y,0)),top4:pct(a.slice(0,4).reduce((x,y)=>x+y,0)),bye:pct(a[0]),likelySeed:mode,modeRecord:rr[0],modeRecordPct:pct(rr[1]),distribution:a.map(pct),best:a.findIndex(x=>x>0)+1,worst:a.findLastIndex(x=>x>0)+1}});let games=gs.map((g,i)=>({...g,pA:100*cond[i][0].n/runs,pB:100*cond[i][1].n/runs,conditional:cond[i].map(c=>({n:c.n,teams:Object.fromEntries(base.map((t,j)=>[t.id,{play:c.n?100*c.play[j]/c.n:null,top4:c.n?100*c.top4[j]/c.n:null,bye:c.n?100*c.bye[j]/c.n:null,meanSeed:c.n?c.seedSum[j]/c.n:null}]))}))}));return {runs,teams,games,projected:deterministic(d,overrides)}}
-root.FFFL={validate,standings,seeds,cfps,forecast,deterministic,future,center,copy};
+root.FFFL={validate,standings,seeds,cfps,projectedCFP,forecast,deterministic,future,center,copy};
 })(typeof globalThis!=='undefined'?globalThis:this);
