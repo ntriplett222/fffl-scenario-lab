@@ -1,14 +1,15 @@
 name: ESPN Refresh and Publish
 on:
-  schedule:
-    # Every five minutes, offset from the top of the hour.
-    - cron: '2-57/5 * * * *'
   workflow_dispatch:
     inputs:
       refresh_espn:
         description: Collect fresh ESPN projections before deployment
         type: boolean
         default: true
+      scheduled_poll:
+        description: Automated cloud poll (skip deployment if nothing changed)
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths-ignore:
@@ -41,7 +42,7 @@ jobs:
           node scripts/validate.mjs
           node scripts/validate-odds-history.mjs
       - name: Collect ESPN data and check weekly rollover
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_espn)
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_espn
         env:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
@@ -77,7 +78,7 @@ jobs:
             git push origin HEAD:main
             changed=true
           fi
-          if [ "$changed" = true ] || [ "${{ github.event_name }}" != schedule ]; then
+          if [ "$changed" = true ] || [ "${{ inputs.scheduled_poll }}" != true ]; then
             echo 'deploy=true' >> "$GITHUB_OUTPUT"
           else
             echo 'deploy=false' >> "$GITHUB_OUTPUT"

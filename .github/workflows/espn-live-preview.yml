@@ -1,9 +1,11 @@
 name: ESPN Live Forecast Preview
 on:
-  schedule:
-    # UTC, every five minutes, offset from the top of the hour.
-    - cron: '2-59/5 * * * *'
   workflow_dispatch:
+    inputs:
+      game_aware:
+        description: Check active/recent NFL games before running preview
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -22,6 +24,7 @@ jobs:
         id: gate
         env:
           EVENT_NAME: ${{ github.event_name }}
+          GAME_AWARE: ${{ inputs.game_aware }}
         run: |
           python3 - <<'PY'
           import importlib.util
@@ -40,7 +43,7 @@ jobs:
           if week > base['regularSeasonWeeks']:
               output(False, 'Regular season complete; live regular-season preview skipped.')
               raise SystemExit(0)
-          if os.environ['EVENT_NAME'] == 'workflow_dispatch':
+          if os.environ['EVENT_NAME'] == 'workflow_dispatch' and os.environ.get('GAME_AWARE') != 'true':
               output(True, 'Manual execution: running full preview.')
               raise SystemExit(0)
 
