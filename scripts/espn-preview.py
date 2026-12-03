@@ -30,7 +30,9 @@ def build(base, fetch=C.fetch):
         C.require(len(rows)==12 and len({r[0] for r in rows})==12, f'W{week}: incomplete team coverage')
         teams={}
         for tid,slots,covered,total,has_live,has_proj in rows:
-            C.require(slots==9 and covered==9 and C.numeric(total) and total>=0, f'W{week}: incomplete starter projections for {tid}')
+            C.require(0<=slots<=C.STARTER_SLOTS and covered==slots and C.numeric(total) and total>=0, f'W{week}: missing projection data for occupied starters on {tid} ({covered}/{slots})')
+            if slots<C.STARTER_SLOTS:
+                print(f'W{week} {tid}: {slots}/{C.STARTER_SLOTS} occupied starter slots; {C.STARTER_SLOTS-slots} empty; starter projection {total:.1f}')
             teams[tid]={'starter':round(total,4),'adjusted':round(total,4),'note':'ESPN current starters; no estimated substitutions'}
         weeks[str(week)]={'week':week,'teams':teams}
         if week==current:

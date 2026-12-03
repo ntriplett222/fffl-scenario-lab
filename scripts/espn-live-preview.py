@@ -46,8 +46,7 @@ def explicit_actual(entry,week):
     value=pool.get('appliedStatTotal'); return (value if C.numeric(value) else None),False
 
 def classify(side,week,valid,states):
-    roster=(side.get('rosterForCurrentScoringPeriod') or {}).get('entries') or []
-    starters=[e for e in roster if isinstance(e.get('lineupSlotId'),int) and e['lineupSlotId'] not in (20,21)]
+    starters=C.occupied_starters(side,week)
     counts={k:0 for k in ('pre','in','final','bye','unknown')}; remaining=weight=0.; actuals=[]; explicit=0; complete=True
     for e in starters:
         pool=e.get('playerPoolEntry') or {}; player=pool.get('player') or {}; pid=player.get('proTeamId'); proj=C.player_projection(e,week)
@@ -61,11 +60,11 @@ def classify(side,week,valid,states):
     score=side.get('totalPointsLive'); projected=side.get('totalProjectedPointsLive')
     score=score if C.numeric(score) else None; projected=projected if C.numeric(projected) else None
     state='unavailable'; reason='incomplete game-state or score coverage'; frac=None
-    if len(starters)==9 and complete and counts['unknown']==0 and score is not None:
-        if counts['in']==0 and counts['final']==0 and counts['pre']>0 and abs(score)<0.001:
+    if complete and counts['unknown']==0 and score is not None:
+        if counts['in']==0 and counts['final']==0 and (counts['pre']>0 or (not starters and all(v[0]=='pre' for v in states.values()))) and abs(score)<0.001:
             state='pregame'; reason='no active starters have started'; frac=1.
-        elif counts['in']==0 and counts['pre']==0 and len(actuals)==9 and all(C.numeric(v) for v in actuals) and abs(sum(actuals)-score)<.001:
-            state='locked'; reason='all starters done or bye; player points reconcile'; frac=0.
+        elif counts['in']==0 and counts['pre']==0 and len(actuals)==len(starters) and all(C.numeric(v) for v in actuals) and abs(sum(actuals)-score)<.001:
+            state='locked'; reason='all occupied starters done or bye; points reconcile; assumes current lineup remains unchanged'; frac=0.
         elif weight>0 and remaining>0 and projected is not None and (counts['in'] or counts['final']):
             state='live'; reason='ESPN projected finish, scaled remaining uncertainty'; frac=min(1.,remaining/weight)
     return {'state':state,'reason':reason,'score':score,'projected':projected,'remainingFraction':frac,'counts':counts,'explicitActualCoverage':explicit,'starterCount':len(starters)}

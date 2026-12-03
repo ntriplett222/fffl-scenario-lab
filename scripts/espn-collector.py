@@ -6,6 +6,7 @@ from urllib import request, parse, error
 
 ROOT = Path(__file__).resolve().parents[1]
 LEAGUE, SEASON = 682055034, 2026
+STARTER_SLOTS = 9  # Verified FFFL lineup capacity, not a minimum occupancy.
 class CheckError(Exception): pass
 class NoRedirect(request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs): return None
@@ -84,6 +85,28 @@ def player_projection(entry, week):
     vals=[s['appliedTotal'] for s in stats if s.get('statSourceId')==1 and s.get('statSplitTypeId')==1 and s.get('scoringPeriodId')==week and numeric(s.get('appliedTotal'))]
     return vals[0] if vals and all(equal(v,vals[0]) for v in vals) else None
 
+def occupied_starters(side, week, tid='team'):
+    """A valid roster may omit empty positions. Missing roster data is not empty."""
+    label=f'W{week}: {tid}'
+    roster=side.get('rosterForCurrentScoringPeriod')
+    require(isinstance(roster,dict) and isinstance(roster.get('entries'),list),f'{label}: roster entries unavailable')
+    starters=[]; seen=set()
+    for entry in roster['entries']:
+        require(isinstance(entry,dict) and type(entry.get('lineupSlotId')) is int,f'{label}: malformed roster entry')
+        if entry['lineupSlotId'] in (20,21): continue  # Bench and IR are never starters.
+        pool=entry.get('playerPoolEntry') or {}; player=pool.get('player') or {}
+        # Support explicitly empty placeholder rows as well as omitted empty slots.
+        pid=entry.get('playerId',pool.get('id',player.get('id')))
+        if type(pid) is int and pid==0 and not player and not pool.get('stats'):
+            continue
+        if type(pid) is int and pid>0:
+            require(pid not in seen,f'{label}: duplicate starter'); seen.add(pid)
+        starters.append(entry)
+    require(len(starters)<=STARTER_SLOTS,f'{label}: more than {STARTER_SLOTS} occupied starter slots')
+    if not starters:
+        require(all(not numeric(side.get(k)) or equal(side[k],0) for k in ('totalPointsLive','totalProjectedPointsLive')),f'{label}: empty roster contradicts ESPN team totals')
+    return starters
+
 def inspect_week(base,payload,ids,week):
     games=matchup_map(payload,ids,week)
     expected=next(w for w in base['weeks'] if w['week']==week)
@@ -91,11 +114,10 @@ def inspect_week(base,payload,ids,week):
     rows=[]
     for _,pair in games.values():
         for tid,side in pair.items():
-            roster=(side.get('rosterForCurrentScoringPeriod') or {}).get('entries') or []
-            starters=[e for e in roster if isinstance(e.get('lineupSlotId'),int) and e['lineupSlotId'] not in (20,21)]
+            starters=occupied_starters(side,week,tid)
             vals=[player_projection(e,week) for e in starters]
             covered=sum(v is not None for v in vals)
-            rows.append((tid,len(starters),covered,sum(vals) if vals and covered==len(vals) else None, numeric(side.get('totalPointsLive')),numeric(side.get('totalProjectedPointsLive'))))
+            rows.append((tid,len(starters),covered,sum(vals) if covered==len(vals) else None, numeric(side.get('totalPointsLive')),numeric(side.get('totalProjectedPointsLive'))))
     return sorted(rows)
 
 def main():
@@ -122,8 +144,8 @@ def main():
             p=fetch(['mTeam','mRoster','mMatchupScore','mBoxscore','mScoreboard'],week)
             rows=inspect_week(base,p,ids,week)
             for tid,slots,covered,total,live,proj in rows:
-                print(f'  {tid}: starters {slots}, projections {covered}/{slots}; current score field {live}; live projected field {proj}')
-            print(f'W{week}: {sum(n>0 and n==c for _,n,c,*_ in rows)}/12 teams with full starter projection coverage')
+                print(f'  {tid}: starters {slots}/{STARTER_SLOTS}, empty {STARTER_SLOTS-slots}, projections {covered}/{slots}; current score field {live}; live projected field {proj}')
+            print(f'W{week}: {sum(n==c for _,n,c,*_ in rows)}/12 teams with full starter projection coverage')
         except CheckError as e:
             print(f'REVIEW W{week}: {e}')
     print('\nDry run complete. No files changed. No raw response or player details logged.')
