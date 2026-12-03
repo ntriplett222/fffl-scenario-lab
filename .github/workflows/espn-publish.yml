@@ -88,7 +88,7 @@ jobs:
           cp data/history/index.json data/history/week-*.json _site/data/history/
           if [ -f data/espn-current.json ]; then cp data/espn-current.json _site/data/; fi
           touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         if: steps.publish.outputs.deploy == 'true'
         with:
           path: _site
@@ -108,4 +108,4 @@ jobs:
     steps:
       - name: Deploy validated website
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
