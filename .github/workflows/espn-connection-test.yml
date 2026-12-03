@@ -1,0 +1,148 @@
+name: ESPN Connection Test
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test-connection:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Test ESPN Fantasy Football API
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          ESPN_LEAGUE_ID: "682055034"
+          ESPN_SEASON: "2026"
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import sys
+          import urllib.request
+          import urllib.error
+          import urllib.parse
+
+          swid = os.environ.get("ESPN_SWID", "")
+          s2 = os.environ.get("ESPN_S2", "")
+          league_id = os.environ["ESPN_LEAGUE_ID"]
+          season = os.environ["ESPN_SEASON"]
+
+          print("FFFL ESPN Connection Test")
+          print("=" * 50)
+
+          if not swid or not s2:
+              sys.exit("FAIL: Required GitHub secrets are missing.")
+
+          print("PASS: Required secrets are available.")
+
+          views = [
+              "mSettings",
+              "mTeam",
+              "mStandings",
+              "mMatchup",
+              "mMatchupScore",
+              "mRoster"
+          ]
+
+          query = urllib.parse.urlencode(
+              [("view", view) for view in views]
+          )
+
+          url = (
+              "https://lm-api-reads.fantasy.espn.com"
+              f"/apis/v3/games/ffl/seasons/{season}"
+              f"/segments/0/leagues/{league_id}?{query}"
+          )
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect())
+
+          request = urllib.request.Request(
+              url,
+              headers={
+                  "Cookie": f"SWID={swid}; espn_s2={s2}",
+                  "Accept": "application/json",
+                  "User-Agent": "Mozilla/5.0"
+              }
+          )
+
+          try:
+              with opener.open(request, timeout=30) as response:
+                  data = json.load(response)
+
+          except urllib.error.HTTPError as error:
+              sys.exit(f"FAIL: ESPN returned HTTP {error.code}")
+
+          except Exception:
+              sys.exit("FAIL: Network or response parsing error.")
+
+          if not isinstance(data, dict):
+              sys.exit("FAIL: Unexpected ESPN response format.")
+
+          if str(data.get("id")) != league_id:
+              sys.exit("FAIL: League ID does not match.")
+
+          if str(data.get("seasonId")) != season:
+              sys.exit("FAIL: Season does not match.")
+
+          print("PASS: ESPN authentication successful.")
+          print("PASS: League ID and season verified.")
+
+          teams = data.get("teams", [])
+          schedule = data.get("schedule", [])
+          status = data.get("status", {})
+
+          roster_count = sum(
+              bool(team.get("roster", {}).get("entries"))
+              for team in teams
+          )
+
+          standings_count = sum(
+              bool(team.get("record", {}).get("overall"))
+              for team in teams
+          )
+
+          player_count = sum(
+              len(team.get("roster", {}).get("entries", []))
+              for team in teams
+          )
+
+          print()
+          print("LEAGUE DATA SUMMARY")
+          print("=" * 50)
+          print("League ID:", league_id)
+          print("Season:", season)
+          print("Current matchup week:",
+                status.get("currentMatchupPeriod"))
+          print("Scoring period:", data.get("scoringPeriodId"))
+          print("Teams retrieved:", len(teams))
+          print("Schedule entries:", len(schedule))
+          print("Teams with standings:", standings_count)
+          print("Teams with rosters:", roster_count)
+          print("Rostered players:", player_count)
+
+          if len(teams) != 12:
+              sys.exit("FAIL: Expected exactly 12 teams.")
+
+          if not schedule:
+              sys.exit("FAIL: Schedule data unavailable.")
+
+          if standings_count != 12:
+              sys.exit("FAIL: Incomplete standings data.")
+
+          if roster_count != 12:
+              sys.exit("FAIL: Incomplete roster data.")
+
+          print()
+          print("PASS: ESPN connection test successful.")
+          print("No credentials or raw responses published.")
+          print("No repository data modified.")
+          PY
