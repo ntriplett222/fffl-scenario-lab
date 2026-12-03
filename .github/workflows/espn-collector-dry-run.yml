@@ -1,19 +1,25 @@
 name: ESPN Collector Dry Run
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   collect:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
+
       - name: Validate existing league data
         run: node scripts/validate.mjs
+
       - name: Collect and reconcile ESPN data (read only)
         env:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
