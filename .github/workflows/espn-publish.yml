@@ -1,0 +1,79 @@
+name: ESPN Refresh and Publish
+on:
+  workflow_dispatch:
+    inputs:
+      refresh_espn:
+        description: Collect fresh ESPN projections before deployment
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'data/espn-current.json'
+      - '.github/workflows/**'
+permissions: {}
+concurrency:
+  group: fffl-pages-publish
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Validate canonical data and original CFP rankings
+        run: node scripts/validate.mjs
+      - name: Retrieve fresh ESPN forecast inputs
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_espn
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: python3 scripts/espn-preview.py "$RUNNER_TEMP/fffl-preview.json"
+      - name: Validate and publish only sanitized forecast inputs
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_espn
+        run: |
+          node scripts/espn-publish.mjs "$RUNNER_TEMP/fffl-preview.json"
+          node scripts/validate.mjs
+          git add -- data/espn-current.json
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Refresh ESPN fantasy forecast inputs'
+            git push origin HEAD:main
+          fi
+      - name: Build allowlisted public website
+        run: |
+          mkdir -p _site/data/history
+          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js _site/
+          cp data/season-2026.json data/embedded.js _site/data/
+          cp data/history/index.json data/history/week-*.json _site/data/history/
+          if [ -f data/espn-current.json ]; then cp data/espn-current.json _site/data/; fi
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Clean temporary input
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fffl-preview.json"
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy validated website
+        id: deployment
+        uses: actions/deploy-pages@v4
