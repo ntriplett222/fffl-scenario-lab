@@ -1,0 +1,32 @@
+name: ESPN Live Forecast Preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify canonical data and CFP regression
+        run: node scripts/validate.mjs
+      - name: Collect live scoring and NFL game states (read only)
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: python3 scripts/espn-live-preview.py "$RUNNER_TEMP/fffl-live-preview.json"
+      - name: Compare pregame and live forecasts (read only)
+        run: node scripts/espn-live-preview.mjs "$RUNNER_TEMP/fffl-live-preview.json"
+      - name: Verify no tracked files changed
+        run: git diff --exit-code
+      - name: Remove temporary snapshot
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fffl-live-preview.json"
