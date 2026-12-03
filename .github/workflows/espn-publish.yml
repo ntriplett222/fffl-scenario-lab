@@ -1,5 +1,10 @@
 name: ESPN Refresh and Publish
 on:
+  schedule:
+    # Hourly, plus 15-minute checks during regular-season game windows (EST).
+    - cron: '7 * * * *'
+    - cron: '22,37,52 17-23 * * 0'
+    - cron: '22,37,52 0-4 * * 1,2,5'
   workflow_dispatch:
     inputs:
       refresh_espn:
@@ -22,6 +27,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      deploy: ${{ steps.publish.outputs.deploy }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -32,25 +39,48 @@ jobs:
           package-manager-cache: false
       - name: Validate canonical data and original CFP rankings
         run: node scripts/validate.mjs
-      - name: Retrieve fresh ESPN forecast inputs
-        if: github.event_name == 'workflow_dispatch' && inputs.refresh_espn
+      - name: Collect ESPN data and check weekly rollover
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_espn)
         env:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
-        run: python3 scripts/espn-preview.py "$RUNNER_TEMP/fffl-preview.json"
-      - name: Validate and publish only sanitized forecast inputs
-        if: github.event_name == 'workflow_dispatch' && inputs.refresh_espn
+        run: python3 scripts/espn-sync.py "$RUNNER_TEMP/fffl-sync"
+      - name: Validate and publish sanitized league data
+        id: publish
         run: |
-          node scripts/espn-publish.mjs "$RUNNER_TEMP/fffl-preview.json"
+          set -euo pipefail
+          sync="$RUNNER_TEMP/fffl-sync"
+          if [ -f "$sync/packet.json" ]; then
+            node scripts/import-week.mjs "$sync/packet.json" --dry-run
+            node scripts/import-week.mjs "$sync/packet.json"
+          fi
+          if [ -f "$sync/preview.json" ]; then
+            node scripts/espn-publish.mjs "$sync/preview.json"
+          elif [ -f "$sync/packet.json" ]; then
+            # Final regular-season week has been confirmed.
+            rm -f data/espn-current.json
+          fi
           node scripts/validate.mjs
-          git add -- data/espn-current.json
+          git add -- data/season-2026.json data/embedded.js data/history/
+          if [ -f data/espn-current.json ] || git ls-files --error-unmatch data/espn-current.json >/dev/null 2>&1; then
+            git add -A -- data/espn-current.json
+          fi
+          changed=false
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'Refresh ESPN fantasy forecast inputs'
+            git commit -m 'Refresh ESPN fantasy data and finalized results'
             git push origin HEAD:main
+            changed=true
+          fi
+          if [ "$changed" = true ] || [ "${{ github.event_name }}" != schedule ]; then
+            echo 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'deploy=false' >> "$GITHUB_OUTPUT"
+            echo 'No new published data; skipping deployment.'
           fi
       - name: Build allowlisted public website
+        if: steps.publish.outputs.deploy == 'true'
         run: |
           mkdir -p _site/data/history
           cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js _site/
@@ -59,13 +89,15 @@ jobs:
           if [ -f data/espn-current.json ]; then cp data/espn-current.json _site/data/; fi
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v4
+        if: steps.publish.outputs.deploy == 'true'
         with:
           path: _site
       - name: Clean temporary input
         if: always()
-        run: rm -f "$RUNNER_TEMP/fffl-preview.json"
+        run: rm -rf "$RUNNER_TEMP/fffl-sync"
   deploy:
     needs: prepare
+    if: needs.prepare.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
