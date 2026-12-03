@@ -11,6 +11,7 @@ function validate(d){
  const s=standings(d);if(!d.standingsCheck||Object.keys(d.standingsCheck).length!==12)fail('Missing independent standings check');
  s.forEach(t=>{const x=d.standingsCheck[t.id];if(!x||['wins','losses','ties','pf','pa'].some(k=>!num(x[k])||Math.abs(x[k]-t[k])>0.00001))fail('Standings mismatch: '+t.name);if(x.espnPlayoffPct!=null&&(!num(x.espnPlayoffPct)||x.espnPlayoffPct<0||x.espnPlayoffPct>100))fail('Invalid ESPN odds')});
  if(d.projections!=null){let p=d.projections;if(p.week!==d.completedWeek+1||!p.teams||Object.keys(p.teams).length!==12)fail('Projections must cover next week and all teams');ids.forEach(id=>{let x=p.teams[id];if(!x||!num(x.starter)||!num(x.adjusted)||x.starter<0||x.adjusted<0||typeof x.note!=='string')fail('Invalid projection: '+id)})}
+ if(d.projectionWeeks!=null){let ps=d.projectionWeeks;if(typeof ps!=='object'||Array.isArray(ps))fail('Invalid weekly projections');for(const [k,p] of Object.entries(ps)){let w=Number(k);if(!Number.isInteger(w)||String(w)!==k||w<=d.completedWeek||w>d.regularSeasonWeeks||!p||p.week!==w||!p.teams||Object.keys(p.teams).length!==12)fail('Invalid weekly projection W'+k);ids.forEach(id=>{let x=p.teams[id];if(!x||!num(x.starter)||!num(x.adjusted)||x.starter<0||x.adjusted<0||typeof x.note!=='string')fail('Invalid weekly projection: '+id)})}}
  return d;
 }
 function standings(d){const s=d.teams.map(t=>({...t,wins:0,losses:0,ties:0,pf:0,pa:0,history:[]})),map=Object.fromEntries(s.map(t=>[t.id,t]));for(const w of d.weeks.slice(0,d.completedWeek))for(const g of w.games){let a=map[g.a],b=map[g.b];add(a,b,g.scoreA,g.scoreB);a.history.push(g.scoreA);b.history.push(g.scoreB)}return s}
@@ -53,7 +54,7 @@ function projectedCFP(d){
  return scoreCFP(s,w);
 }
 function mean(a){return a.reduce((x,y)=>x+y,0)/a.length}
-function center(d,t,w){let h=mean(t.history),p=d.projections;if(p&&p.week===w)return .5*h+.5*p.teams[t.id].adjusted;return h}
+function center(d,t,w){let h=mean(t.history),p=d.projectionWeeks?.[String(w)]??d.projections;if(p&&p.week===w)return .5*h+.5*p.teams[t.id].adjusted;return h}
 function future(d){return d.weeks.slice(d.completedWeek).flatMap(w=>w.games.map(g=>({...g,week:w.week,key:w.week+':'+g.a+':'+g.b})))}
 function deterministic(d,overrides={}){let s=standings(d),m=Object.fromEntries(s.map(t=>[t.id,t]));for(let g of future(d)){let a=m[g.a],b=m[g.b],x=center(d,a,g.week),y=center(d,b,g.week),o=overrides[g.key]||{};if(num(o.a)&&num(o.b)){x=o.a;y=o.b}else if(o.winner===g.a&&x<=y){x=y+.5}else if(o.winner===g.b&&y<=x){y=x+.5}add(a,b,x,y)}return seeds(s)}
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
