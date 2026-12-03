@@ -1,0 +1,12 @@
+import '../engine.js';import '../espn-overlay.js';
+import {readFileSync,appendFileSync} from 'node:fs';
+const E=globalThis.FFFL,O=globalThis.FFFL_ESPN,base=E.validate(JSON.parse(readFileSync(new URL('../data/season-2026.json',import.meta.url),'utf8'))),p=JSON.parse(readFileSync(process.argv[2],'utf8'));
+const pre=O.apply(base,O.sanitize(base,p)),live=E.validate({...E.copy(pre),liveModel:p.liveModel});
+const old=E.forecast(pre,{},20000),next=E.forecast(live,{},20000),c=E.cfps(live),projected=E.projectedCFP(live);
+if(JSON.stringify(c)!==JSON.stringify(E.cfps(base)))throw Error('Finalized CFP changed');
+for(const f of [old,next])for(const [k,total] of [['play',700],['bye',100]])if(Math.abs(f.teams.reduce((s,t)=>s+t[k],0)-total)>1e-6)throw Error('Probability invariant failed');
+const n=v=>Number.isFinite(v)?v.toFixed(1):'—'; const fmt=v=>Number.isFinite(v)?(v>0?'+':'')+v.toFixed(1):'—';
+const rows=next.teams.slice().sort((a,b)=>a.likelySeed-b.likelySeed);let md=['# Live forecast preview — not published',`Collected: ${p.collectedAt}`,`W${p.liveModel.week}; NFL team mappings ${p.nflCoverage.scheduledTeams}/${p.nflCoverage.knownTeams}; NFL games: ${JSON.stringify(p.nflCoverage.gameStates)}`,'','| Team | Starter phases pre/in/final/bye/unknown | Actual fields | State | Earned | ESPN finish | Remaining weight | Pre-game odds | Live odds | Δ pp | Seed | Projected CFP |','|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|'];
+for(const t of rows){let l=p.liveModel.teams[t.id],prev=old.teams.find(x=>x.id===t.id);md.push(`| ${t.name} | ${['pre','in','final','bye','unknown'].map(k=>l.counts[k]).join('/')} | ${l.explicitActualCoverage}/${l.starterCount} | ${l.state} | ${n(l.score)} | ${n(l.projected)} | ${n(l.remainingFraction===null?null:100*l.remainingFraction)} | ${n(prev.play)} | ${n(t.play)} | ${fmt(t.play-prev.play)} | ${t.likelySeed} | ${projected.find(x=>x.id===t.id).rank} |`)}
+md.push('','Uncertainty uses historical score deviations scaled by square root of approximate remaining projection weight. Unavailable teams fall back to pre-game assumptions; locks require all starters done and score reconciliation. Live projected finish already includes earned points; no double counting. NFL game clock is a proxy, not a player-level remaining-opportunities model.','PASS: finalized CFP and playoff/bye probability invariants unchanged; no published data modified.');
+const report=md.join('\n')+'\n';console.log(report);if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,report);
