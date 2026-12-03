@@ -1,0 +1,31 @@
+name: ESPN Forecast Preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Validate current published data and CFP regression
+        run: node scripts/validate.mjs
+      - name: Collect ESPN forecast inputs (read only)
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: python3 scripts/espn-preview.py "$RUNNER_TEMP/fffl-preview.json"
+      - name: Compare forecasts without publishing
+        run: node scripts/espn-forecast-preview.mjs "$RUNNER_TEMP/fffl-preview.json"
+      - name: Verify no tracked files changed
+        run: git diff --exit-code
+      - name: Clean temporary snapshot
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fffl-preview.json"
