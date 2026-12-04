@@ -1,0 +1,32 @@
+name: Front Office - Manager Analytics
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fffl-front-office-analytics
+  cancel-in-progress: false
+jobs:
+  analytics:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test reconstruction and analytics without credentials
+        run: |
+          python3 scripts/front-office-reconstruct.py --self-test
+          python3 scripts/front-office-analytics.py --self-test
+      - name: Reconstruct and analyze in memory (team aggregates only)
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: python3 scripts/front-office-analytics.py
+      - name: Verify repository unchanged
+        if: always()
+        run: git diff --exit-code
