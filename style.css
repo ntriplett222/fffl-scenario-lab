@@ -62,3 +62,20 @@ footer{color:#c3d4d9;text-shadow:0 1px 4px #000;background:#061820b3;border-top:
 @media(max-width:1199px){.stadium-logo{width:175px;max-height:59px}.portal-header #tabs button{font-size:12px;padding:8px 7px}.machine-result{top:80px;max-height:calc(100dvh - 94px)}}
 @media(max-width:760px){body{background:linear-gradient(180deg,#05141ee0,#071d25c9 35%,#07151de6),var(--stadium-art) center top/auto 100vh no-repeat,var(--bg)}.portal-header{background:linear-gradient(110deg,#0b3038,#061820);padding:8px 11px}.stadium-logo{width:180px;max-height:57px}.portal-header #tabs{background:#071b25;border-top:1px solid #427b79;box-shadow:0 -4px 20px #0006}.portal-header #tabs button{font-style:normal;text-transform:none;font-size:10px;padding:8px 3px}.portal-header #tabs button.active{clip-path:none;border-radius:5px}.portal-context{padding:9px;margin-top:0}.portal-welcome{padding:3px 1px 8px}.portal-welcome h1{font-size:clamp(28px,8vw,39px)}.portal-mini-status{display:inline-block;padding:5px 8px;font-size:11px}.portal-feature-head h2{font-size:22px}.portal-home-grid>.panel>h2,.result-heading h2,.machine-pickhead h2{font-size:18px;padding-right:12px}.machine-result{position:static;max-height:none}.machine-watch{top:0}.portal-question b{font-size:12px}.portal-question small{font-size:11px}.portal-home-grid>.panel,.machine-layout>.panel{border-color:#8a7749}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* v4.3 — Typography refinement. Preserve stadium branding and interaction layout. */
+:root{--athletic:'Segoe UI',system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+.portal-welcome h1{font-family:var(--athletic);font-size:clamp(27px,2.45vw,46px);font-weight:800;font-style:italic;letter-spacing:.005em;line-height:1.16;text-shadow:0 2px 5px #0006;overflow-wrap:normal}
+.portal-welcome p{font-weight:500;letter-spacing:0}
+.portal-header #tabs button{font-weight:700;font-style:normal;letter-spacing:.035em;font-size:14px}
+.panel>h2,.result-heading h2,.machine-pickhead h2{font-family:var(--athletic);font-size:clamp(17px,1.15vw,21px);font-weight:750;font-style:normal;letter-spacing:.01em;line-height:1.3;text-transform:none;overflow-wrap:anywhere}
+.portal-feature>.eyebrow{font-size:12px;font-style:normal;font-weight:750;letter-spacing:.075em;line-height:1.3}
+.portal-feature-head h2{font-family:var(--athletic);font-size:clamp(21px,1.65vw,30px);font-weight:750;font-style:normal;letter-spacing:0;text-transform:none;line-height:1.25}
+.portal-feature-head strong{font-size:clamp(30px,3.2vw,49px);font-style:normal;font-weight:750;letter-spacing:0;line-height:1.1;text-shadow:none}
+.metric b,.watch-stat b{font-weight:750;font-style:normal;line-height:1.2}
+.portal-question b{font-weight:700;font-style:normal;text-transform:none;letter-spacing:0;font-size:14px;line-height:1.4}
+.machine-header h2{font-family:var(--athletic);font-size:clamp(22px,2vw,31px);font-weight:800;font-style:normal;text-transform:none;letter-spacing:0;line-height:1.25}
+.machine-week h3{font-style:normal;font-weight:750;line-height:1.3}
+.pick-name{font-weight:700}.pick-score{font-weight:750}.pos,.odds,.scoreline{font-weight:750}
+@media(max-width:1199px){.portal-header #tabs button{font-size:12px}}
+@media(max-width:760px){.portal-header #tabs button{font-size:10px;letter-spacing:0}.portal-welcome h1{font-size:clamp(26px,7.2vw,35px);line-height:1.17}.portal-feature-head h2{font-size:21px}.portal-feature-head strong{font-size:32px}.portal-home-grid>.panel>h2,.result-heading h2,.machine-pickhead h2{font-size:17px}.portal-question b{font-size:13px}.machine-header h2{font-size:23px}}
