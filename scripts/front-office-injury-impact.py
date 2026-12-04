@@ -81,6 +81,9 @@ class Football:
         self.teams = defaultdict(set)
         self.snaps = defaultdict(set)
         self.designations = defaultdict(set)
+        self.roster_codes = defaultdict(set)
+        self.played = set()
+        self.medical_reports = defaultdict(set)
         pfr = defaultdict(set)
         for row in tables['schedules']:
             if (not A.in_scope(row, season, completed, 'game_type') or
@@ -98,6 +101,7 @@ class Football:
             pid = pid or cross
             team = A.team(row.get('team'))
             if pid and team:
+                self.roster_codes[int(row['week']), pid, team].add((row.get('status'), row.get('status_description_abbr')))
                 self.teams[int(row['week']), pid].add(team)
                 if A.clean(row.get('pfr_id')):
                     pfr[A.clean(row['pfr_id'])].add(pid)
@@ -115,11 +119,17 @@ class Football:
             if A.clean(row.get('team')) and A.team(row['team']) != team:
                 continue
             self.snaps[week, pid].add(n)
+            if any((A.integer(row.get(field)) or 0) > 0 for field in ('offense_snaps','defense_snaps','st_snaps')):
+                self.played.add((week, pid))
         for row in tables['injuries']:
             if A.in_scope(row, season, completed, 'game_type' if 'game_type' in row else None):
                 pid = reverse.get(A.clean(row.get('gsis_id')))
                 status = A.clean(row.get('report_status')).lower()
                 if pid and status:
+                    reason = A.clean(row.get('report_primary_injury')).lower()
+                    out_medical = status == 'out' and bool(reason) and not any(
+                        token in reason for token in ('not injury', 'personal', 'resting', 'suspension'))
+                    self.medical_reports[int(row['week']), pid, A.team(row.get('team'))].add(out_medical)
                     self.designations[int(row['week']), pid].add(status)
 
     def game(self, week, pid):
@@ -486,8 +496,8 @@ def screening(bundle, base):
     return football, ledger, leads, reviews_for(season, done), coverage
 
 
-def grading_evidence(bundle, base, settings):
-    football, ledger, leads, reviews, coverage = screening(bundle, base)
+def grading_evidence(bundle, base, settings, screened=None):
+    football, ledger, leads, reviews, coverage = screened or screening(bundle, base)
     _, events, _, lineups = verified_lineups(bundle, football, ledger, leads, reviews, settings)
     regress(events, lineups, base['season'], base['completedWeek'])
     keys = ('team', 'week', 'game', 'player', 'status', 'source', 'locked', 'quarter', 'clock')

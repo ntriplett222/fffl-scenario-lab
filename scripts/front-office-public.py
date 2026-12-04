@@ -52,6 +52,7 @@ def validate(p,base):
 
 def self_test():
     load('front-office-grades').self_test()
+    load('front-office-draft-context-test').run(load('front-office-draft-context'))
     class Fake:
         @staticmethod
         def analyze(b,r,base):
@@ -73,8 +74,11 @@ def main():
     bundle, report = load('front-office-reconstruct').reconstruct(collector, load('front-office-audit'), base)
     public = build(bundle, report, base, load('front-office-analytics'))
     settings = collector.fetch(['mSettings'])['settings']
-    evidence = load('front-office-injury-impact').grading_evidence(bundle, base, settings)
+    impact = load('front-office-injury-impact')
+    screened = impact.screening(bundle, base)
+    evidence = impact.grading_evidence(bundle, base, settings, screened)
     adjusted = load('front-office-injury-grade-preview').publish_grades(public, base, evidence)
+    load('front-office-draft-context').apply(adjusted, bundle, screened[0], settings, impact.F)
     validate(adjusted, base)
     dest = ROOT / 'data/front-office.json'
     raw = json.dumps(adjusted, allow_nan=False, separators=(',', ':'))
