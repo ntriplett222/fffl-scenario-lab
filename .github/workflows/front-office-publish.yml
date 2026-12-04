@@ -1,0 +1,17 @@
+name: Front Office - Refresh and Publish
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/espn-publish.yml
+    with:
+      refresh_espn: false
+      refresh_front_office: true
+      scheduled_poll: false
+      poll_minutes: auto
+    secrets: inherit

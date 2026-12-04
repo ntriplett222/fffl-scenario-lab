@@ -15,11 +15,26 @@ on:
         description: Automated cloud poll (skip deployment if nothing changed)
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      refresh_espn:
+        type: boolean
+        default: false
+      poll_minutes:
+        type: string
+        default: auto
+      scheduled_poll:
+        type: boolean
+        default: false
+      refresh_front_office:
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths-ignore:
       - 'data/espn-current.json'
       - 'data/odds-history.json'
+      - 'data/front-office.json'
       - '.github/workflows/**'
 permissions: {}
 concurrency:
@@ -29,7 +44,7 @@ jobs:
   prepare:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     permissions:
       contents: write
     outputs:
@@ -53,6 +68,17 @@ jobs:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
         run: python3 scripts/espn-sync.py "$RUNNER_TEMP/fffl-sync"
+      - name: Reconstruct and validate Front Office derived analytics
+        if: inputs.refresh_front_office && !inputs.refresh_espn
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          python3 scripts/front-office-reconstruct.py --self-test
+          python3 scripts/front-office-analytics.py --self-test
+          python3 scripts/front-office-public.py --self-test
+          python3 scripts/front-office-public.py
       - name: Validate and publish sanitized league data
         id: publish
         env:
@@ -78,11 +104,16 @@ jobs:
             git add -A -- data/espn-current.json
           fi
           if [ -f data/odds-history.json ]; then git add -- data/odds-history.json; fi
+          if [ "${{ inputs.refresh_front_office }}" = true ]; then git add -- data/front-office.json; fi
           changed=false
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'Record ESPN playoff odds poll'
+            if [ "${{ inputs.refresh_front_office }}" = true ]; then
+              git commit -m 'Publish Front Office manager analytics'
+            else
+              git commit -m 'Record ESPN playoff odds poll'
+            fi
             git push origin HEAD:main
             changed=true
           fi
@@ -96,12 +127,13 @@ jobs:
         if: steps.publish.outputs.deploy == 'true'
         run: |
           mkdir -p _site/data/history
-          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js odds-tracker.js _site/
+          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js odds-tracker.js front-office.js front-office.css _site/
           cp data/season-2026.json data/embedded.js _site/data/
           if [ -f data/recovered-live-preview.json ]; then cp data/recovered-live-preview.json _site/data/; fi
           cp data/history/index.json data/history/week-*.json _site/data/history/
           if [ -f data/espn-current.json ]; then cp data/espn-current.json _site/data/; fi
           if [ -f data/odds-history.json ]; then cp data/odds-history.json _site/data/; fi
+          if [ -f data/front-office.json ]; then cp data/front-office.json _site/data/; fi
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v5
         if: steps.publish.outputs.deploy == 'true'
