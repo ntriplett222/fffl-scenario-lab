@@ -1,0 +1,37 @@
+name: Front Office - Injury Detection Completeness
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fffl-front-office-injury-completeness
+  cancel-in-progress: false
+jobs:
+  completeness:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test historical reconstruction and enhanced injury detection
+        run: |
+          python3 scripts/front-office-reconstruct.py --self-test
+          python3 scripts/front-office-injury-audit.py --self-test
+          python3 scripts/front-office-injury-reconstruct.py --self-test
+          python3 scripts/front-office-injury-classify.py --self-test
+          python3 scripts/front-office-injury-completeness.py --self-test
+      - name: Reprocess historical events and run mandatory Maye regression
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: python3 scripts/front-office-injury-completeness.py
+      - name: Verify repository unchanged
+        if: always()
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
