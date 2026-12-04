@@ -24,6 +24,13 @@ F = module('front-office-analytics')
 R = module('front-office-reconstruct')
 A, D = C.A, C.D
 TERMINAL = {'out', 'returned_then_out'}
+# Reviewed final game-day availability, scoped to a specific NFL game and player.
+REVIEWED_ABSENCES = {
+    ('2026_12_NE_LAC', 'drakemaye'): ('inactive_list',
+        'https://www.patriots.com/news/week-12-inactives-patriots-at-chargers'),
+    ('2026_12_NE_LAC', 'ajbrown'): ('injured_reserve',
+        'https://www.patriots.com/news/patriots-make-a-series-of-roster-moves-x2318'),
+}
 
 
 class AuditError(Exception):
@@ -288,23 +295,33 @@ def replacements(e, league, football, completed):
         entry = league.entries.get((following, team, pid))
         if not entry:
             return records, 'ownership_ended'
-        now_team = unique(football.teams[following, pid])
-        if not now_team or now_team != nfl_team:
+        teams = football.teams[following, pid]
+        if not nfl_team or (teams and teams != {nfl_team}):
             return records, 'nfl_team_unresolved_or_changed'
-        scheduled = football.schedule[following, now_team]
-        if not scheduled:  # The full NFL schedule passed the coverage gate.
+        scheduled = football.schedule[following, nfl_team]
+        if not scheduled:  # A team bye can have no weekly NFL player-roster row.
             continue
         if len(scheduled) != 1:
             return records, 'ambiguous_game'
+        proof = REVIEWED_ABSENCES.get((unique(scheduled), A.norm(e['player'])))
+        if not teams and not proof:
+            return records, 'nfl_team_unresolved_or_changed'
+        if proof and A.norm(entry['playerName']) != A.norm(e['player']):
+            return records, 'player_identity_conflict'
         if len(football.snaps[following, pid]) > 1:
             return records, 'conflicting_snap_evidence'
         snap = unique(football.snaps[following, pid])
         if snap is not None and snap > 0:
+            if proof:
+                return records, 'official_absence_conflicts_with_snaps'
             return records, 'offensive_participation_resumed'
-        if football.designations[following, pid] != {'out'}:
+        reported_out = football.designations[following, pid] == {'out'}
+        if not reported_out and not proof:
             return records, 'subsequent_absence_unverified'
         row = dict(injuryWeek=w, week=following, team=team, player=e['player'],
-                   reportedOut=True, offensiveSnaps=snap, causeVerified=False)
+                   reportedOut=reported_out, offensiveSnaps=snap, causeVerified=False,
+                   absenceEvidence=proof[0] if proof else 'out_designation',
+                   absenceSource=proof[1] if proof else None, _injuredId=pid, _slot=slot)
         current = league.rosters[following, team]['entries']
         occupants = [p for p in current if p['role'] == 'starter' and p['slot'] == slot]
         current_ids = {p['playerId'] for p in occupants}
@@ -318,7 +335,8 @@ def replacements(e, league, football, completed):
             score, provenance = league.scores[following, team, aid]
             # A rearranged incumbent is a slot occupant, not an identified new starter.
             row.update(assignment='slot_rearrangement' if aid in initial_starters else 'unique_new_starter_in_slot',
-                       occupant=alternate['playerName'], actualPoints=score, scoreSource=provenance)
+                       occupant=alternate['playerName'], actualPoints=score, scoreSource=provenance,
+                       _occupantId=aid)
             if aid not in initial_starters and F.num(score):
                 if F.num(e.get('usualPoints')):
                     row['pointsAboveInjuredPlayerUsual'] = round(score - e['usualPoints'], 2)
@@ -332,6 +350,41 @@ def replacements(e, league, football, completed):
             row['assignment'] = 'ambiguous_slot_changes'
         records.append(row)
     return records, 'through_last_final_week'
+
+
+def replacement_starts(follow, league):
+    """Count one observed start per team, week and player across overlapping injuries."""
+    groups = defaultdict(list)
+    for row in follow:
+        if '_occupantId' in row:
+            groups[row['team'], row['week'], row['_occupantId']].append(row)
+    starts = []
+    for (team, week, pid), links in sorted(groups.items()):
+        first = links[0]
+        slot = first['_slot']
+        check(all(r['_slot'] == slot for r in links), 'one player assigned to multiple actual slots')
+        pts, provenance = league.scores[week, team, pid]
+        shared = len(links) > 1
+        kind = 'shared_replacement_start' if shared else first['assignment']
+        row = dict(team=team, week=week, slot=slot, occupant=first['occupant'], actualPoints=pts,
+                   scoreSource=provenance, assignment=kind,
+                   linkedInjuries=[dict(player=r['player'], injuryWeek=r['injuryWeek']) for r in links])
+        if any(r['assignment'] == 'unique_new_starter_in_slot' for r in links):
+            absent = {r['_injuredId'] for r in links}
+            bench = [league.scores[week, team, p['playerId']] for p in league.rosters[week, team]['entries']
+                     if p['role'] == 'bench' and slot in p['eligibleSlots'] and p['playerId'] not in absent]
+            if F.num(pts) and bench and all(F.num(value) for value, _ in bench):
+                best = max(value for value, _ in bench)
+                row.update(bestEligibleBenchPoints=best, pointsAboveBestBench=round(pts-best, 2),
+                           benchIncludesProvisionalZero=any(s == 'pool_zero_provisional' for _, s in bench))
+        if shared:
+            for link in links:
+                link['assignment'] = kind
+                for field in ('actualPoints','scoreSource','pointsAboveInjuredPlayerUsual','pointsAboveBestBench',
+                              'bestEligibleBenchPoints','benchIncludesProvisionalZero'):
+                    link.pop(field, None)
+        starts.append(row)
+    return starts
 
 
 def matchup(week, game, events):
@@ -388,7 +441,11 @@ def evaluate(bundle, football, base, ledger, leads, reviews, settings):
                 row = matchup(week['week'], game, groups)
                 if row:
                     matchups.append(row)
-    return events, lineups, matchups, follow
+    starts = replacement_starts(follow, league)
+    for row in follow:
+        for key in ('_injuredId', '_occupantId', '_slot'):
+            row.pop(key, None)
+    return events, lineups, matchups, follow, starts
 
 
 def regress(events, lineups, season, done):
@@ -424,8 +481,16 @@ def main():
           'insufficient source coverage')
     check(C.regression(ledger, leads, season, done)['passed'], '7C.1 timed Maye regression failed')
     football = Football(capture.tables, season, done)
-    events, lineups, games, follow = evaluate(bundle, football, base, ledger, leads, reviews_for(season, done), settings)
+    events, lineups, games, follow, starts = evaluate(bundle, football, base, ledger, leads, reviews_for(season, done), settings)
     regress(events, lineups, season, done)
+    if season == 2026 and done >= 12:
+        pierce = [s for s in starts if (s['team'], s['week'], s['occupant']) == ('dak', 6, 'Dameon Pierce')]
+        check(len(pierce) == 1 and pierce[0]['actualPoints'] == 12 and
+              {i['player'] for i in pierce[0]['linkedInjuries']} == {'Breece Hall','David Montgomery'},
+              'Week 6 shared replacement was not reconciled')
+        maye = [r for r in follow if (r['team'], r['player'], r['injuryWeek']) == ('got','Drake Maye',10)]
+        check(any(r['week'] == 12 and r['absenceEvidence'] == 'inactive_list' for r in maye)
+              and all(r['week'] != 11 for r in maye), 'Maye bye or Week 12 absence was not reconciled')
     A.emit('INJURY_IMPACT_METHOD', dict(
         evidence='Dated manual source reviews matched to one finalized starter and NFL game. Unreviewed cases remain open.',
         lineup='Freeze all reviewed terminal exits in their original slots together. Other active players compete for remaining legal slots under hindsight.',
@@ -433,18 +498,20 @@ def main():
         opportunity='For each comparable game, multiply its points per snap by the smaller of the observed snap shortfall and its workload scaled to remaining regulation time.',
         scenarios='25th percentile, median and 75th percentile of these examples. Quarter-only exits also vary the time bound. These are sensitivity scenarios.',
         matchups='Add modeled effects on both sides to actual scores. Unmodeled cases are listed. This is a conditional margin, without a causal win/loss assignment.',
-        replacements='Same-owner subsequent scheduled games with an out designation. Report slot and eligible bench outcomes. Missing snaps do not verify absence or cause.',
+        replacements='Same-owner scheduled games with an out designation or reviewed final absence. REPLACEMENT_START counts once per team, week and occupant. Follow-up links may overlap.',
         gradingEnabled=False))
     for row in events:
         A.emit('INJURY_IMPACT_ROW', {k: v for k, v in row.items() if k != 'pid'})
     for label, rows in [('LOCKED_LINEUP_COMPARISON', lineups), ('MATCHUP_IMPACT_SCENARIO', games),
-                        ('REPLACEMENT_FOLLOW_UP', follow)]:
+                        ('REPLACEMENT_FOLLOW_UP', follow), ('REPLACEMENT_START', starts)]:
         for row in rows:
             A.emit(label, row)
     A.emit('INJURY_IMPACT_REPORT', dict(season=season, throughWeek=done, nflGames=coverage['nflGames'],
            statusCounts=dict(Counter(e['status'] for e in events)), modelCoverage=dict(Counter(e['modelStatus'] for e in events)),
            lineupComparisons=len(lineups), matchupScenarios=sum(g['marginScenariosA'] is not None for g in games),
-           replacementWeeks=len(follow), followUpEndCounts=dict(Counter(e['followUpEnd'] for e in events if e['locked'])),
+           replacementWeeks=len(follow), injuryWeekLinks=len(follow), distinctNamedStarts=len(starts),
+           sharedStarts=sum(s['assignment'] == 'shared_replacement_start' for s in starts),
+           followUpEndCounts=dict(Counter(e['followUpEnd'] for e in events if e['locked'])),
            gradeChanges=0, knownCasesPassed=True))
     print('PASS: read-only injury impact and replacement audit.')
 

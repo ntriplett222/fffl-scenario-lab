@@ -67,6 +67,30 @@ def run(m):
     assert len(follow)==1 and end=='offensive_participation_resumed'
     assert (follow[0]['week'],follow[0]['occupant'],follow[0]['pointsAboveBestBench'])==(12,'C.J. Stroud',-5)
     assert follow[0]['pointsAboveInjuredPlayerUsual']==-2 and follow[0]['offensiveSnaps'] is None
+    # Actual 7D failures: no weekly player row on a bye, and one start linked twice.
+    ball.teams[11,1].clear()
+    follow,end=m.replacements(e,league,ball,13)
+    assert [r['week'] for r in follow]==[12] and end=='offensive_participation_resumed'
+    ball.teams[12,1].clear()
+    assert m.replacements(e,league,ball,13)==([], 'nfl_team_unresolved_or_changed')
+    ball.schedule[12,'NE']={'2026_12_NE_LAC'}
+    ball.designations[12,1].clear()
+    follow,end=m.replacements(e,league,ball,13)
+    assert len(follow)==1 and follow[0]['absenceEvidence']=='inactive_list' and not follow[0]['reportedOut']
+    first=follow[0].copy()
+    overlap=dict(first, _injuredId=77, player='Second absent starter', injuryWeek=9)
+    starts=m.replacement_starts([first,overlap],league)
+    assert len(starts)==1 and len(starts[0]['linkedInjuries'])==2 and starts[0]['actualPoints']==18
+    assert starts[0]['pointsAboveBestBench']==-5 and starts[0]['assignment']=='shared_replacement_start'
+    assert all('actualPoints' not in link for link in [first,overlap])
+    ball.snaps[12,1]={4}
+    assert m.replacements(e,league,ball,13)==([], 'official_absence_conflicts_with_snaps')
+    ball.snaps[12,1].clear()
+    ball.teams[12,1]={'NE','DET'}
+    assert m.replacements(e,league,ball,13)==([], 'nfl_team_unresolved_or_changed')
+    ball.teams[12,1]={'NE'}
+    ball.schedule[12,'NE']={'2026_12_NE_DET'}
+    ball.designations[12,1]={'out'}
     ball.snaps[12,1]={0,12}
     # Ambiguous snap totals must not justify a replacement.
     follow,end=m.replacements(e,league,ball,13)
@@ -93,8 +117,9 @@ def run(m):
     review={key:m.reviews_for(2026,10)[key]}
     settings=dict(rosterSettings=dict(lineupLocktimeType='INDIVIDUAL_GAME',lineupSlotCounts={str(k):v for k,v in slots.items()}))
     base=dict(completedWeek=13,weeks=[dict(week=10,games=[g])])
-    ev,li,ga,rep=m.evaluate(b,ball,base,[event()],[],review,settings)
+    ev,li,ga,rep,starts=m.evaluate(b,ball,base,[event()],[],review,settings)
     assert ev[0]['status']=='out' and li[0]['efficiency']==96.77 and len(ga)==1 and len(rep)==1
+    assert len(starts)==1 and all(not k.startswith('_') for r in rep+starts for k in r)
     conflict=m.assemble([dict(event(),returnStatus='reported_return')],[],review,league,ball,True)
     assert conflict[0]['status']=='conflicting' and not conflict[0]['locked']
     lead=dict(gameId=key[0],player=e['player'],week=10,team='got')
