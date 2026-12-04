@@ -181,8 +181,8 @@ def screen(bundle,ledger,cap,season,done):
     stats['gameSummariesWithArticles']=sum(bool(x) for x in cap.articles.values())
     return out,dict(stats)
 
-def reconstruct(bundle,season,done):
-    cap=Capture()
+def reconstruct(bundle,season,done,capture=None):
+    cap = Capture() if capture is None else capture
     with patch.object(A,'csv_rows',cap.rows),patch.object(A,'fetch',cap.get),patch.object(A,'game_aliases',enhanced_aliases),patch.object(B,'scan_text',enhanced_scan),patch.object(B,'status_subjects',OLD_EXIT):
         ledger,report=B.reconstruct(bundle,season,done)
     leads,stats=screen(bundle,ledger,cap,season,done)
@@ -245,3 +245,4 @@ if __name__=='__main__':
         try:main()
         except Exception as exc:sys.exit('FAIL: injury completeness validation error ('+type(exc).__name__+'); no private details logged.')
     else:sys.exit('Usage: front-office-injury-completeness.py [--self-test]')
+
