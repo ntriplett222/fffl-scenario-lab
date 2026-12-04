@@ -1,0 +1,46 @@
+name: Front Office - Injury-Adjusted Grading Preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fffl-front-office-injury-grade-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test grading, injury attribution and preview
+        run: |
+          set -eu
+          python3 scripts/front-office-grades.py --self-test
+          python3 scripts/front-office-injury-impact.py --self-test
+          python3 scripts/front-office-injury-grade-preview-test.py
+      - name: Rebuild verified injury comparisons through the last finalized week
+        shell: bash
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: |
+          set -euo pipefail
+          python3 scripts/front-office-injury-impact.py |
+            awk '/^(INJURY_IMPACT_ROW|LOCKED_LINEUP_COMPARISON|INJURY_IMPACT_REPORT) /' > "$RUNNER_TEMP/fffl-7e-audit.log"
+      - name: Compare all managers against the published report cards
+        shell: bash
+        run: |
+          set -eu
+          python3 scripts/front-office-injury-grade-preview.py "$RUNNER_TEMP/fffl-7e-audit.log" > "$RUNNER_TEMP/fffl-7e-preview.md"
+          cat "$RUNNER_TEMP/fffl-7e-preview.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/fffl-7e-preview.md"
+      - name: Verify repository unchanged
+        if: always()
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
