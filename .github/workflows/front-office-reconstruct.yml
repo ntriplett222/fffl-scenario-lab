@@ -1,0 +1,30 @@
+name: Front Office - Historical Reconstruction
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fffl-front-office-reconstruct
+  cancel-in-progress: false
+jobs:
+  reconstruct:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test normalization without credentials
+        run: python3 scripts/front-office-reconstruct.py --self-test
+      - name: Reconstruct historical records in private runner memory
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: python3 scripts/front-office-reconstruct.py
+      - name: Verify repository unchanged
+        if: always()
+        run: git diff --exit-code
