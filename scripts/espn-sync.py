@@ -13,6 +13,9 @@ spec = importlib.util.spec_from_file_location('preview', ROOT/'scripts/espn-prev
 P = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(P)
 C = P.C
+live_spec = importlib.util.spec_from_file_location('live', ROOT/'scripts/espn-live-preview.py')
+L = importlib.util.module_from_spec(live_spec)
+live_spec.loader.exec_module(L)
 VIEWS = ['mSettings','mTeam','mStandings','mMatchup','mMatchupScore','mRoster']
 FIELDS = {'wins':'wins','losses':'losses','ties':'ties','pf':'pointsFor','pa':'pointsAgainst'}
 
@@ -43,7 +46,7 @@ def reconcile_scores(base, standings):
         C.require(all(C.equal(t[k],standings[tid][k]) for k in FIELDS),f'{tid}: score/standings reconciliation failed')
 
 
-def prepare(base, fetch=C.fetch):
+def prepare(base, fetch=C.fetch, public=L.public_json):
     done=base['completedWeek']; last=base['regularSeasonWeeks']
     C.require(base['season']==C.SEASON,'Canonical season mismatch')
     if done==last: return None,None
@@ -54,7 +57,7 @@ def prepare(base, fetch=C.fetch):
     C.require(type(current) is int and current>=done+1,'ESPN current week unavailable or behind baseline')
     if current==done+1:
         C.require(not C.check_standings(base,payload,ids),'Standings changed before week rollover; wait for ESPN finalization or investigate correction')
-        return None,P.build(base,fetch)
+        return None,L.build(base,fetch,public)
     target=done+1
     C.require(current==target+1,'More than one week advanced; manual reconciliation required')
     candidate=copy.deepcopy(base); games=C.matchup_map(payload,ids,target)
@@ -73,7 +76,7 @@ def prepare(base, fetch=C.fetch):
     reconcile_scores(candidate,standings)
     # Verify all historical scores again against the new baseline.
     C.verify_schedule(candidate,payload,ids)
-    preview=P.build(candidate,fetch) if target<last else None
+    preview=L.build(candidate,fetch,public) if target<last else None
     if target==last:
         end=fetch(VIEWS); endids=C.map_teams(candidate,end['teams'])
         C.require(endids==ids and end.get('status',{}).get('currentMatchupPeriod')==current,'ESPN changed during collection')

@@ -1,7 +1,7 @@
 import '../engine.js';import '../espn-overlay.js';
 import {readFileSync,appendFileSync} from 'node:fs';
 const E=globalThis.FFFL,O=globalThis.FFFL_ESPN,base=E.validate(JSON.parse(readFileSync(new URL('../data/season-2026.json',import.meta.url),'utf8'))),p=JSON.parse(readFileSync(process.argv[2],'utf8'));
-const pre=O.apply(base,O.sanitize(base,p)),live=E.validate({...E.copy(pre),liveModel:p.liveModel});
+const live=O.apply(base,O.sanitize(base,p)),pre=E.copy(live);delete pre.liveModel;
 const old=E.forecast(pre,{},20000),next=E.forecast(live,{},20000),c=E.cfps(live),projected=E.projectedCFP(live);
 if(JSON.stringify(c)!==JSON.stringify(E.cfps(base)))throw Error('Finalized CFP changed');
 for(const f of [old,next])for(const [k,total] of [['play',700],['bye',100]])if(Math.abs(f.teams.reduce((s,t)=>s+t[k],0)-total)>1e-6)throw Error('Probability invariant failed');
