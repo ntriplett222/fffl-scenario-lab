@@ -68,21 +68,7 @@ jobs:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
         run: python3 scripts/espn-sync.py "$RUNNER_TEMP/fffl-sync"
-      - name: Reconstruct and validate Front Office derived analytics
-        if: inputs.refresh_front_office && !inputs.refresh_espn
-        env:
-          ESPN_SWID: ${{ secrets.ESPN_SWID }}
-          ESPN_S2: ${{ secrets.ESPN_S2 }}
-          PYTHONDONTWRITEBYTECODE: '1'
-        run: |
-          python3 scripts/front-office-reconstruct.py --self-test
-          python3 scripts/front-office-analytics.py --self-test
-          python3 scripts/front-office-public.py --self-test
-          python3 scripts/front-office-public.py
-      - name: Validate and publish sanitized league data
-        id: publish
-        env:
-          POLL_MINUTES: ${{ inputs.poll_minutes }}
+      - name: Import verified finalized week before Front Office refresh
         run: |
           set -euo pipefail
           sync="$RUNNER_TEMP/fffl-sync"
@@ -90,6 +76,33 @@ jobs:
             node scripts/import-week.mjs "$sync/packet.json" --dry-run
             node scripts/import-week.mjs "$sync/packet.json"
           fi
+      - name: Refresh Front Office on finalized-week rollover or explicit request
+        if: inputs.refresh_front_office || inputs.refresh_espn
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          PYTHONDONTWRITEBYTECODE: '1'
+          MANUAL_FRONT_OFFICE: ${{ inputs.refresh_front_office }}
+        run: |
+          set -euo pipefail
+          if [ "$MANUAL_FRONT_OFFICE" != true ] && [ ! -f "$RUNNER_TEMP/fffl-sync/packet.json" ]; then
+            echo 'No finalized-week rollover; skip historical reconstruction.'
+            exit 0
+          fi
+          if python3 scripts/front-office-reconstruct.py --self-test && python3 scripts/front-office-analytics.py --self-test && python3 scripts/front-office-assessment.py --self-test && python3 scripts/front-office-public.py --self-test && timeout 180s python3 scripts/front-office-public.py; then
+            echo 'Front Office refresh validated.'
+          elif [ "$MANUAL_FRONT_OFFICE" = true ]; then
+            exit 1
+          else
+            echo '::warning::Front Office rollover refresh failed; preserving prior snapshot. Run Front Office manually to retry.'
+          fi
+      - name: Validate and publish sanitized league data
+        id: publish
+        env:
+          POLL_MINUTES: ${{ inputs.poll_minutes }}
+        run: |
+          set -euo pipefail
+          sync="$RUNNER_TEMP/fffl-sync"
           if [ -f "$sync/preview.json" ]; then
             node scripts/espn-publish.mjs "$sync/preview.json"
           elif [ -f "$sync/packet.json" ]; then
@@ -104,7 +117,7 @@ jobs:
             git add -A -- data/espn-current.json
           fi
           if [ -f data/odds-history.json ]; then git add -- data/odds-history.json; fi
-          if [ "${{ inputs.refresh_front_office }}" = true ]; then git add -- data/front-office.json; fi
+          if [ -f data/front-office.json ]; then git add -- data/front-office.json; fi
           changed=false
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
@@ -127,7 +140,7 @@ jobs:
         if: steps.publish.outputs.deploy == 'true'
         run: |
           mkdir -p _site/data/history
-          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js odds-tracker.js front-office.js front-office.css _site/
+          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js odds-tracker.js front-office.js front-office.css metric-help.js _site/
           cp data/season-2026.json data/embedded.js _site/data/
           if [ -f data/recovered-live-preview.json ]; then cp data/recovered-live-preview.json _site/data/; fi
           cp data/history/index.json data/history/week-*.json _site/data/history/
