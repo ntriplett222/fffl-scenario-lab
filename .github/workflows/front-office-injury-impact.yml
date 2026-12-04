@@ -1,0 +1,36 @@
+name: Front Office - Injury Impact and Replacement Effectiveness
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fffl-front-office-injury-impact
+  cancel-in-progress: false
+jobs:
+  impact:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test reconstruction, injury detection and impact scenarios
+        run: |
+          set -eu
+          for script in front-office-reconstruct front-office-analytics front-office-injury-audit front-office-injury-reconstruct front-office-injury-classify front-office-injury-completeness front-office-injury-impact
+          do
+            python3 "scripts/${script}.py" --self-test
+          done
+      - name: Audit finalized weeks and verify known cases
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: python3 scripts/front-office-injury-impact.py
+      - name: Verify repository unchanged
+        if: always()
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
