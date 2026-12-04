@@ -44,7 +44,7 @@ jobs:
   prepare:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: write
     outputs:
@@ -89,7 +89,10 @@ jobs:
             echo 'No finalized-week rollover; skip historical reconstruction.'
             exit 0
           fi
-          if python3 scripts/front-office-reconstruct.py --self-test && python3 scripts/front-office-analytics.py --self-test && python3 scripts/front-office-assessment.py --self-test && python3 scripts/front-office-public.py --self-test && timeout 180s python3 scripts/front-office-public.py; then
+          if python3 scripts/front-office-reconstruct.py --self-test && python3 scripts/front-office-analytics.py --self-test && python3 scripts/front-office-assessment.py --self-test && python3 scripts/front-office-public.py --self-test &&
+             python3 scripts/front-office-injury-impact.py --self-test &&
+             python3 scripts/front-office-injury-grade-preview-test.py &&
+             timeout 30m python3 scripts/front-office-public.py; then
             echo 'Front Office refresh validated.'
           elif [ "$MANUAL_FRONT_OFFICE" = true ]; then
             exit 1
