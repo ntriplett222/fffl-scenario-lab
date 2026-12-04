@@ -93,6 +93,38 @@ class PreviewTests(unittest.TestCase):
         with self.assertRaises(P.PreviewError):
             P.read_audit(StringIO('unrelated line\n'))
 
+    def test_published_grades_reproduce_preview_and_preserve_roster_facts(self):
+        p,b,a = fixture()
+        prior = deepcopy((p,b,a))
+        baseline = P.preview(p,b,a)
+        published = P.publish_grades(p,b,a)
+        team = published['teams']['a']
+        w = team['weeks'][0]
+        self.assertEqual(team['reportCard']['categories']['lineups']['score'],81.82)
+        self.assertEqual(team['reportCard']['overall']['score'],80.34)
+        self.assertEqual((w['optimalPoints'],w['verifiedExit']['optimalPoints'],w['actual']), (100,80,60))
+        self.assertEqual((w['outcomeGrade']['score'],w['verifiedExit']['originalGrade']['score']), (75,60))
+        self.assertEqual([z['name'] for z in w['verifiedExit']['starters']],['QB A','RB A'])
+        self.assertEqual(team['seasonReview']['strengths'],['roster','lineups'])
+        self.assertEqual(team['lineupGrading']['originalLineup']['score'],72)
+        self.assertNotIn('verifiedExit', published['teams']['b']['weeks'][0])
+        self.assertEqual(published['teams']['b']['weeks'][0],p['teams']['b']['weeks'][0])
+        self.assertEqual(P.original_snapshot(published),p)
+        self.assertEqual(P.publish_grades(published,b,a),published)
+        self.assertEqual(P.preview(published,b,a),dict(baseline,publicIsAdjusted=True))
+        self.assertEqual((p,b,a),prior)
+
+    def test_unusable_and_zero_gap_comparisons(self):
+        p,b,a = fixture()
+        a[P.LINEUP][0].update(unrestricted=None,constrained=None,reason='incomplete_lineup_or_scores')
+        w = P.publish_grades(p,b,a)['teams']['a']['weeks'][0]
+        self.assertIsNone(w['verifiedExit']['optimalPoints'])
+        self.assertEqual(w['outcomeGrade'],p['teams']['a']['weeks'][0]['outcomeGrade'])
+        a[P.LINEUP][0].update(unrestricted=100,constrained=100,hindsightGapRemoved=0,remainingGap=40)
+        t = P.publish_grades(p,b,a)['teams']['a']
+        self.assertEqual(t['lineupGrading']['coverage']['changedBenchmark'],0)
+        self.assertEqual(t['weeks'][0]['outcomeGrade']['score'],60)
+
     def test_ties_share_rank(self):
         rows = [{'lineup':{'adjusted':{'score':s}}} for s in (90,90,87,None)]
         P.rank(rows,'lineup','adjusted')

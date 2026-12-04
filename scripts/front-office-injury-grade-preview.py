@@ -14,6 +14,7 @@ spec.loader.exec_module(G)
 EVENT = 'INJURY_IMPACT_ROW'
 LINEUP = 'LOCKED_LINEUP_COMPARISON'
 REPORT = 'INJURY_IMPACT_REPORT'
+ADJUSTED_METHOD = 'observed_outcomes_v2_verified_exits'
 OPEN = {'conflicting', 'unresolved', 'unreviewed', 'screen_only'}
 
 
@@ -128,7 +129,25 @@ def rank(teams, field, period):
         previous = grade['score']
 
 
-def preview(public, base, data):
+def original_snapshot(public):
+    if public.get('gradingMethod') != ADJUSTED_METHOD:
+        return public
+    original = deepcopy(public)
+    G.apply(original)  # Stored optimalPoints always represent unrestricted legal lineups.
+    for team, row in original['teams'].items():
+        prior = row.pop('lineupGrading')
+        card = row['reportCard']
+        for original_grade, restored in ((prior['originalLineup'], card['categories']['lineups']),
+                                         (prior['originalOverall'], card['overall'])):
+            require(compact(original_grade) == compact(restored), 'original season grade differs from raw inputs')
+        for week in row['weeks']:
+            if 'verifiedExit' in week:
+                evidence = week.pop('verifiedExit')
+                require(compact(week['outcomeGrade']) == evidence['originalGrade'], 'original weekly grade mismatch')
+    return original
+
+
+def evaluate_grades(public, base, data):
     require(public['gradingMethod'] == 'observed_outcomes_v2', 'unexpected public grading method')
     require((public['season'],public['completedWeek']) == (base['season'],base['completedWeek']),
             'Front Office snapshot and season file differ')
@@ -191,9 +210,51 @@ def preview(public, base, data):
     for field in ('lineup','overall'):
         for period in ('current','adjusted'):
             rank(season_rows, field, period)
-    return dict(season=public['season'], throughWeek=public['completedWeek'], nflGames=data[REPORT][0]['nflGames'],
+    result = dict(season=public['season'], throughWeek=public['completedWeek'], nflGames=data[REPORT][0]['nflGames'],
                 teams=sorted(season_rows,key=lambda r:(r['lineup']['adjusted'].get('rank',999), r['team'])),
                 weeks=sorted(details,key=lambda r:(r['week'],r['team'])))
+    return result, trial
+
+
+def preview(public, base, data):
+    result, _ = evaluate_grades(original_snapshot(public), base, data)
+    if public.get('gradingMethod') == ADJUSTED_METHOD:
+        result['publicIsAdjusted'] = True
+    return result
+
+
+def publish_grades(public, base, data):
+    """Use the tested trial as the report card. Keep unrestricted lineup facts for existing views."""
+    baseline = original_snapshot(public)
+    result, adjusted = evaluate_grades(baseline, base, data)
+    cases = {(r['id'], r['week']): r for r in result['weeks']}
+    evidence = {(e['team'], e['week'], e['player']): e for e in data[EVENT] if e['locked']}
+    for season in result['teams']:
+        team = season['id']
+        row = adjusted['teams'][team]
+        row['lineupGrading'] = dict(originalLineup=season['lineup']['current'],
+            originalOverall=season['overall']['current'], lineupRank=season['lineup']['adjusted'].get('rank'),
+            overallRank=season['overall']['adjusted'].get('rank'), coverage=season['coverage'])
+        row['reportCard']['categories']['lineups']['basis'] = (
+            'Actual points divided by legal lineup points with verified exits locked in their starting slots. '
+            'Games decided by 10 points or fewer count 1.5×.')
+        for week in row['weeks']:
+            wk = week['week']
+            case = cases.get((team, wk))
+            if case is None:
+                continue
+            week['optimalPoints'] = case['currentOptimal']
+            starters = []
+            for name in case['players']:
+                event = evidence[team, wk, name]
+                starters.append(dict(name=name, source=event['source'], quarter=event.get('quarter'), clock=event.get('clock')))
+            week['verifiedExit'] = dict(starters=starters, optimalPoints=case['previewOptimal'],
+                                       originalGrade=case['current'])
+            if case['previewOptimal'] is not None:
+                week['outcomeGrade']['basis'] = 'Actual points divided by the best legal score with verified exits locked.'
+    adjusted['gradingMethod'] = ADJUSTED_METHOD
+    G.validate(adjusted)
+    return adjusted
 
 
 def cell(value):
@@ -248,6 +309,12 @@ def render(result):
              f"{w['weight']:g}×",grade_text(w['current'])+' → '+(grade_text(w['adjusted']) if w['adjusted'] else 'Comparison unavailable')) for w in weeks)),
         "The gap removed is the difference between the two legal lineup optima. Modeled lost points, hypothetical matchup outcomes and later replacement scores have no role in this calculation."
     ]
+    if result.get('publicIsAdjusted'):
+        blocks[1] = blocks[1].replace('published report cards', 'original report cards rebuilt from unrestricted lineup scores')
+        for index, block in enumerate(blocks):
+            blocks[index] = (block.replace('published → preview', 'original → recalculated')
+                             .replace('Published optimum', 'Original optimum')
+                             .replace('keep their published benchmark', 'use their unrestricted benchmark'))
     return '\n\n'.join(blocks)+'\n'
 
 

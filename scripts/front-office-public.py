@@ -68,7 +68,29 @@ def self_test():
     print('PASS: derived payload, substitution evidence, private-field rejection and reconciliation')
 
 def main():
-    C=load('espn-collector');audit=load('front-office-audit');R=load('front-office-reconstruct');A=load('front-office-analytics');base=json.loads((ROOT/'data/season-2026.json').read_text());bundle,report=R.reconstruct(C,audit,base);p=build(bundle,report,base,A);dest=ROOT/'data/front-office.json';raw=json.dumps(p,allow_nan=False,separators=(',',':'));tmp=dest.with_suffix('.tmp');tmp.write_text(raw,encoding='utf-8');os.replace(tmp,dest);print(f'PASS: derived Front Office output, {len(p["teams"])} teams through week {p["completedWeek"]}, {len(raw)} characters. No source records saved.')
+    collector = load('espn-collector')
+    base = json.loads((ROOT / 'data/season-2026.json').read_text())
+    bundle, report = load('front-office-reconstruct').reconstruct(collector, load('front-office-audit'), base)
+    public = build(bundle, report, base, load('front-office-analytics'))
+    settings = collector.fetch(['mSettings'])['settings']
+    evidence = load('front-office-injury-impact').grading_evidence(bundle, base, settings)
+    adjusted = load('front-office-injury-grade-preview').publish_grades(public, base, evidence)
+    validate(adjusted, base)
+    dest = ROOT / 'data/front-office.json'
+    raw = json.dumps(adjusted, allow_nan=False, separators=(',', ':'))
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=dest.parent, delete=False) as tmp:
+        try:
+            tmp.write(raw)
+            tmp.close()
+            os.replace(tmp.name, dest)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+    teams = adjusted['teams'].values()
+    reviewed = sum(t['lineupGrading']['coverage']['usable'] for t in teams)
+    changed = sum(t['lineupGrading']['coverage']['changedBenchmark'] for t in teams)
+    print(f'PASS: Published {len(teams)} report cards through Week {adjusted["completedWeek"]}. '
+          f'{reviewed} team-weeks had a verified comparison and {changed} benchmarks changed.')
+
 if __name__=='__main__':
     if sys.argv[1:]==['--self-test']:self_test()
     elif not sys.argv[1:]:

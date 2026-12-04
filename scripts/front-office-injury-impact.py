@@ -406,23 +406,16 @@ def matchup(week, game, events):
     return row
 
 
-def evaluate(bundle, football, base, ledger, leads, reviews, settings):
+def verified_lineups(bundle, football, ledger, leads, reviews, settings):
     league = League(bundle)
     lock = D.lock_report(settings)
     lock_ok = lock['lineupLocktimeType'] == 'INDIVIDUAL_GAME'
     slots = Counter({int(k): n for k, n in settings['rosterSettings']['lineupSlotCounts'].items()
                      if int(k) not in (20, 21) and n > 0})
     events = assemble(ledger, leads, reviews, league, football, lock_ok)
-    excluded = {(x['week'], x['playerId']) for x in ledger}
-    excluded.update((e['week'], e['pid']) for e in events)
     groups = defaultdict(list)
-    follow = []
-    for e in events:
-        e.update(impact(e, league, football, excluded))
-        rows, end = replacements(e, league, football, base['completedWeek'])
-        e['followUpEnd'] = end
-        follow.extend(rows)
-        groups[e['week'], e['team']].append(e)
+    for event in events:
+        groups[event['week'], event['team']].append(event)
     lineups = []
     for (w, team), values in sorted(groups.items()):
         fixed = [e for e in values if e['locked']]
@@ -434,6 +427,19 @@ def evaluate(bundle, football, base, ledger, leads, reviews, settings):
         if F.num(calc['unrestricted']) and calc['unrestricted'] > 0:
             calc['unrestrictedEfficiency'] = round(100 * calc['actual'] / calc['unrestricted'], 2)
         lineups.append(dict(week=w, team=team, fixedStarters=[e['player'] for e in fixed], **calc))
+    return league, events, groups, lineups
+
+
+def evaluate(bundle, football, base, ledger, leads, reviews, settings):
+    league, events, groups, lineups = verified_lineups(bundle, football, ledger, leads, reviews, settings)
+    excluded = {(x['week'], x['playerId']) for x in ledger}
+    excluded.update((e['week'], e['pid']) for e in events)
+    follow = []
+    for e in events:
+        e.update(impact(e, league, football, excluded))
+        rows, end = replacements(e, league, football, base['completedWeek'])
+        e['followUpEnd'] = end
+        follow.extend(rows)
     matchups = []
     for week in base['weeks']:
         if week['week'] <= base['completedWeek']:
@@ -469,19 +475,39 @@ def regress(events, lineups, season, done):
                       remainingGap=2, efficiency=96.77).items()), 'Game of Throws Week 10 lineup reconciliation failed')
 
 
-def main():
-    base = json.loads((ROOT / 'data/season-2026.json').read_text())
+def screening(bundle, base):
     season, done = base['season'], base['completedWeek']
-    collector = R.load('espn-collector')
-    bundle, _ = R.reconstruct(collector, R.load('front-office-audit'), base)
-    settings = collector.fetch(['mSettings'])['settings']
     capture = C.Capture()
     ledger, coverage, leads, _ = C.reconstruct(bundle, season, done, capture=capture)
     check(coverage['allGameSourcesCovered'] and all(v == 'ok' for v in coverage['sourceStatus'].values()),
           'insufficient source coverage')
     check(C.regression(ledger, leads, season, done)['passed'], '7C.1 timed Maye regression failed')
     football = Football(capture.tables, season, done)
-    events, lineups, games, follow, starts = evaluate(bundle, football, base, ledger, leads, reviews_for(season, done), settings)
+    return football, ledger, leads, reviews_for(season, done), coverage
+
+
+def grading_evidence(bundle, base, settings):
+    football, ledger, leads, reviews, coverage = screening(bundle, base)
+    _, events, _, lineups = verified_lineups(bundle, football, ledger, leads, reviews, settings)
+    regress(events, lineups, base['season'], base['completedWeek'])
+    keys = ('team', 'week', 'game', 'player', 'status', 'source', 'locked', 'quarter', 'clock')
+    return {
+        'INJURY_IMPACT_ROW': [{k: event[k] for k in keys} for event in events],
+        'LOCKED_LINEUP_COMPARISON': lineups,
+        'INJURY_IMPACT_REPORT': [dict(season=base['season'], throughWeek=base['completedWeek'],
+            nflGames=coverage['nflGames'], knownCasesPassed=True, gradeChanges=0,
+            statusCounts=dict(Counter(e['status'] for e in events)), lineupComparisons=len(lineups))],
+    }
+
+
+def main():
+    base = json.loads((ROOT / 'data/season-2026.json').read_text())
+    season, done = base['season'], base['completedWeek']
+    collector = R.load('espn-collector')
+    bundle, _ = R.reconstruct(collector, R.load('front-office-audit'), base)
+    settings = collector.fetch(['mSettings'])['settings']
+    football, ledger, leads, reviews, coverage = screening(bundle, base)
+    events, lineups, games, follow, starts = evaluate(bundle, football, base, ledger, leads, reviews, settings)
     regress(events, lineups, season, done)
     if season == 2026 and done >= 12:
         pierce = [s for s in starts if (s['team'], s['week'], s['occupant']) == ('dak', 6, 'Dameon Pierce')]
