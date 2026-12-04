@@ -25,11 +25,12 @@ def build(bundle,report,base,A):
         draft=[dict(name=name(x['playerId']),**take(x,'pick round keeper originalStintStarts originalStintPoints originalStintWeeks roundPeerMean roundPeerDelta'.split())) for x in d['draft']]
         stints=[dict(name=name(x['playerId']),**take(x,'source firstObservedWeek lastObservedWeek rosteredWeeks starts starterPoints benchWeeks benchPoints missingBenchScores provisionalScores'.split())) for x in d['stints']]
         drops=[dict(name=name(x['playerId']),replacement=name(x['replacementPlayerId']) if x['replacementPlayerId'] is not None else None,**take(x,'firstAbsentWeek throughWeek evidence otherTeamStarterPoints otherTeamStarts replacementStarterPoints replacementStarts observedProductionGap'.split())) for x in d['departures']]
-        trades=[dict(received=[name(p) for p in x['incoming']],surrendered=[name(p) for p in x['outgoing']],**take(x,'fromWeek throughWeek receivedStarterPoints surrenderedStarterPoints observedProductionGap'.split())) for x in d['trades']]
+        trades=[dict(received=[name(p) for p in x['incoming']],surrendered=[name(p) for p in x['outgoing']],**take(x,'fromWeek throughWeek receivedStarterPoints surrenderedStarterPoints observedProductionGap evidenceSource'.split())) for x in d['trades']]
         pub[t]={'summary':take(s,SUMMARY),'weeks':weeks,'draft':draft,'stints':stints,'departures':drops,'trades':trades}
     result={**take(out,'schemaVersion season completedWeek scoreCoverage poolComparisons decisionTimeVerified failedClaimVisibilityVerified method limitations'.split()),'generatedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'teams':pub}
     if all('observedAcquisitionStints' in x['summary'] for x in result['teams'].values()):
         result=load('front-office-assessment').assess(bundle,result,A)
+        result=load('front-office-grades').apply(result)
     validate(result,base);return result
 
 def validate(p,base):
@@ -46,9 +47,11 @@ def validate(p,base):
         s=d['summary'];require([w['week'] for w in d['weeks']]==list(range(1,done+1)),'week mismatch');require(abs(sum(s['pointsBySource'].values())-s['points'])<.02,'source mismatch');require(s['wins']+s['losses']+s['ties']==done,'record mismatch');require(abs(sum(w['actual'] for w in d['weeks'])-s['points'])<.02,'weekly points mismatch');require(s['lineupsCovered']==sum(w['optimalPoints'] is not None for w in d['weeks']),'lineup coverage mismatch')
         if 'assessment' in d:
             a=d['assessment'];require(a['verifiedFailedClaims'] is None and a['verifiedHistoricalPriority'] is None,'unverified claim or priority asserted');require(0<=a['priorSnapshotUnownedWaiverAcquisitions']<=a['otherTeamWaiverAcquisitions'],'waiver snapshot counts invalid');require(0<=a['positionDraftCompared']<=a['nonKeeperPicks'],'draft coverage mismatch');require(all(a[k] is None or 0<=a[k]<=100 for k in ('draftOutcomePercentile','lineupOutcomePercentile','outcomeIndex')),'outcome percentile invalid');require(a['criticalReversibleLosses']<=a['criticalGames']<=done,'close game counts invalid')
+    if p.get('gradingMethod'):load('front-office-grades').validate(p)
     return True
 
 def self_test():
+    load('front-office-grades').self_test()
     class Fake:
         @staticmethod
         def analyze(b,r,base):

@@ -196,6 +196,8 @@ def analyze(bundle,report,base,slots=SLOTS):
         if c['action']!='drop':continue
         t,p,w=c['team'],c['playerId'],c['toWeek']; end=min(done,w+3)
         evs=[e for e in bundle['transactions'] if e['eventId'] in c['eventIds']] if c['evidence']=='same_period' else []
+        # Confirmed trade departures belong exclusively in the trade comparison.
+        if any(m['action']=='TRADE' and m['fromTeam']==t and m['playerId']==p for ev in evs for m in ev['moves']):continue
         replacements=set()
         for ev in evs:
             for m in ev['moves']:
@@ -226,7 +228,7 @@ def analyze(bundle,report,base,slots=SLOTS):
                 hits=[scores[ww,tt,e['playerId']][0] for ww in range(w,end+1) for tt in teams if (tt==t)==own_team for e in rows[ww,tt]['entries'] if e['role']=='starter' and e['playerId'] in players]
                 return rnd(sum(hits)) if all(num(x) for x in hits) else None
             received=traded_points(incoming,True);surrendered=traded_points(outgoing,False)
-            trades.append(dict(team=t,eventId=ev['eventId'],fromWeek=w,throughWeek=end,incoming=sorted(incoming),outgoing=sorted(outgoing),receivedStarterPoints=received,surrenderedStarterPoints=surrendered,observedProductionGap=rnd(received-surrendered) if num(received) and num(surrendered) else None))
+            trades.append(dict(team=t,eventId=ev['eventId'],evidenceSource=ev.get('evidenceSource','executed_transaction_and_snapshot'),fromWeek=w,throughWeek=end,incoming=sorted(incoming),outgoing=sorted(outgoing),receivedStarterPoints=received,surrenderedStarterPoints=surrendered,observedProductionGap=rnd(received-surrendered) if num(received) and num(surrendered) else None))
     for t in teams:
         d=[p for p in draft if p['team']==t]; s=[sp for sp in spells.values() if sp['team']==t]; drops=[m for m in movements if m['team']==t]
         acquire=[sp for sp in s if sp['source'] in ('waiver','free_agent','trade')]

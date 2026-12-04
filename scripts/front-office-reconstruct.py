@@ -98,6 +98,52 @@ def normalize_transactions(ledger,ids):
     for i,r in enumerate(rows,1):r['eventId']=i
     return rows,dict(executedIds=executed,conflictingIds=conflicts,unmappedMovementItems=unmapped,executedWithoutUsableMovement=ignored)
 
+def reconcile_confirmed_trade(draft,rosters,transactions,season,done):
+    """One user-confirmed ESPN processed trade, checked against both adjacent rosters.
+    Do not count acceptance as a second trade. This is supplemental evidence, not an API record.
+    """
+    if season!=2026 or done<7:return transactions,0
+    teams={r['team'] for r in rosters}
+    if not {'chuba','meg'}<=teams:return transactions,0
+    snapshots={(r['week'],r['team']):r['entries'] for r in rosters}
+    def identity(name,a,b):
+        before=snapshots.get((6,a),[]);after=snapshots.get((7,b),[])
+        old={e['playerId'] for e in before if e.get('playerName')==name};new={e['playerId'] for e in after if e.get('playerName')==name}
+        require(len(old)==1 and old==new,'confirmed trade identity mismatch')
+        player=next(iter(old))
+        require(not any(e['playerId']==player for e in snapshots.get((6,b),[])+snapshots.get((7,a),[])),'confirmed trade ownership mismatch')
+        return player
+    brown=identity('A.J. Brown','chuba','meg');hubbard=identity('Chuba Hubbard','meg','chuba')
+    require(brown!=hubbard,'confirmed trade identity collision')
+    directions={brown:('chuba','meg'),hubbard:('meg','chuba')}
+    kept=[]
+    for ev in transactions:
+        moves=[]
+        for m in ev['moves']:
+            pair=directions.get(m['playerId']);w=ev['period'];a,b=m['fromTeam'],m['toTeam']
+            if pair and (w==7 or (w==6 and m['action']=='TRADE')):
+                src,dst=pair
+                # Remove only matching legs of the confirmed exchange (including separate add/drop representations).
+                if (m['action']=='TRADE' and (a,b)==pair) or (w==7 and m['action']=='DROP' and a==src and b in (None,dst)) or (w==7 and m['action']=='ADD' and b==dst and a in (None,src)):
+                    continue
+                if w==7 and (a in pair or b in pair):raise ValueError('conflicting movement around confirmed trade')
+            moves.append(m)
+        if moves:kept.append(dict(ev,moves=moves))
+    event_id=max((e['eventId'] for e in transactions),default=0)+1
+    kept.append(dict(eventId=event_id,period=7,kind='TRADE',timestamps={},evidenceSource='espn_activity_user_confirmed_and_rosters',moves=[dict(playerId=p,action='TRADE',fromTeam=a,toTeam=b) for p,(a,b) in directions.items()]))
+    return sorted(kept,key=lambda e:(e['period'],e['eventId'])),1
+
+def trade_self_test():
+    def e(p,name):return {'playerId':p,'playerName':name}
+    roster=[{'week':w,'team':t,'entries':[e(p,n)]} for w,t,p,n in [(6,'chuba',1,'A.J. Brown'),(6,'meg',2,'Chuba Hubbard'),(7,'chuba',2,'Chuba Hubbard'),(7,'meg',1,'A.J. Brown')]]
+    tx=[dict(eventId=1,period=6,kind='TRADE',moves=[dict(playerId=1,action='TRADE',fromTeam='chuba',toTeam='meg')]),dict(eventId=2,period=7,kind='TRADE',moves=[dict(playerId=2,action='TRADE',fromTeam='meg',toTeam='chuba')]),dict(eventId=3,period=12,kind='FREEAGENT',moves=[dict(playerId=1,action='DROP',fromTeam='meg',toTeam=None)])]
+    repaired,n=reconcile_confirmed_trade([],roster,tx,2026,12)
+    assert n==1 and len(repaired)==2 and len(repaired[0]['moves'])==2 and repaired[1]['eventId']==3
+    assert reconcile_confirmed_trade([],roster,tx,2027,12)==(tx,0)
+    own=ownership([],roster,repaired)
+    assert len(own)==4 and all(c['evidence']=='same_period' for c in own)
+    print('PASS: confirmed trade reciprocal roster evidence, duplicate acceptance and processing, later drop preserved')
+
 def ownership(draft,rosters,transactions):
     snapshots=co.defaultdict(dict)
     for p in draft: snapshots[0].setdefault(p['team'],set()).add(p['playerId'])
@@ -167,9 +213,10 @@ def reconstruct(C,A,base):
                 p=A.transaction_fetch(C,w,kind)
                 require(isinstance(p.get('transactions'),list),'transaction list unavailable');A.collect_txn(p,ledger);queries[label]+=1
             except (C.CheckError,ValueError):failures[label]+=1
-    tx,txcoverage=normalize_transactions(ledger,ids);changes=ownership(draft,rosters,tx)
+    tx,txcoverage=normalize_transactions(ledger,ids);tx,confirmed_trade_count=reconcile_confirmed_trade(draft,rosters,tx,C.SEASON,done);changes=ownership(draft,rosters,tx)
     bundle=dict(draft=draft,rosters=rosters,performance=stats,transactions=tx,ownership=changes)
     report=validate(bundle,set(ids.values()),done)
+    report['confirmedTradeCorrections']=confirmed_trade_count
     report['currentPriorityFields']=A.settings_coverage(payload)['current_priority_fields']
     report.update(season=C.SEASON,completedWeek=done,currentWeek=current,observedAt=utc(),transactionQueries=dict(queries),transactionQueryFailures=dict(failures),transactionIds=len(ledger),**txcoverage)
     return bundle,report
@@ -186,6 +233,7 @@ def roundtrip(bundle,report,root):
     require(not path.exists(),'temporary directory cleanup failed');return sizes
 
 def self_test():
+    trade_self_test()
     A=load('front-office-audit')
     def e(p,slot,a,pool,elig):
         return {'playerId':p,'lineupSlotId':slot,'playerPoolEntry':{'appliedStatTotal':pool,'player':{'eligibleSlots':elig,'stats':([{'scoringPeriodId':1,'statSourceId':0,'statSplitTypeId':1,'appliedTotal':a}] if a is not None else [])+[{'scoringPeriodId':1,'statSourceId':1,'statSplitTypeId':1,'appliedTotal':9}]}}}
