@@ -1,0 +1,34 @@
+name: Front Office - Injury Data Discovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fffl-front-office-injury-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test historical reconstruction and injury source correlation
+        run: |
+          python3 scripts/front-office-reconstruct.py --self-test
+          python3 scripts/front-office-injury-audit.py --self-test
+      - name: Audit public NFL data against authenticated historical rosters
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: python3 scripts/front-office-injury-audit.py
+      - name: Verify no repository changes
+        if: always()
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
