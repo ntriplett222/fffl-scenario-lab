@@ -30,7 +30,7 @@ def build(bundle,report,base,A):
     result={**take(out,'schemaVersion season completedWeek scoreCoverage poolComparisons decisionTimeVerified failedClaimVisibilityVerified method limitations'.split()),'generatedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'teams':pub}
     if all('observedAcquisitionStints' in x['summary'] for x in result['teams'].values()):
         result=load('front-office-assessment').assess(bundle,result,A)
-        result=load('front-office-grades').apply(result)
+        result=load('front-office-grades').apply(result,bundle,detail,A)
     validate(result,base);return result
 
 def validate(p,base):
