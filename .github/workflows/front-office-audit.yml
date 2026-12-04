@@ -1,0 +1,29 @@
+name: Front Office - Data Discovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fffl-front-office-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Verify audit logic without credentials
+        run: python3 scripts/front-office-audit.py --self-test
+      - name: Inspect ESPN data coverage (aggregate only)
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 scripts/front-office-audit.py
+      - name: Verify no tracked files changed
+        if: always()
+        run: git diff --exit-code
