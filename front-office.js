@@ -20,10 +20,17 @@ function awards(p,names){const definitions=[['Draft Day Genius','Highest cumulat
 const gradeNames={draft:'Draft',keeper:'Keepers',acquisitions:'Waivers & free agency',departures:'Player releases',trades:'Trades',lineups:'Lineups',closeGames:'Close-game lineups',roster:'Roster readiness'};
 function gradeMark(g, digits=1){if(!g||!Number.isFinite(g.score))return '<span class="fo-grade fo-grade-na" title="Insufficient evidence or not applicable">N/A</span>';return `<span class="fo-grade fo-grade-${esc(g.letter.charAt(0))}" title="${esc(g.basis)}${g.provisional?' · Partial window, excluded from composite':''}">${esc(g.letter)} <small>${num(g.score,digits)}</small>${g.provisional?' *':''}</span>`;}
 function gradeComparison(grade, original, rank){
-  if(!original) return gradeMark(grade);
-  const prior=Number.isFinite(original.score)?num(original.score,2)+' '+esc(original.letter):'N/A';
-  const places=Number.isInteger(rank)&&Number.isInteger(original.rank)?`<small>Rank #${rank} · Original #${original.rank}</small>`:'';
-  return `<div class="fo-grade-pair">${gradeMark(grade,2)}<small>Original ${prior}</small>${places}</div>`;
+  const mark=gradeMark(grade, original ? 2 : 1);
+  if(!original) return mark;
+  const ranked=Number.isInteger(rank) && Number.isInteger(original.rank);
+  const rankChanged=ranked && rank!==original.rank;
+  const place=ranked ? `<small>Rank #${rank}</small>` : '';
+  const comparable=Number.isFinite(original.score) && Number.isFinite(grade?.score);
+  const scoreChanged=comparable && (num(grade.score,2)!==num(original.score,2) || grade.letter!==original.letter);
+  const priorScore=scoreChanged ? `Grade ${esc(original.letter)} · ${num(original.score,2)}` : '';
+  const priorRank=rankChanged ? `Rank #${original.rank}` : '';
+  const context=scoreChanged || rankChanged ? `<details class="fo-baseline"><summary>${scoreChanged?'Injury adjustment':'Rank change'}</summary><small>Before injury adjustment<br>${[priorScore,priorRank].filter(Boolean).join(' · ')}</small></details>` : '';
+  return `<div class="fo-grade-pair">${mark}${place}${context}</div>`;
 }
 function gradeLeague(p,names){
   const rows=Object.entries(p.teams).filter(([,x])=>x.reportCard)

@@ -12,3 +12,127 @@ button.mh-info{font:700 11px/1 system-ui,sans-serif!important;letter-spacing:0!i
 .fo-week-links{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:.5rem 0}
 .fo-panel a{color:#87e7dc;text-decoration:underline;text-underline-offset:.15em}
 @media(max-width:760px){.mh-launch{bottom:calc(4.25rem + env(safe-area-inset-bottom))}}
+
+/* Shared reading scale and dashboard layout. Keep Wide distinct from Standard. */
+:root {
+  --portal-width: 2160px;
+  --ui-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --athletic: var(--ui-font);
+  --ui-label: .8125rem;
+  --ui-data: .875rem;
+  --ui-body: .9375rem;
+  --ui-heading: 1.25rem;
+  --ui-gap: 1rem;
+}
+body {font-family:var(--ui-font);font-size:var(--ui-body);line-height:1.5}
+button, select, input, textarea, svg text {font-family:var(--ui-font)}
+.view .panel h2, .result-heading h2, .machine-pickhead h2, .trend-header h2 {
+  font-size:var(--ui-heading);font-style:normal;font-weight:750;line-height:1.28;letter-spacing:normal;
+}
+.view .panel h3, .fo-award h3 {font-size:1.0625rem;line-height:1.35}
+.portal-welcome h1, .fo-banner h1, .machine-header h2 {
+  font-size:clamp(1.5rem,1.15rem + 1vw,2rem);font-style:normal;line-height:1.2
+}
+.view :is(.table,.fo-table) table, .view table, .view table td,
+.view .controls, .portal-subnav button, .fo-control select {font-size:var(--ui-data)}
+.view table th, .fo-table th {font-size:var(--ui-label);line-height:1.35}
+.portal-context .status, .fo-control, .fo-note, .fo-kpi small, .fo-stamp,
+.fo-award p, .fo-evidence p, .view .metric>span, .view .odds-status,
+.view .odds-toolbar label, .view .odds-custom label, .portal-focus label,
+.view .odds-team, .view .odds-team b, .trend-hint, .view .trend-legend {
+  font-size:var(--ui-label);line-height:1.45
+}
+.view :is(table,.metric,.fo-kpi,.odds-team,.fo-grade) {font-variant-numeric:tabular-nums}
+.fo-grade small {font-size:var(--ui-label)}
+.fo-grade-pair>small, .fo-baseline {font-size:var(--ui-label)}
+.fo-baseline {font-weight:400;color:var(--muted);white-space:normal;line-height:1.4}
+.fo-baseline summary, .trend-disclosure summary {cursor:pointer;color:#94e8df}
+.fo-baseline small {display:block;margin-top:.3rem;font-size:inherit}
+.view details>summary:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+.view .grid>.panel, .fo-two>.panel {margin:0}
+.view .grid, .view .fo-two {gap:var(--ui-gap);margin-bottom:var(--ui-gap)}
+#rankings:not(.hidden), #rooting:not(.hidden), #updates:not(.hidden),
+.portal-home-grid, body:not(.portal-standard) .portal-home-grid {align-items:stretch}
+.matchup-weeks {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:var(--ui-gap) 2rem}
+.matchup-weeks h3 {margin:.5rem 0}
+.matchup-weeks .row {flex-wrap:wrap;gap:.25rem .75rem}
+.matchup-weeks .odds {white-space:nowrap}
+@media (min-width:960px) {
+  #overview:not(.hidden), body:not(.portal-standard) #overview:not(.hidden) {
+    grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:stretch;gap:var(--ui-gap)
+  }
+  #overview>.panel:first-child, body:not(.portal-standard) #overview>.panel:first-child {grid-column:auto}
+  #overview>.panel:last-child {grid-column:1/-1}
+  #overview .bracket {grid-template-columns:1fr;gap:.65rem}
+  #overview .bracket .metric {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .75rem}
+  #overview .bracket .metric>span:first-child {min-width:4.5rem}
+}
+@media (min-width:761px) and (max-width:959px) {
+  #overview:not(.hidden) {grid-template-columns:minmax(0,1fr)}
+}
+
+/* Limit chart dimensions independently of the surrounding page or table. */
+.trend-series, .trend-inspector {min-width:0}
+.trend-workspace {max-width:1280px;margin-inline:auto}
+#odds:has(.portal-trends-content:not([hidden])) {max-width:1280px;margin-inline:auto}
+@media (min-width:1800px) {
+  body:not(.portal-standard) #odds:has(.portal-trends-content:not([hidden])) {max-width:none}
+  body:not(.portal-standard) .trend-workspace {
+    display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1.5rem;max-width:none;
+    border-top:1px solid var(--line);margin-top:.5rem;padding-top:.45rem;
+  }
+  body:not(.portal-standard) .trend-workspace:not(:has(.trend-inspector[hidden])) .trend-inspector {
+    border-left:1px solid var(--line);padding-left:1.5rem;
+  }
+  body:not(.portal-standard) .trend-workspace .trend-primary {border-top:0;padding-top:0}
+}
+.odds-main-chart {min-width:0;max-height:320px;width:100%;height:auto}
+.odds-panel .odds-mini {max-height:60px}
+.odds-panel .odds-outlook-bars {max-width:440px;max-height:172px;margin-inline:auto}
+.odds-panel [data-odds-recovery] .odds-chart {max-width:850px;min-width:0;margin:auto}
+.fo-luckplot {width:100%;max-width:690px;height:auto}
+.trend-header, .trend-field, .trend-legend, .trend-legend>span {display:flex;align-items:center}
+.trend-header {justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.trend-header h2 {margin:0}
+.trend-header button, .odds-toolbar button, .odds-toolbar select {font-size:var(--ui-data)}
+.odds-panel .odds-toolbar {justify-content:flex-start;gap:.5rem .85rem}
+.odds-panel .trend-primary {border-top:1px solid var(--line);padding-top:.8rem;margin-top:.3rem}
+.trend-field {gap:.2rem;max-width:100%}
+.trend-disclosure {margin:.45rem 0;padding:.55rem .8rem;border:1px solid var(--line);border-radius:6px}
+.trend-disclosure summary {font-size:var(--ui-data);font-weight:650}
+.trend-disclosure summary span {margin-left:.5rem;color:var(--muted);font-weight:400}
+.trend-legend {flex-wrap:wrap;gap:.35rem 1.1rem;margin:.45rem 0 .7rem}
+.trend-legend>span {gap:.4rem}
+.trend-legend .odds-swatch {margin:0}
+.trend-hint {color:var(--muted);margin:.55rem 0}
+.view .trend-heading {margin:1rem 0 .35rem}
+#trend-teams .odds-team-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))}
+.trend-disclosure .odds-nav {margin-bottom:.2rem}
+@media (max-width:760px) {
+  .portal-header #tabs button {font-size:.6875rem;line-height:1.2}
+  .view .panel h2, .trend-header h2 {font-size:1.125rem}
+  .odds-panel .trend-primary {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:center}
+  .trend-primary .trend-field {grid-column:1/-1}
+  .trend-primary .controls {grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:.3rem}
+  .trend-primary .controls button {padding:.45rem .2rem;font-size:var(--ui-label);min-width:0}
+  .trend-primary [data-odds-follow] {justify-self:start;padding:.35rem .65rem}
+  .trend-hint {margin:.4rem 0}
+  .trend-disclosure {padding:.5rem .6rem}
+  .trend-header button {padding:.4rem .6rem}
+  .odds-main-chart {max-height:320px}
+}
+@media (min-width:761px) and (max-width:1040px) {
+  .portal-header {display:grid;grid-template-columns:1fr auto;position:relative;gap:.3rem 1rem}
+  .portal-header #tabs {grid-column:1/-1;grid-row:2;justify-content:space-between}
+  .portal-head-tools {grid-column:2;grid-row:1}
+}
+@media (min-width:960px) {
+  #overview>.panel:has(.bracket) {display:flex;flex-direction:column}
+  #overview .bracket {flex:1;grid-auto-rows:1fr}
+}
+.fo-control {min-width:0;max-width:100%;box-sizing:border-box}
+.fo-control select {min-width:0}
+.trend-inspector table th {white-space:normal;letter-spacing:.02em}
+.trend-inspector table :is(th,td) {padding:.55rem .4rem}
+.trend-inspector table td:first-child {white-space:normal;min-width:7.5rem}
+.trend-inspector .table {max-width:100%}
