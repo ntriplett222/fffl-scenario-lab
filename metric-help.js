@@ -74,11 +74,13 @@ add('Playoffs','Playoff elimination','','Share of simulations finishing outside 
 add('Playoffs','First-round bye','First-round bye (#1)|Bye|#1 · BYE','Share of modeled seasons ending at seed 1, the only team receiving a first-round bye.');
 add('Playoffs','Division championship','Division championship (#1–2)|Division','Division winners occupy seeds 1 and 2. Probability sums those two seed outcomes.');
 add('Playoffs','Top-four seed','Top 4|Top-four','Share of simulations finishing in seeds 1–4.');
-add('Playoffs','Most likely seed','Most common seed / place','Single seed with the largest modeled probability; places 8–12 miss the playoffs.');
+add('Playoffs','Most likely seed','Most common seed / place|Team’s most frequent seed','Single seed with the largest modeled probability; places 8–12 miss the playoffs.');
+add('Playoffs','Projected seed','Projected playoff picture','Each place goes to one team, with one division winner in each of the first two spots. The assignment maximizes the sum of the probabilities of the selected team–seed pairs.','This maximizes the expected number of correct seed picks. Each pick occurred in simulations, but the full order need not have occurred together. Equal totals use team IDs to break ties consistently.');
+add('Playoffs','Chance of this seed','','Share of simulations where the team finished in its assigned place.');
 add('Playoffs','Expected seed','Expected final seed','Probability-weighted average final place across all simulated outcomes.','Lower is better. A decimal is an average, not an actual possible seed.');
 add('Playoffs','Seed probability','','Share of simulations ending at a particular seed or final place. Places 8–12 are non-playoff finishes.');
 add('Playoffs','Seed','Seed / place|Seed today','League postseason placement. Division winners are seeds 1 and 2; seven teams qualify; seed 1 has a bye.');
-add('Playoffs','Forecast','Projected playoff picture','Single coherent expected-score scenario; different from each team’s individually most likely seed.');
+add('Playoffs','Forecast','Forecast record','Win–loss record when remaining games finish at their expected scores.');
 add('Playoffs','Best observed in simulation','','Best seed observed in 20,000 model runs, not a mathematically guaranteed possibility bound.');
 add('Playoffs','Worst observed in simulation','','Worst seed observed in 20,000 model runs, not a mathematical impossibility bound.');
 add('Playoffs','Most common final record','','Win–loss record occurring most often across simulations, not a certainty.');
@@ -104,7 +106,7 @@ add('Playoffs','Model default','','No manual outcome is locked; the simulation u
 add('Playoffs','Exact scores / tie','','Lock specific final scores, including ties. This affects points-for tiebreakers as well as wins.');
 add('Trends','At selected poll','','Value of the selected metric at the inspected recorded observation.');
 add('Trends','Prior poll','','Change versus the previous comparable poll, not its raw value.');
-add('Trends','1h change','24h change','Difference from a comparable recorded observation at or before the indicated lookback time. Missing comparisons are shown as unavailable.','Probability changes are in percentage points; expected/most likely seed changes are in seed places.');
+add('Trends','1h change','24h change','Difference from a comparable recorded observation at or before the indicated lookback time. Missing comparisons are shown as unavailable.','Probability changes are in percentage points; changes to projected, expected, and most frequent seed are in places.');
 add('Trends','Range end','','Metric at the last recorded observation in the selected range.');
 add('Trends','Range change','','Last minus first comparable observation within the selected range.');
 add('Trends','Percentage points','pp','Arithmetic difference between two percentages. For example 40% to 50% is +10 percentage points, not +10%.');

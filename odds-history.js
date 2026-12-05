@@ -31,6 +31,37 @@ function append(h,base,forecast,at,kind='poll',model='pregame-v2'){
  const prev=h.polls.at(-1);if(prev&&row[0]===prev[0]){assert(JSON.stringify(row.slice(1,2).concat(row.slice(3,prev.length)))===JSON.stringify(prev.slice(1,2).concat(prev.slice(3))),'Conflicting poll at same timestamp');return false}
  h.polls.push(row);try{validate(h,base)}catch(e){h.polls.pop();throw e}return true;
 }
+// Find the field with the greatest expected number of correct individual seed picks.
+// A mask identifies teams already placed. At seed 2 it also identifies seed 1's division.
+function projectedSeeds(teams, counts){
+ if(!counts) return null;
+ const order=teams.map((team,i)=>i).sort((a,b)=>teams[a].id.localeCompare(teams[b].id,'en'));
+ const full=(1<<teams.length)-1;
+ const scores=new Float64Array(full+1).fill(NaN), next=new Int16Array(full+1).fill(-1);
+ scores[full]=0;
+ function best(mask,slot){
+   if(!Number.isNaN(scores[mask])) return scores[mask];
+   let score=-Infinity;
+   for(const i of order){
+     const bit=1<<i, count=counts[i][slot];
+     if((mask&bit) || !count) continue;
+     if(slot===1 && teams[Math.log2(mask)].division===teams[i].division) continue;
+     const candidate=count+best(mask|bit,slot+1);
+     if(candidate>score){score=candidate;next[mask]=i;}
+   }
+   scores[mask]=score;
+   return score;
+ }
+ if(!Number.isFinite(best(0,0))) return null;
+ const result=Array(teams.length);
+ let mask=0;
+ for(let seed=1;seed<=teams.length;seed++){
+   const i=next[mask];
+   result[i]=seed;
+   mask|=1<<i;
+ }
+ return result;
+}
 // Legacy observations intentionally return null for metrics that were not recorded.
 function value(row,i,metric='play'){
  const m=row?.[5]?.[i],pct=n=>100*n/RUNS,sum=a=>a.reduce((x,y)=>x+y,0);
@@ -46,4 +77,4 @@ function value(row,i,metric='play'){
  if(/^seed(?:[1-9]|1[012])$/.test(metric))return pct(m[Number(metric.slice(4))-1]);
  return null;
 }
-root.FFFL_ODDS={RUNS,empty,validate,append,value};})(globalThis);
+root.FFFL_ODDS={RUNS,empty,validate,append,value,projectedSeeds};})(globalThis);
