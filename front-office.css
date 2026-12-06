@@ -86,7 +86,7 @@ button, select, input, textarea, svg text {font-family:var(--ui-font)}
   }
   body:not(.portal-standard) .trend-workspace .trend-primary {border-top:0;padding-top:0}
 }
-.odds-main-chart {min-width:0;max-height:320px;width:100%;height:auto}
+.odds-main-chart {min-width:0;width:100%;height:auto}
 .odds-panel .odds-mini {max-height:60px}
 .odds-panel .odds-outlook-bars {max-width:440px;max-height:172px;margin-inline:auto}
 .odds-panel [data-odds-recovery] .odds-chart {max-width:850px;min-width:0;margin:auto}
@@ -121,8 +121,6 @@ button, select, input, textarea, svg text {font-family:var(--ui-font)}
 #odds .trend-fullscreen-dialog .trend-workspace {display:block;max-width:none}
 #odds:fullscreen .trend-inspector,
 #odds .trend-fullscreen-dialog .trend-inspector {border-left:0;padding-left:0}
-#odds:fullscreen .odds-main-chart,
-.trend-fullscreen-dialog .odds-main-chart {max-height:none}
 #odds:fullscreen .trend-chart-header,
 .trend-fullscreen-dialog .trend-chart-header {margin-top:0}
 #trend-teams .odds-team-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))}
@@ -138,7 +136,6 @@ button, select, input, textarea, svg text {font-family:var(--ui-font)}
   .trend-hint {margin:.4rem 0}
   .trend-disclosure {padding:.5rem .6rem}
   .trend-header button {padding:.4rem .6rem}
-  .odds-main-chart {max-height:320px}
 }
 @media (min-width:761px) and (max-width:1040px) {
   .portal-header {display:grid;grid-template-columns:1fr auto;position:relative;gap:.3rem 1rem}

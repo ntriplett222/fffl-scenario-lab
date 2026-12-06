@@ -38,7 +38,8 @@ function chart(rows,b,selected,ids,names){if(!rows.length)return '<p class="odds
  const plot=el.querySelector('[data-trend-plot]'),w=Math.max(220,plot.clientWidth-2),compact=w<560;
  const surface=fullscreenSurface();
  const space=surface?surface.clientHeight-(plot.getBoundingClientRect().top-surface.getBoundingClientRect().top+surface.scrollTop)-54:0;
- const h=Math.max(compact?255:320,Math.floor(space)),l=compact?42:62,r=compact?14:26,t=22,bottom=108,span=Math.max(1,b[1]-b[0]),X=at=>b[0]===b[1]?(l+w-r)/2:l+(at-b[0])/span*(w-l-r),[lo,hi]=yDomain(rows,indices),Y=v=>seedMetric(metric)?t+(v-lo)/(hi-lo)*(h-t-bottom):t+(hi-v)/(hi-lo)*(h-t-bottom);
+ const h=surface?Math.max(compact?255:320,Math.floor(space)):(compact?320:460);
+ const l=compact?42:62,r=compact?14:26,t=22,bottom=108,span=Math.max(1,b[1]-b[0]),X=at=>b[0]===b[1]?(l+w-r)/2:l+(at-b[0])/span*(w-l-r),[lo,hi]=yDomain(rows,indices),Y=v=>seedMetric(metric)?t+(v-lo)/(hi-lo)*(h-t-bottom):t+(hi-v)/(hi-lo)*(h-t-bottom);
  let index=follow||pick===null?rows.length-1:nearest(rows,pick),current=rows[index];pick=current[0];
  let ticks=seedMetric(metric)?Array.from({length:hi-lo+1},(_,i)=>lo+i).filter((_,i)=>hi-lo<=6||i%2===0||i===hi-lo):Array.from({length:5},(_,i)=>lo+(hi-lo)*i/4);
  const grid=ticks.map(v=>`<line x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".13"/><text x="${l-9}" y="${Y(v)+4}" text-anchor="end" fill="currentColor" font-size="12">${seedMetric(metric)?'#'+v:Number(v.toFixed(1))+'%'}</text>`).join('');
