@@ -3,7 +3,7 @@
   "season": 2026,
   "completedWeek": 12,
   "baselineKey": "[2026,12,[\"wod\",\"ench\",\"doug\",\"got\",\"wow\",\"nix\",\"chuba\",\"meg\",\"dak\",\"hot\",\"rick\",\"oj\"],[[[\"wod\",\"got\",170,56],[\"doug\",\"ench\",148,103],[\"wow\",\"nix\",122.5,91.5],[\"meg\",\"chuba\",137.5,116.5],[\"dak\",\"oj\",115.5,132.5],[\"hot\",\"rick\",95,60]],[[\"wod\",\"wow\",96.5,109.5],[\"doug\",\"got\",126.5,86],[\"nix\",\"ench\",109,126.5],[\"meg\",\"dak\",81,116.5],[\"chuba\",\"hot\",110,79],[\"rick\",\"oj\",141.5,102]],[[\"wod\",\"ench\",125,91],[\"doug\",\"nix\",123.5,63.5],[\"got\",\"wow\",110.5,100],[\"meg\",\"oj\",102.5,81.5],[\"chuba\",\"rick\",138,112],[\"dak\",\"hot\",100,117]],[[\"wod\",\"nix\",125.5,93],[\"doug\",\"wow\",123,106],[\"got\",\"ench\",119.5,126.5],[\"meg\",\"hot\",157.5,75],[\"chuba\",\"oj\",98,86],[\"dak\",\"rick\",118,117]],[[\"wod\",\"doug\",147,146.5],[\"got\",\"nix\",101,99],[\"wow\",\"ench\",128.5,170],[\"meg\",\"rick\",99.5,98.5],[\"chuba\",\"dak\",179.5,71.5],[\"hot\",\"oj\",121.5,124]],[[\"wod\",\"hot\",156,75.5],[\"doug\",\"oj\",118.5,71],[\"got\",\"rick\",128.5,62.5],[\"wow\",\"chuba\",81.5,129],[\"nix\",\"meg\",44.5,132],[\"dak\",\"ench\",106.5,115.5]],[[\"wod\",\"chuba\",117.5,93],[\"doug\",\"hot\",89.5,91.5],[\"got\",\"dak\",127.5,97.5],[\"wow\",\"meg\",78,106],[\"nix\",\"rick\",138.5,66],[\"ench\",\"oj\",105.5,94]],[[\"wod\",\"meg\",174.5,32],[\"doug\",\"chuba\",141.5,142.5],[\"got\",\"oj\",85,79.5],[\"wow\",\"rick\",63.5,132],[\"nix\",\"dak\",103.5,134],[\"ench\",\"hot\",75,71.5]],[[\"wod\",\"rick\",90,102],[\"doug\",\"meg\",124,77],[\"got\",\"hot\",103,106],[\"wow\",\"dak\",93,148],[\"nix\",\"oj\",92.5,71],[\"ench\",\"chuba\",63.5,143.5]],[[\"wod\",\"dak\",136,150.5],[\"doug\",\"rick\",88,175.5],[\"got\",\"chuba\",60,126.5],[\"wow\",\"oj\",107.5,110.5],[\"nix\",\"hot\",99.5,140],[\"ench\",\"meg\",115,91.5]],[[\"wod\",\"oj\",76.5,72],[\"doug\",\"dak\",122,147],[\"got\",\"meg\",98.5,107],[\"wow\",\"hot\",85.5,56.5],[\"nix\",\"chuba\",75,121],[\"ench\",\"rick\",105,112.5]],[[\"wod\",\"hot\",101.5,146],[\"doug\",\"oj\",82.5,42],[\"got\",\"rick\",100,86.5],[\"wow\",\"chuba\",99,107],[\"nix\",\"meg\",94,156],[\"ench\",\"dak\",181,103]]]]",
-  "collectedAt": "2026-12-06T21:07:39.600940+00:00",
+  "collectedAt": "2026-12-06T21:12:38.875715+00:00",
   "projectionWeeks": {
     "13": {
       "week": 13,
@@ -138,52 +138,52 @@
   },
   "liveDiagnostic": {
     "wod": {
-      "score": 29,
-      "projected": 83.78249343
+      "score": 28,
+      "projected": 82.64088843
     },
     "ench": {
       "score": 94.5,
-      "projected": 118.07598329
+      "projected": 114.43633875
     },
     "doug": {
       "score": 66,
-      "projected": 69.82050908
+      "projected": 68.25351512
     },
     "got": {
       "score": 5,
-      "projected": 93.51040345
+      "projected": 91.65911911
     },
     "wow": {
       "score": 52.5,
-      "projected": 70.51497825
+      "projected": 68.71962273
     },
     "nix": {
-      "score": 49,
-      "projected": 91.21117337
+      "score": 50,
+      "projected": 90.3938704
     },
     "chuba": {
-      "score": 126,
-      "projected": 160.04997575
+      "score": 125.5,
+      "projected": 157.00172643
     },
     "meg": {
       "score": 63.5,
-      "projected": 93.80881166
+      "projected": 93.51347156
     },
     "dak": {
       "score": 26,
-      "projected": 83.84785447
+      "projected": 83.68576725
     },
     "hot": {
       "score": 80.5,
-      "projected": 126.71580598
+      "projected": 126.04474571
     },
     "rick": {
       "score": 58.5,
-      "projected": 105.43849201
+      "projected": 104.8519337
     },
     "oj": {
       "score": 52,
-      "projected": 98.08273176
+      "projected": 97.41696866
     }
   },
   "pollMinutes": 5,
@@ -192,9 +192,9 @@
     "teams": {
       "wod": {
         "state": "live",
-        "score": 29,
-        "projected": 83.78249343,
-        "remainingFraction": 0.4699343996450523,
+        "score": 28,
+        "projected": 82.64088843,
+        "remainingFraction": 0.46872927675461307,
         "counts": {
           "pre": 5,
           "in": 2,
@@ -208,23 +208,8 @@
       "ench": {
         "state": "live",
         "score": 94.5,
-        "projected": 118.07598329,
-        "remainingFraction": 0.2953869267332376,
-        "counts": {
-          "pre": 0,
-          "in": 9,
-          "final": 0,
-          "bye": 0,
-          "unknown": 0
-        },
-        "starterCount": 9,
-        "explicitActualCoverage": 9
-      },
-      "doug": {
-        "state": "live",
-        "score": 66,
-        "projected": 69.82050908,
-        "remainingFraction": 0.03605220475024934,
+        "projected": 114.43633875,
+        "remainingFraction": 0.26056688754153634,
         "counts": {
           "pre": 0,
           "in": 7,
@@ -235,11 +220,26 @@
         "starterCount": 9,
         "explicitActualCoverage": 9
       },
+      "doug": {
+        "state": "live",
+        "score": 66,
+        "projected": 68.25351512,
+        "remainingFraction": 0.020867728136618868,
+        "counts": {
+          "pre": 0,
+          "in": 4,
+          "final": 5,
+          "bye": 0,
+          "unknown": 0
+        },
+        "starterCount": 9,
+        "explicitActualCoverage": 9
+      },
       "got": {
         "state": "live",
         "score": 5,
-        "projected": 93.51040345,
-        "remainingFraction": 0.9069982329265229,
+        "projected": 91.65911911,
+        "remainingFraction": 0.8906258101171401,
         "counts": {
           "pre": 5,
           "in": 3,
@@ -253,8 +253,8 @@
       "wow": {
         "state": "live",
         "score": 52.5,
-        "projected": 70.51497825,
-        "remainingFraction": 0.17649112517545412,
+        "projected": 68.71962273,
+        "remainingFraction": 0.16022158245449722,
         "counts": {
           "pre": 1,
           "in": 5,
@@ -267,9 +267,9 @@
       },
       "nix": {
         "state": "live",
-        "score": 49,
-        "projected": 91.21117337,
-        "remainingFraction": 0.37277344278556146,
+        "score": 50,
+        "projected": 90.3938704,
+        "remainingFraction": 0.35424150802797777,
         "counts": {
           "pre": 2,
           "in": 5,
@@ -282,13 +282,13 @@
       },
       "chuba": {
         "state": "live",
-        "score": 126,
-        "projected": 160.04997575,
-        "remainingFraction": 0.30059288075715884,
+        "score": 125.5,
+        "projected": 157.00172643,
+        "remainingFraction": 0.27812272472242827,
         "counts": {
           "pre": 1,
-          "in": 6,
-          "final": 2,
+          "in": 5,
+          "final": 3,
           "bye": 0,
           "unknown": 0
         },
@@ -298,12 +298,12 @@
       "meg": {
         "state": "live",
         "score": 63.5,
-        "projected": 93.80881166,
-        "remainingFraction": 0.3821944606826532,
+        "projected": 93.51347156,
+        "remainingFraction": 0.3782149000324234,
         "counts": {
           "pre": 3,
-          "in": 3,
-          "final": 3,
+          "in": 1,
+          "final": 5,
           "bye": 0,
           "unknown": 0
         },
@@ -313,12 +313,12 @@
       "dak": {
         "state": "live",
         "score": 26,
-        "projected": 83.84785447,
-        "remainingFraction": 0.5807567784550203,
+        "projected": 83.68576725,
+        "remainingFraction": 0.5791372468339553,
         "counts": {
           "pre": 4,
-          "in": 3,
-          "final": 2,
+          "in": 2,
+          "final": 3,
           "bye": 0,
           "unknown": 0
         },
@@ -328,12 +328,12 @@
       "hot": {
         "state": "live",
         "score": 80.5,
-        "projected": 126.71580598,
-        "remainingFraction": 0.4347990842244654,
+        "projected": 126.04474571,
+        "remainingFraction": 0.42849440658994403,
         "counts": {
           "pre": 4,
-          "in": 3,
-          "final": 2,
+          "in": 2,
+          "final": 3,
           "bye": 0,
           "unknown": 0
         },
@@ -343,8 +343,8 @@
       "rick": {
         "state": "live",
         "score": 58.5,
-        "projected": 105.43849201,
-        "remainingFraction": 0.4637716609036404,
+        "projected": 104.8519337,
+        "remainingFraction": 0.45796789729917237,
         "counts": {
           "pre": 5,
           "in": 2,
@@ -358,8 +358,8 @@
       "oj": {
         "state": "live",
         "score": 52,
-        "projected": 98.08273176,
-        "remainingFraction": 0.5341936373407642,
+        "projected": 97.41696866,
+        "remainingFraction": 0.5264243942292668,
         "counts": {
           "pre": 3,
           "in": 3,
