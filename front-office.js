@@ -11,13 +11,79 @@ const grid=(...items)=>`<div class="fo-kpis">${items.join('')}</div>`;
 const opts=(list,selected)=>list.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(selected)?'selected':''}>${esc(l)}</option>`).join('');
 const select=(id,label,list,selected)=>`<label class="fo-control">${esc(label)} <select id="${id}">${opts(list,selected)}</select></label>`;
 const teamButton=(id,names)=>`<button class="fo-team" data-fo-team="${esc(id)}">${esc(names[id]||id)}</button>`;
-const note='Outcomes, not a skill grade. Hindsight uses weekly roster snapshots and excludes IR; exact kickoff availability, historical projections and failed waiver claims are unverified. Provisional zero scores are identified.';
+const note='Grades summarize observed outcomes. Hindsight uses weekly roster snapshots and excludes IR; exact kickoff availability, historical projections and failed waiver claims are unverified. Provisional zero scores are identified.';
 function validate(p,d){if(!p||p.schemaVersion!==1||p.season!==d.season||!Number.isInteger(p.completedWeek)||p.completedWeek<1||p.completedWeek>d.regularSeasonWeeks||!p.teams||Object.keys(p.teams).length!==d.teams.length||!d.teams.every(t=>{const x=p.teams[t.id];return x&&x.summary&&Array.isArray(x.weeks)&&x.weeks.length===p.completedWeek&&['draft','stints','departures','trades'].every(k=>Array.isArray(x[k]));}))throw Error('Invalid Front Office snapshot');return p;}
 const ranks=(p,key,asc=false)=>Object.entries(p.teams).map(([id,x])=>({id,v:x.summary[key]})).filter(x=>Number.isFinite(x.v)).sort((a,b)=>asc?a.v-b.v:b.v-a.v);
 const rank=(p,id,key,asc=false)=>{const l=ranks(p,key,asc),x=l.find(z=>z.id===id);return x?1+l.filter(z=>asc?z.v<x.v:z.v>x.v).length:null;};
 function breakdown(s){const total=s.points;return Object.entries(s.pointsBySource).map(([k,v])=>`<div class="fo-source"><span>${esc(source(k))}</span><div class="fo-track"><i style="width:${Math.max(0,Math.min(100,100*v/(total||1)))}%"></i></div><strong>${num(v)} pts</strong></div>`).join('');}
 function awards(p,names){const definitions=[['Draft Day Genius','Highest cumulative original draft contribution above round peers','draftRoundPeerMeanDelta',false,v=>signed(v)+' pts'],['Wizard of Waivers','Most starter points from verified waiver stints',s=>s.pointsBySource.waiver,false,v=>num(v)+' pts'],['Free Agency Specialist','Most starter points from verified free-agent stints',s=>s.pointsBySource.free_agent,false,v=>num(v)+' pts'],['Sunday Surgeon','Highest hindsight lineup efficiency','lineupEfficiencyPct',false,pct],['Golden Horseshoe','Most wins above all-play expectation','scheduleLuckWins',false,v=>signed(v,2)+' wins'],['Murphy’s Manager','Fewest wins relative to all-play expectation','scheduleLuckWins',true,v=>signed(v,2)+' wins'],['Benchwarmer Bandit','Most recoverable hindsight points','recoverablePoints',false,v=>num(v)+' pts'],['Biggest Hindsight Opportunity','Most losses reversible versus actual opponent scores','hindsightReversibleLosses',false,v=>num(v,0)+' losses'],['Keeper of Kings','Highest observed keeper starter points',s=>s.keepers?s.pointsBySource.keeper:null,false,v=>num(v)+' pts'],['Roster Revolving Door','Most observed non-trade roster departures','observedDepartures',false,v=>num(v,0)+' departures']];if(Object.values(p.teams).every(x=>x.assessment)){definitions.push(['Diamond Miner','Best cumulative round-peer contribution from non-keeper rounds 9+',null,false,v=>signed(v)+' pts'],['The One That Got Away','Largest observed paired production gap over four completed weeks',null,false,v=>signed(v)+' pts'],['Clutch Commander','Highest close-game hindsight efficiency (at least three close games)',null,false,pct],['Bargain Hunter','Waiver + free-agent starter points per observed acquisition stint (minimum five)',null,false,v=>num(v)+' pts']);}if(Object.values(p.teams).some(x=>x.trades?.some(z=>Number.isFinite(z.observedProductionGap)&&z.observedProductionGap>0)))definitions.push(['Trade Master','Largest positive observed four-week trade production gap',s=>null,false,v=>signed(v)+' pts']);const extraKeys={'Diamond Miner':'lateRoundDelta','The One That Got Away':'largestFullWindowDropGap','Clutch Commander':'criticalEfficiency','Bargain Hunter':'acquisitionPointsPerStint'};return `<div class="fo-awards">${definitions.map(([title,desc,key,asc,fmt],i)=>{let a=Object.entries(p.teams).map(([id,x])=>({id,v:title==='Trade Master'?Math.max(-Infinity,...x.trades.filter(z=>Number.isFinite(z.observedProductionGap)&&z.observedProductionGap>0&&z.throughWeek-z.fromWeek===3).map(z=>z.observedProductionGap)):key===null?(title==='Clutch Commander'&&x.assessment.criticalGames<3?null:x.assessment[extraKeys[title]]):typeof key==='function'?key(x.summary):x.summary[key]})).filter(x=>Number.isFinite(x.v)).sort((a,b)=>asc?a.v-b.v:b.v-a.v);if(!a.length)return '';let leaders=a.filter(x=>x.v===a[0].v);return `<article class="fo-award"><div class="fo-award-no">${String(i+1).padStart(2,'0')} / LEAGUE AWARD</div><h3>${esc(title)}</h3><div class="fo-award-value">${esc(fmt(a[0].v))}</div><div>${leaders.map(x=>teamButton(x.id,names)).join(' · ')}</div><p>${esc(desc)}${leaders.length>1?' · Shared lead':''}</p></article>`}).join('')}</div>`;}
 const gradeNames={draft:'Draft',keeper:'Keepers',acquisitions:'Waivers & free agency',departures:'Player releases',trades:'Trades',lineups:'Lineups',closeGames:'Close-game lineups',roster:'Roster readiness'};
+const reportWeights={management:60,season:25,recent:15};
+const recentWindow=4;
+const gradeThresholds=[[97,'A+'],[93,'A'],[90,'A−'],[87,'B+'],[83,'B'],[80,'B−'],[77,'C+'],[73,'C'],[70,'C−'],[67,'D+'],[63,'D'],[60,'D−'],[0,'F']];
+const resultBasis='50 + 50 × (60% all-play win share + 40% actual win share).';
+
+function derivedGrade(score,basis){
+  const rounded=Number.isFinite(score)?Number(score.toFixed(2)):null;
+  return {score:rounded,letter:rounded===null?null:gradeThresholds.find(([floor])=>rounded>=floor)?.[1],basis};
+}
+
+function resultGrade(weeks){
+  if(!weeks.length||!weeks.every(w=>[w.actual,w.opponentPoints,w.allPlayExpectedWin].every(Number.isFinite)&&w.allPlayExpectedWin>=0&&w.allPlayExpectedWin<=1))return null;
+  const totals={wins:0,ties:0,losses:0,allPlay:0,points:0};
+  for(const w of weeks){
+    totals[w.actual>w.opponentPoints?'wins':w.actual<w.opponentPoints?'losses':'ties']++;
+    totals.allPlay+=w.allPlayExpectedWin;
+    totals.points+=w.actual;
+  }
+  const allPlay=totals.allPlay/weeks.length;
+  const winShare=(totals.wins+.5*totals.ties)/weeks.length;
+  const score=50+50*(.6*allPlay+.4*winShare);
+  return {grade:derivedGrade(score,resultBasis),score,record:record(totals),allPlay,pointsPerGame:totals.points/weeks.length};
+}
+
+function reportProfile(x){
+  const management=x.reportCard?.overall;
+  const season=resultGrade(x.weeks);
+  const last=x.weeks.slice(-recentWindow);
+  const recent=resultGrade(last);
+  const latest=last.at(-1);
+  const latestResult=latest?Math.sign(latest.actual-latest.opponentPoints):null;
+  let streak=0;
+  for(let i=x.weeks.length-1;i>=0;i--){
+    const w=x.weeks[i];
+    if(Math.sign(w.actual-w.opponentPoints)!==latestResult)break;
+    streak++;
+  }
+  const score=Number.isFinite(management?.score)&&season&&recent
+    ?(reportWeights.management*management.score+reportWeights.season*season.score+reportWeights.recent*recent.score)/100
+    :null;
+  return {management,season,recent,last,latest,streak:latestResult===null?'—':(latestResult>0?'W':latestResult<0?'L':'T')+streak,
+    overall:derivedGrade(score,'60% roster management, 25% season results, 15% recent form.')};
+}
+
+function injuryProfile(x){
+  const exitCoverage=Boolean(x.lineupGrading);
+  const exits=x.weeks.filter(w=>w.verifiedExit);
+  const comparable=exits.filter(w=>[w.actual,w.optimalPoints,w.verifiedExit.optimalPoints].every(Number.isFinite));
+  const availabilityCoverage=Array.isArray(x.draftAbsences)&&x.draft.every(p=>Array.isArray(p.availability?.missed));
+  const picks=x.draft.flatMap(p=>{
+    const misses=p.availability?.missed||[];
+    return misses.length?[{pick:p,held:misses.filter(m=>m.held),after:misses.filter(m=>!m.held)}]:[];
+  });
+  const held=sum(picks,p=>p.held.length);
+  const positions=availabilityCoverage?x.draftAbsences.flatMap(row=>{
+    const unavailable=picks.filter(p=>p.pick.position===row.position&&p.held.some(m=>m.week===row.week));
+    return unavailable.length?[{...row,unavailable}]:[];
+  }):[];
+  return {exitCoverage,exits,comparable,availabilityCoverage,picks,held,positions,
+    starters:sum(exits,w=>w.verifiedExit.starters.length),
+    removed:comparable.length?sum(comparable,w=>w.optimalPoints-w.verifiedExit.optimalPoints):null,
+    remaining:comparable.length?sum(comparable,w=>w.verifiedExit.optimalPoints-w.actual):null};
+}
+
+const sum=(rows,select)=>rows.reduce((total,row)=>total+select(row),0);
+
 function gradeMark(g, digits=1){if(!g||!Number.isFinite(g.score))return '<span class="fo-grade fo-grade-na" title="Insufficient evidence or not applicable">N/A</span>';return `<span class="fo-grade fo-grade-${esc(g.letter.charAt(0))}" title="${esc(g.basis)}${g.provisional?' · Partial window, excluded from composite':''}">${esc(g.letter)} <small>${num(g.score,digits)}</small>${g.provisional?' *':''}</span>`;}
 function gradeComparison(grade, original, rank){
   const mark=gradeMark(grade, original ? 2 : 1);
@@ -34,26 +100,79 @@ function gradeComparison(grade, original, rank){
 }
 function gradeLeague(p,names){
   const rows=Object.entries(p.teams).filter(([,x])=>x.reportCard)
-    .sort((a,b)=>(b[1].reportCard.overall.score??-1)-(a[1].reportCard.overall.score??-1));
-  const keys=Object.keys(rows[0]?.[1]?.reportCard.categories||{});
-  const graded=rows.some(([,x])=>x.lineupGrading);
+    .map(([id,x])=>({id,x,profile:reportProfile(x),injury:injuryProfile(x)}))
+    .sort((a,b)=>(b.profile.overall.score??-1)-(a.profile.overall.score??-1));
+  const keys=Object.keys(rows[0]?.x.reportCard.categories||{});
+  const graded=rows.some(({x})=>x.lineupGrading);
   return section('League manager report cards',table(
-    ['Team','Overall outcome grade','Evidence weight',...keys.map(k=>k==='lineups'&&graded?'Injury-adjusted lineups':gradeNames[k]||k)],
-    rows.map(([id,x])=>[teamButton(id,names),gradeComparison(x.reportCard.overall,x.lineupGrading?.originalOverall),
-      `${x.reportCard.coveredWeight}%`,...keys.map(k=>gradeComparison(x.reportCard.categories[k],k==='lineups'&&x.lineupGrading?.originalLineup))])),
-    'Overall grades use the available categories for each team. Evidence weight shows how much of the report card could be scored.');
+    ['Team','Overall outcome grade','Roster management grade','Season results','Recent form','Management evidence weight','Draft/keeper games missed while held','Locked-exit gap removed',
+      ...keys.map(k=>k==='lineups'&&graded?'Injury-adjusted lineups':gradeNames[k]||k)],
+    rows.map(({id,x,profile,injury})=>[teamButton(id,names),gradeMark(profile.overall,2),gradeMark(profile.management,2),
+      gradeMark(profile.season?.grade,2),gradeMark(profile.recent?.grade,2),`${x.reportCard.coveredWeight}%`,
+      injury.availabilityCoverage?String(injury.held):'—',Number.isFinite(injury.removed)?num(injury.removed)+' pts':'—',
+      ...keys.map(k=>gradeComparison(x.reportCard.categories[k],k==='lineups'&&x.lineupGrading?.originalLineup))])),
+    'The overall grade combines roster management, season results and recent form. Management evidence weight shows the share of the management categories that could be scored.');
 }
-function gradeCard(x){
+function gradeCard(x,profile){
   const c=x.reportCard, review=x.lineupGrading;
   if(!c) return '';
-  const weeks=x.weeks.filter(w=>w.verifiedExit);
-  const links=weeks.map(w=>`<button class="fo-team" data-fo-week="${w.week}">Week ${w.week} · ${esc(w.verifiedExit.starters.map(p=>p.name).join(', '))}</button>`);
-  const details=review?`<p class="fo-note">The injury review changed the lineup benchmark in ${review.coverage.changedBenchmark} of ${x.weeks.length} weeks. ${review.coverage.open} ${review.coverage.open===1?'week has':'weeks have'} an open case.</p>
-    ${links.length?`<div class="fo-week-links" aria-label="Weeks with verified exits">${links.join('')}</div>`:''}`:'';
-  return section('Manager report card',`<div class="fo-grade-head"><div><span>Overall outcome grade</span>${gradeComparison(c.overall,review?.originalOverall,review?.overallRank)}</div><div><span>Evidence weight</span><strong>${c.coveredWeight}%</strong></div></div>`+
+  const context=(r,label)=>r?`${esc(label)} · ${esc(r.record)} · ${pct(r.allPlay*100)} all-play · ${num(r.pointsPerGame)} pts/game`:'—';
+  const components=table(['Overall grade component','Grade','Weight','Results and evidence'],[
+    ['Roster management grade',gradeComparison(profile.management,review?.originalOverall),`${reportWeights.management}%`,`${c.coveredWeight}% of management category weight available.`],
+    ['Season results',gradeMark(profile.season?.grade,2),`${reportWeights.season}%`,context(profile.season,`Weeks 1–${profile.latest?.week??'—'}`)],
+    ['Recent form',gradeMark(profile.recent?.grade,2),`${reportWeights.recent}%`,context(profile.recent,`Weeks ${profile.last[0]?.week??'—'}–${profile.latest?.week??'—'}`)]
+  ]);
+  const latest=profile.latest;
+  const best=latest?.verifiedExit?.optimalPoints??latest?.optimalPoints;
+  const stillShort=Number.isFinite(best)&&best<latest?.opponentPoints;
+  const latestDetail=latest?`<p><strong>Week ${latest.week}</strong> · ${num(latest.actual)}–${num(latest.opponentPoints)} · ${pct(latest.allPlayExpectedWin*100)} all-play${Number.isFinite(best)?` · Best legal lineup ${num(best)} pts (${num(best-latest.actual)} pts of hindsight upside)`:''}.${stillShort?` That lineup still falls ${num(latest.opponentPoints-best)} points short.`:''} <button type="button" class="fo-team" data-fo-week="${latest.week}">Review lineup ›</button></p>`:'';
+  return section('Manager report card',`<div class="fo-grade-head"><div><span>Overall outcome grade</span>${gradeMark(profile.overall,2)}</div><div><span>Season record</span><strong>${esc(profile.season?.record??'—')}</strong></div><div><span>Current streak</span><strong>${esc(profile.streak)}</strong></div></div>`+
+    components+latestDetail+
+    '<h3>Roster management breakdown</h3>'+
     table(['Category','Outcome grade','Base weight','Grade basis'],Object.entries(c.categories).map(([k,g])=>[
-      k==='lineups'&&review?'Injury-adjusted lineups':esc(gradeNames[k]||k),gradeComparison(g,k==='lineups'&&review?.originalLineup,review?.lineupRank),`${g.weight}%`,esc(g.basis)]))+
-    details,'Grades reflect observed outcomes. The overall score uses the available categories and their weights.');
+      k==='lineups'&&review?'Injury-adjusted lineups':esc(gradeNames[k]||k),gradeComparison(g,k==='lineups'&&review?.originalLineup,review?.lineupRank),`${g.weight}%`,esc(g.basis)])),
+    'The results grades weight performance against the league at 60% and actual record at 40%. Recent form uses up to four weeks and also contributes to season results.');
+}
+
+function injuryCard(x){
+  const injury=injuryProfile(x), coverage=x.lineupGrading?.coverage;
+  const pts=value=>Number.isFinite(value)?num(value)+' pts':'—';
+  const gap=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)?pts(a-b):'—';
+  const exitRows=injury.exits.map(w=>[
+    `<button type="button" class="fo-team" data-fo-week="${w.week}">Week ${w.week}</button>`,
+    w.verifiedExit.starters.map(injurySource).join(', '),
+    pts(w.actual),pts(w.optimalPoints),pts(w.verifiedExit.optimalPoints),
+    gap(w.optimalPoints,w.verifiedExit.optimalPoints),gap(w.verifiedExit.optimalPoints,w.actual),
+    Number.isFinite(w.verifiedExit.optimalPoints)?(w.provisionalActiveScores?'Provisional active scores':'Comparable'):'Comparison unavailable'
+  ]);
+  const heldByPlayer=injury.picks.slice().sort((a,b)=>b.held.length-a.held.length||a.pick.pick-b.pick.pick);
+  const weeksAndEvidence=entries=>entries.length?entries.map(m=>`W${m.week} (${esc(m.evidence)})`).join(', '):'—';
+  const positionRows=injury.positions.map(row=>[
+    `W${row.week}`,esc(row.position),row.unavailable.map(p=>esc(p.pick.name)).join(', '),
+    row.starters.length?row.starters.map(s=>`${esc(s.name)} · ${pts(s.points)}${s.provisional?' (provisional)':''}`).join('<br>'):'—'
+  ]);
+  return section('Injury impact',grid(
+    kpi(injury.exitCoverage?String(injury.starters):'—','Verified in-game exits',`${injury.comparable.length} comparable team-weeks`),
+    kpi(pts(injury.removed),'Locked-exit gap removed','Unrestricted best score minus lock-aware best score'),
+    kpi(pts(injury.remaining),'Remaining bench gap','Lock-aware best score minus actual, in those same weeks'),
+    kpi(injury.availabilityCoverage?String(injury.held):'—','Draft/keeper games missed while held','Verified medical absences during original ownership')
+  )+
+    (coverage?`<p class="fo-note">${coverage.reviewed} team-weeks with sourced injury reviews · ${coverage.open} with open cases.</p>`:'')+
+    `<details class="fo-injury-detail"><summary>Verified exits by week</summary>${table(
+      ['Week','Verified starter exits','Actual','Unrestricted best','Lock-aware best','Gap removed','Remaining gap','Evidence'],
+      exitRows,injury.exitCoverage?'No verified locked exits in the published review.':'Locked-exit review is unavailable in this snapshot.'
+    )}<p class="fo-note">The gap removed measures how much of the hindsight bench gap disappears when injured starters stay locked. Healthy-player production is unobserved.</p></details>`+
+    `<details class="fo-injury-detail"><summary>Missed games and position coverage</summary>${table(
+      ['Player','Position','Games missed while held','Verified weeks while held','Games missed after departure','Observed points per original-stint start'],
+      injury.availabilityCoverage?heldByPlayer.map(({pick,held,after})=>[
+        esc(pick.name),esc(pick.position||'—'),String(held.length),weeksAndEvidence(held),String(after.length),
+        pick.originalStintStarts>=3&&Number.isFinite(pick.originalStintPoints)
+          ?`${num(pick.originalStintPoints/pick.originalStintStarts)} pts (${pick.originalStintStarts} starts)`:'—'
+      ]):[],injury.availabilityCoverage?'No verified missed games for drafted players or keepers.':'Draft availability is unavailable in this snapshot.'
+    )}${table(['Week','Position','Unavailable while held','Actual same-position starters'],
+      positionRows,'No documented position-weeks with a player held and medically unavailable.'
+    )}<p class="fo-note">A player missing one week counts as one player-game. Simultaneous absences stay visible together. Starter points describe the actual lineup that week. Points per start are a production reference for players with at least three starts.</p></details>`,
+    'Verified absences and lineup constraints show where injuries limited your options. The point comparisons use observed weekly roster scores.');
 }
 function injurySource(starter){
   const label=esc(starter.name);
@@ -131,7 +250,7 @@ function positionCoverage(x){
 function seasonReview(x){const r=x.seasonReview,c=x.reportCard,a=x.assessment,s=x.summary;if(!r||!c)return '';const names=gradeNames;const action={draft:'Compare the original pick and its preseason expectation with the return, verified missed games and production from drafted depth before changing your draft strategy.',keeper:'Review keeper production alongside the actual keeper cost before next draft.',acquisitions:'Target upgrades at positions where your roster lacks a strong alternative. Review marginal upgrade and essential coverage weeks rather than transaction volume.',departures:'Review the largest paired four-week production gaps before repeating similar releases.',trades:'Compare the observed four-week return and later production; do not extrapolate a single trade.',lineups:'Review reversible losses and optimal substitutions. Check pregame availability and projections before treating a hindsight gap as a mistake.',roster:'Review positions without backup coverage. Preserve FLEX flexibility without treating a backup K or D/ST as mandatory.'};const item=(k,adv)=>`<div class="fo-swap"><div><strong>${esc(names[k]||k)}</strong><p class="fo-note">${esc(adv?action[k]||'Review the supporting evidence.':c.categories[k].basis)}</p></div>${gradeMark(c.categories[k],k==='lineups'&&x.lineupGrading?2:1)}</div>`;const picks=x.draft.filter(z=>Number.isFinite(z.positionPeerDelta)).sort((u,v)=>v.positionPeerDelta-u.positionPeerDelta);const drops=x.departures.filter(z=>z.throughWeek-z.firstAbsentWeek===3&&Number.isFinite(z.observedProductionGap)&&z.observedProductionGap>0).sort((u,v)=>v.observedProductionGap-u.observedProductionGap);const weeks=x.weeks.filter(z=>z.hindsightReversibleLoss).sort((u,v)=>(v.recoverable??0)-(u.recoverable??0));return section('Personalized season review',grid(kpi(record(s),'Actual record'),kpi(num(s.allPlayExpectedWins,2),'All-play expected wins'),kpi(signed(s.scheduleLuckWins,2),'Schedule luck'))+`<div class="fo-two"><div><h3>Measured strengths</h3>${r.strengths.map(k=>item(k,false)).join('')||'<p class="fo-note">No scored category reached 80.</p>'}</div><div><h3>Review priorities for next season</h3>${r.priorities.map(k=>item(k,true)).join('')||'<p class="fo-note">No scored category below 80. Continue reviewing individual decisions.</p>'}</div></div><h3>Specific evidence to investigate</h3>${table(['Evidence','Result'],[...(picks.length?[[esc('Best positional draft result: '+picks[0].name),signed(picks[0].positionPeerDelta)+' pts'],[esc('Lowest positional draft result: '+picks.at(-1).name),signed(picks.at(-1).positionPeerDelta)+' pts']]:[]),...(drops.length?[[esc('Largest paired release gap: '+drops[0].name),signed(drops[0].observedProductionGap)+' pts']]:[]),...(weeks.length?[[`<button data-fo-week="${weeks[0].week}">Review Week ${weeks[0].week} ›</button>`,num(weeks[0].recoverable)+' unrestricted hindsight pts']]:[]),['Marginal upgrade points',num(a.acquisitionUpgradePoints)],['Essential coverage player-weeks',num(a.acquisitionCoverageWeeks,0)],['Unscored categories',esc(r.unscored.map(k=>names[k]||k).join(', ')||'None')]])}<p class="fo-note">Matchup luck is separate. Weekly lineup reviews show any verified exit used in grading. Historical waiver priority, unsuccessful claims and pre-kickoff availability remain unverified. Recommendations are investigations, not causal verdicts.</p>`,'Individual results and review priorities through the current finalized week.');}
 function render(){if(!current)return;const {v,p,d,id,names}=current, root=document.getElementById(v), x=p.teams[id],s=x.summary;const header=`<div class="fo-banner"><div><div class="fo-eyebrow">FRONT OFFICE · THROUGH WEEK ${p.completedWeek}</div><h1>${esc(v==='foawards'?'League Awards':v==='foleague'?'Management leaderboards':names[id])}</h1><p>${esc(v==='foawards'?'The season’s leaders, updated with the data.':v==='foleague'?'Compare measurable management outcomes across all 12 teams.':'Roster management outcomes, evidence and opportunities.')}</p></div><div class="fo-stamp">${esc(new Date(p.generatedAt).toLocaleString())}</div></div>`;
 let body='';
-if(v==='frontoffice'){body=gradeCard(x)+seasonReview(x)+draftSeasonReview(x)+grid(kpi(record(s),'Actual record'),kpi(pct(s.lineupEfficiencyPct),'Hindsight lineup efficiency',`Rank #${rank(p,id,'lineupEfficiencyPct')??'—'}`),kpi(signed(s.draftRoundPeerMeanDelta)+' pts','Draft value vs. round peers',`Rank #${rank(p,id,'draftRoundPeerMeanDelta')??'—'}`),kpi(signed(s.scheduleLuckWins,2),'Schedule luck','Actual minus expected wins'))+`<div class="fo-two">${section('Where your points came from',`<div class="fo-total">${num(s.points)} pts</div>${breakdown(s)}`,'Starter scoring by observed ownership source; unknown stays unassigned.')}${section('Season opportunities',grid(kpi(num(s.recoverablePoints),'Recoverable points'),kpi(String(s.hindsightReversibleLosses),'Hindsight-reversible losses'),kpi(pct(s.acquisitionUtilizationPct),'Acquisition stints used'),kpi(String(s.departuresStartedElsewhere),'Departures started elsewhere')),'Explore the detailed views before assigning blame.')}</div>`+section('Investigate your season',`<div class="fo-links">${[['fodraft','Draft & keepers'],['fomoves','Roster moves'],['folineups','Weekly lineup review'],['foluck','Schedule luck'],['foleague','League comparison'],['foopportunity','Skill & opportunity'],['foawards','League Awards']].map(([a,b])=>`<button data-view="${a}">${b} ›</button>`).join('')}</div>`,'Outcome percentiles summarize observed results. Weekly lineup grades show the benchmark used for verified starter exits.');}
+if(v==='frontoffice'){body=gradeCard(x,reportProfile(x))+injuryCard(x)+seasonReview(x)+draftSeasonReview(x)+grid(kpi(record(s),'Actual record'),kpi(pct(s.lineupEfficiencyPct),'Hindsight lineup efficiency',`Rank #${rank(p,id,'lineupEfficiencyPct')??'—'}`),kpi(signed(s.draftRoundPeerMeanDelta)+' pts','Draft value vs. round peers',`Rank #${rank(p,id,'draftRoundPeerMeanDelta')??'—'}`),kpi(signed(s.scheduleLuckWins,2),'Schedule luck','Actual minus expected wins'))+`<div class="fo-two">${section('Where your points came from',`<div class="fo-total">${num(s.points)} pts</div>${breakdown(s)}`,'Starter scoring by observed ownership source; unknown stays unassigned.')}${section('Season opportunities',grid(kpi(num(s.recoverablePoints),'Recoverable points'),kpi(String(s.hindsightReversibleLosses),'Hindsight-reversible losses'),kpi(pct(s.acquisitionUtilizationPct),'Acquisition stints used'),kpi(String(s.departuresStartedElsewhere),'Departures started elsewhere')),'Explore the detailed views before assigning blame.')}</div>`+section('Investigate your season',`<div class="fo-links">${[['fodraft','Draft & keepers'],['fomoves','Roster moves'],['folineups','Weekly lineup review'],['foluck','Schedule luck'],['foleague','League comparison'],['foopportunity','Skill & opportunity'],['foawards','League Awards']].map(([a,b])=>`<button data-view="${a}">${b} ›</button>`).join('')}</div>`,'Outcome percentiles summarize observed results. Weekly lineup grades show the benchmark used for verified starter exits.');}
 if(v==='frontoffice'&&x.assessment){const a=x.assessment;body+=section('Manager outcome profile',grid(kpi(num(a.outcomeIndex),'Outcome index','Relative draft + lineup outcomes, not skill'),kpi(num(a.draftOutcomePercentile),'Draft outcome percentile'),kpi(num(a.lineupOutcomePercentile),'Lineup outcome percentile'),kpi(signed(a.positionDraftMeanDelta),'Position-adjusted draft value',`${a.positionDraftCompared}/${a.nonKeeperPicks} picks comparable`))+`<button data-view="foopportunity">Explore skill & opportunity ›</button>`,'No causal grade is assigned to missing waiver or decision-time data.');}
 if(v==='foleague'){const fields=[['lineupEfficiencyPct','Lineup efficiency'],['draftRoundPeerMeanDelta','Draft value vs. round peers'],['recoverablePoints','Recoverable points'],['hindsightReversibleLosses','Reversible losses'],['scheduleLuckWins','Schedule luck'],['acquisitionUtilizationPct','Acquisition utilization'],['points','Points scored']];let l=ranks(p,sort,sortAsc);body=section('League comparison',`<div class="fo-controls">${select('foSort','Rank by',fields,sort)}${select('foDirection','Direction',[['desc','Highest first'],['asc','Lowest first']],sortAsc?'asc':'desc')}</div>${table(['Rank','Team','Record','Lineup efficiency','Draft value vs. round peers','Waiver + FA points','Recoverable','Reversible losses','Schedule luck'],l.map(({id},i)=>{let q=p.teams[id].summary;return [String(rank(p,id,sort,sortAsc)),teamButton(id,names),record(q),pct(q.lineupEfficiencyPct),signed(q.draftRoundPeerMeanDelta),num(q.pointsBySource.waiver+q.pointsBySource.free_agent),num(q.recoverablePoints),String(q.hindsightReversibleLosses),signed(q.scheduleLuckWins,2)]}))}`,'Ranks are individual outcome measures.')+(Object.values(p.teams).some(z=>z.reportCard)?gradeLeague(p,names):'');}
 if(v==='fodraft'){let l=[...x.draft].sort((a,b)=>draftSort==='points'?b.originalStintPoints-a.originalStintPoints:draftSort==='delta'?(b.roundPeerDelta??-Infinity)-(a.roundPeerDelta??-Infinity):a.pick-b.pick);body=grid(kpi(String(s.draftPicks),'Selections'),kpi(String(s.keepers),'Keepers'),kpi(num(s.pointsBySource.draft),'Draft points'),kpi(num(s.pointsBySource.keeper),'Keeper points'))+section('Draft and keeper report',select('foDraftSort','Sort by',[['pick','Pick order'],['points','Starter points'],['delta','Draft value vs. round peers']],draftSort)+table(['Pick','Round','Player','Type','Starts','Weeks held','Starter pts','Draft value vs. round peers','Position','Position peers','Position-adjusted draft value','Draft return',...(p.draftReference?['Draft and availability context']:[])],l.map(z=>[String(z.pick),String(z.round),esc(z.name),z.keeper===true?'Keeper':z.keeper===false?'Draft':'Unknown',String(z.originalStintStarts),String(z.originalStintWeeks),num(z.originalStintPoints),signed(z.roundPeerDelta),esc(z.position||'—'),String(z.positionPeerCount??'—'),signed(z.positionPeerDelta),gradeMark(z.outcomeGrade,2),...(p.draftReference?[pickEvidence(z,p.draftReference,x)]:[])])),'Original ownership stint only. Round peers exclude keepers. Position-adjusted value compares the same position within two rounds; at least three peers required.');if(p.draftReference){body+=section('Draft evidence coverage',`<p>FFFL position order includes keepers. Verified missed games require medical Out, injured-reserve, or reserve/PUP evidence. A bench appearance, bye, or zero alone cannot establish a missed game. The ${proofLink(p.draftReference.source,'ESPN PPR board')} is a preseason reference dated ${esc(p.draftReference.date||'unknown')}. ${p.draftReference.leagueDraftDate?'ESPN lists the league draft on '+esc(p.draftReference.leagueDraftDate)+'.':'The exact league draft date is unverified.'} ${p.draftReference.leagueDraftDate && p.draftReference.date>p.draftReference.leagueDraftDate?'This board was published after the league draft.':''} A missing market rank or risk note means coverage is unavailable. D/ST picks have team-level draft context only.</p>`)+positionCoverage(x);}}
@@ -146,6 +265,6 @@ async function open(v,d,id,preview){const root=document.getElementById(v);if(!ro
 document.addEventListener('change',e=>{if(!current)return;switch(e.target.id){case 'foSort':sort=e.target.value;break;case 'foDirection':sortAsc=e.target.value==='asc';break;case 'foWeek':week=+e.target.value;break;case 'foMoveFilter':moveFilter=e.target.value;break;case 'foDraftSort':draftSort=e.target.value;break;default:return;}render();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fo-team],[data-fo-week]');if(!b)return;if(b.dataset.foWeek&&!current)return;if(b.dataset.foWeek){week=+b.dataset.foWeek;if(current.v!=='folineups'){document.querySelector('#subnav [data-view=folineups]')?.click();return;}render();document.getElementById('foWeek')?.focus();return;}const sel=document.getElementById('globalTeam');if(sel){sel.value=b.dataset.foTeam;sel.dispatchEvent(new Event('change',{bubbles:true}));(document.querySelector('#subnav [data-view="frontoffice"]')||document.querySelector('#tabs [data-view="frontoffice"]'))?.click();}});
 let overviewRequest=0;const overviewCache=new WeakMap();
-async function overviewGrades(v,d,id,preview){const ticket=++overviewRequest;if(preview||!['home','team','standings'].includes(v))return;try{if(!overviewCache.has(d))overviewCache.set(d,fetch('data/front-office.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Not available');return r.json()}).then(p=>validate(p,d)));const p=await overviewCache.get(d);if(ticket!==overviewRequest||p.completedWeek!==d.completedWeek||!p.teams[id]?.reportCard)return;const root=document.getElementById(v);if(!root||root.classList.contains('hidden'))return;root.querySelectorAll('[data-fo-overview-grade]').forEach(e=>e.remove());const wrap=document.createElement('div');wrap.dataset.foOverviewGrade='true';const names=Object.fromEntries(d.teams.map(t=>[t.id,t.name]));if(v==='standings'){wrap.innerHTML=gradeLeague(p,names);root.append(wrap);}else{wrap.className='fo-overview-grade';wrap.innerHTML=`<div><span>Overall outcome grade</span> ${gradeMark(p.teams[id].reportCard.overall,p.teams[id].lineupGrading?2:1)} <small>${p.teams[id].reportCard.coveredWeight}% evidence weight</small></div><button type="button" data-view="frontoffice">Full manager report card ›</button>`;(v==='home'?root.querySelector('.portal-feature')||root:root).append(wrap);}}catch{overviewCache.delete(d);}}
+async function overviewGrades(v,d,id,preview){const ticket=++overviewRequest;if(preview||!['home','team','standings'].includes(v))return;try{if(!overviewCache.has(d))overviewCache.set(d,fetch('data/front-office.json?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Not available');return r.json()}).then(p=>validate(p,d)));const p=await overviewCache.get(d);if(ticket!==overviewRequest||p.completedWeek!==d.completedWeek||!p.teams[id]?.reportCard)return;const root=document.getElementById(v);if(!root||root.classList.contains('hidden'))return;root.querySelectorAll('[data-fo-overview-grade]').forEach(e=>e.remove());const wrap=document.createElement('div');wrap.dataset.foOverviewGrade='true';const names=Object.fromEntries(d.teams.map(t=>[t.id,t.name]));if(v==='standings'){wrap.innerHTML=gradeLeague(p,names);root.append(wrap);}else{wrap.className='fo-overview-grade';wrap.innerHTML=`<div><span>Overall outcome grade</span> ${gradeMark(reportProfile(p.teams[id]).overall,2)} <small>${p.teams[id].reportCard.coveredWeight}% management evidence</small></div><button type="button" data-view="frontoffice">Full manager report card ›</button>`;(v==='home'?root.querySelector('.portal-feature')||root:root).append(wrap);}}catch{overviewCache.delete(d);}}
 globalThis.FFFL_FRONT_OFFICE={open,overviewGrades};
 })();

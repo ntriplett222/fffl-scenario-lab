@@ -46,6 +46,8 @@ button, select, input, textarea, svg text {font-family:var(--ui-font)}
 .fo-grade small {font-size:var(--ui-label)}
 .fo-grade-pair>small, .fo-baseline {font-size:var(--ui-label)}
 .fo-baseline {font-weight:400;color:var(--muted);white-space:normal;line-height:1.4}
+.fo-injury-detail {margin:.75rem 0;padding:.65rem .8rem;border:1px solid var(--line);border-radius:6px}
+.fo-injury-detail summary {font-weight:650;color:var(--teal);cursor:pointer}
 .fo-baseline summary, .trend-disclosure summary {cursor:pointer;color:#94e8df}
 .fo-baseline small {display:block;margin-top:.3rem;font-size:inherit}
 .view details>summary:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
