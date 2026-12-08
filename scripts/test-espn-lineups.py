@@ -4,7 +4,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('live', ROOT/'scripts/espn-live-preview.py')
 L=importlib.util.module_from_spec(spec); spec.loader.exec_module(L); C=L.C; P=L.P
-BASE=json.loads((ROOT/'data/season-2026.json').read_text())
+# This fixture exercises Week 13 with Week 14 still available for forecasts.
+BASE=json.loads((ROOT/'data/history/week-12.json').read_text())
 
 def entry(i, week=13, projection=8.85, slot=0, actual=None, pro=1):
     stats=[] if projection is None else [{'statSourceId':1,'statSplitTypeId':1,'scoringPeriodId':week,'appliedTotal':projection}]

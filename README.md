@@ -1,28 +1,31 @@
 # FFFL Scenario Lab — 2026
 
-Static, mobile-first, GitHub Pages-ready dashboard inspired by the F1 Scenario Lab. No API credentials, backend, packages, or account login. This is a working starter, not yet deployed.
+FFFL's mobile-first dashboard runs on [GitHub Pages](https://ntriplett222.github.io/fffl-scenario-lab/). GitHub Actions collects and validates league data before publishing the snapshots used by the browser.
 
 ## Quick start
 
 - Extract the ZIP, open `index.html` directly for an offline preview (the embedded snapshot is bundled), or run `python -m http.server 8000` in this directory and visit `http://localhost:8000` for full history/fetch behavior.
-- Create a **separate** GitHub repository (suggested `fffl-scenario-lab`). Copy the entire folder, including `.github`, to the repository root. Push to `main`. Enable GitHub Pages: Settings → Pages → Deploy from a branch → main → / (root). The suggested URL is `https://ntriplett222.github.io/fffl-scenario-lab/` after deployment, not active now.
-- GitHub Pages is normally public: team nicknames, scores and forecast inputs in this package are visible to anyone with the link and repository contents can be indexed. No manager real names, screenshots, roster names or credentials are published. If access needs restricting, choose authenticated hosting instead of this public Pages deployment.
+- The public site serves the files selected by the publication workflow. These include team names, scores, forecasts, and selected Front Office results. The workflow uses repository secrets for ESPN access and keeps raw reports out of the Pages build.
 - Open in Safari or Chrome; add to Home Screen using the browser share/menu. Refresh pulls the published snapshot with a cache-busting query. Offline fallback refers to bundled or previously loaded data; this starter does not include an installable service worker.
 
-## Weekly workflow — the contract
+## Weekly refresh
+
+The [ESPN Refresh and Publish workflow](https://github.com/ntriplett222/fffl-scenario-lab/actions/workflows/espn-publish.yml) checks for rollover after ESPN advances the matchup period. It verifies all final scores, team records, and PF/PA before writing the weekly archive, canonical snapshot, offline copy, and current forecast. It also refreshes Front Office on that rollover. If Front Office remains on the prior week, inspect the run and use [Front Office Refresh and Publish](https://github.com/ntriplett222/fffl-scenario-lab/actions/workflows/front-office-publish.yml) to retry that report.
+
+### Manual import when needed
 
 1. In our weekly ChatGPT conversation provide: all six final matchup scores, the ESPN standings including PF and PA and odds, and the next-week team projections (rosters if lineup adjustments are useful). Attach the current canonical JSON or supply its GitHub URL. Keep finalized and projected scores distinct.
-2. Export the next-week update template from the app's **Updates** tab, or use `data/week-13-update-template.json`. Ask ChatGPT to fill it from the screenshots. Review any score discrepancies and all lineup adjustments before accepting the file.
-3. Preview the JSON in the browser: Updates → Preview weekly JSON. This updates only your local tab; it does not publish.
-4. Save the filled packet, e.g. `week-13-update.json`, then run from the repository root:
+2. Export the next-week update template from **Data & Settings**. Fill it from the verified inputs and review score discrepancies and any lineup adjustments.
+3. Select **Preview weekly JSON** in **Data & Settings** to verify the packet in your local tab.
+4. Save the filled packet, e.g. `weekly-update.json`, then run from the repository root:
 
    ```sh
-   node scripts/import-week.mjs /path/to/week-13-update.json --dry-run
-   node scripts/import-week.mjs /path/to/week-13-update.json
+   node scripts/import-week.mjs /path/to/weekly-update.json --dry-run
+   node scripts/import-week.mjs /path/to/weekly-update.json
    node scripts/validate.mjs
    git diff
    git add data
-   git commit -m "Publish Week 13 final results"
+   git commit -m "Publish finalized weekly results"
    git push
    ```
 
@@ -47,7 +50,7 @@ All standings and seed calculations derive from the schedule and finalized score
 
 ## Files
 
-`index.html`, `style.css`, `app.js`, `engine.js`: shared dashboard and engine. `data/season-2026.json`: canonical snapshot through W12, with 72 completed games/144 scores reconciled. `data/history/`: archive and index. `data/embedded.js`: offline copy. `scripts/import-week.mjs`: append and validate. `scripts/validate.mjs`: consistency checks. `.github/workflows/validate.yml`: CI. The 2026 season is the initial supported season; new season rollover and playoff rounds are outside v1.
+`index.html`, `style.css`, `app.js`, `engine.js`: shared dashboard and engine. `data/season-2026.json`: canonical snapshot through the latest finalized regular-season week. `data/espn-current.json`: current forecast inputs. `data/front-office.json`: published management reports. `data/history/`: archive and index. `data/embedded.js`: offline copy. `scripts/import-week.mjs`: append and validate. `scripts/validate.mjs`: consistency checks. `.github/workflows/validate.yml`: CI. The 2026 season is the initial supported season; new season rollover and playoff rounds are outside v1.
 
 ## v1.1 — Playoff Machine and trend history
 
