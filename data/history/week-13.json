@@ -1,0 +1,809 @@
+{
+  "schemaVersion": 1,
+  "season": 2026,
+  "league": "Fine and Fit Footballers League",
+  "asOf": "2026-12-08",
+  "completedWeek": 13,
+  "regularSeasonWeeks": 14,
+  "rules": {
+    "playoffTeams": 7,
+    "divisionChampionSeeds": 2,
+    "byeSeeds": 1,
+    "recordTiebreaker": "pointsFor",
+    "gameTieRule": "halfWin"
+  },
+  "teams": [
+    {
+      "id": "wod",
+      "name": "The WODfather",
+      "division": "RX Warriors"
+    },
+    {
+      "id": "ench",
+      "name": "Enchanted To Beat You",
+      "division": "RX Warriors"
+    },
+    {
+      "id": "doug",
+      "name": "The Doug Judyz",
+      "division": "RX Warriors"
+    },
+    {
+      "id": "got",
+      "name": "Game of Throws",
+      "division": "RX Warriors"
+    },
+    {
+      "id": "wow",
+      "name": "Wow",
+      "division": "RX Warriors"
+    },
+    {
+      "id": "nix",
+      "name": "Sir Nix-a-Lot",
+      "division": "RX Warriors"
+    },
+    {
+      "id": "chuba",
+      "name": "Chuba Chuba Tuten",
+      "division": "Independence Scalers"
+    },
+    {
+      "id": "meg",
+      "name": "THE MEG",
+      "division": "Independence Scalers"
+    },
+    {
+      "id": "dak",
+      "name": "Dakstreet Boys",
+      "division": "Independence Scalers"
+    },
+    {
+      "id": "hot",
+      "name": "Hot Chubb Time Machine",
+      "division": "Independence Scalers"
+    },
+    {
+      "id": "rick",
+      "name": "Rick Roller",
+      "division": "Independence Scalers"
+    },
+    {
+      "id": "oj",
+      "name": "OJ Glove Company",
+      "division": "Independence Scalers"
+    }
+  ],
+  "weeks": [
+    {
+      "week": 1,
+      "games": [
+        {
+          "a": "wod",
+          "b": "got",
+          "scoreA": 170,
+          "scoreB": 56
+        },
+        {
+          "a": "doug",
+          "b": "ench",
+          "scoreA": 148,
+          "scoreB": 103
+        },
+        {
+          "a": "wow",
+          "b": "nix",
+          "scoreA": 122.5,
+          "scoreB": 91.5
+        },
+        {
+          "a": "meg",
+          "b": "chuba",
+          "scoreA": 137.5,
+          "scoreB": 116.5
+        },
+        {
+          "a": "dak",
+          "b": "oj",
+          "scoreA": 115.5,
+          "scoreB": 132.5
+        },
+        {
+          "a": "hot",
+          "b": "rick",
+          "scoreA": 95,
+          "scoreB": 60
+        }
+      ]
+    },
+    {
+      "week": 2,
+      "games": [
+        {
+          "a": "wod",
+          "b": "wow",
+          "scoreA": 96.5,
+          "scoreB": 109.5
+        },
+        {
+          "a": "doug",
+          "b": "got",
+          "scoreA": 126.5,
+          "scoreB": 86
+        },
+        {
+          "a": "nix",
+          "b": "ench",
+          "scoreA": 109,
+          "scoreB": 126.5
+        },
+        {
+          "a": "meg",
+          "b": "dak",
+          "scoreA": 81,
+          "scoreB": 116.5
+        },
+        {
+          "a": "chuba",
+          "b": "hot",
+          "scoreA": 110,
+          "scoreB": 79
+        },
+        {
+          "a": "rick",
+          "b": "oj",
+          "scoreA": 141.5,
+          "scoreB": 102
+        }
+      ]
+    },
+    {
+      "week": 3,
+      "games": [
+        {
+          "a": "wod",
+          "b": "ench",
+          "scoreA": 125,
+          "scoreB": 91
+        },
+        {
+          "a": "doug",
+          "b": "nix",
+          "scoreA": 123.5,
+          "scoreB": 63.5
+        },
+        {
+          "a": "got",
+          "b": "wow",
+          "scoreA": 110.5,
+          "scoreB": 100
+        },
+        {
+          "a": "meg",
+          "b": "oj",
+          "scoreA": 102.5,
+          "scoreB": 81.5
+        },
+        {
+          "a": "chuba",
+          "b": "rick",
+          "scoreA": 138,
+          "scoreB": 112
+        },
+        {
+          "a": "dak",
+          "b": "hot",
+          "scoreA": 100,
+          "scoreB": 117
+        }
+      ]
+    },
+    {
+      "week": 4,
+      "games": [
+        {
+          "a": "wod",
+          "b": "nix",
+          "scoreA": 125.5,
+          "scoreB": 93
+        },
+        {
+          "a": "doug",
+          "b": "wow",
+          "scoreA": 123,
+          "scoreB": 106
+        },
+        {
+          "a": "got",
+          "b": "ench",
+          "scoreA": 119.5,
+          "scoreB": 126.5
+        },
+        {
+          "a": "meg",
+          "b": "hot",
+          "scoreA": 157.5,
+          "scoreB": 75
+        },
+        {
+          "a": "chuba",
+          "b": "oj",
+          "scoreA": 98,
+          "scoreB": 86
+        },
+        {
+          "a": "dak",
+          "b": "rick",
+          "scoreA": 118,
+          "scoreB": 117
+        }
+      ]
+    },
+    {
+      "week": 5,
+      "games": [
+        {
+          "a": "wod",
+          "b": "doug",
+          "scoreA": 147,
+          "scoreB": 146.5
+        },
+        {
+          "a": "got",
+          "b": "nix",
+          "scoreA": 101,
+          "scoreB": 99
+        },
+        {
+          "a": "wow",
+          "b": "ench",
+          "scoreA": 128.5,
+          "scoreB": 170
+        },
+        {
+          "a": "meg",
+          "b": "rick",
+          "scoreA": 99.5,
+          "scoreB": 98.5
+        },
+        {
+          "a": "chuba",
+          "b": "dak",
+          "scoreA": 179.5,
+          "scoreB": 71.5
+        },
+        {
+          "a": "hot",
+          "b": "oj",
+          "scoreA": 121.5,
+          "scoreB": 124
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "games": [
+        {
+          "a": "wod",
+          "b": "hot",
+          "scoreA": 156,
+          "scoreB": 75.5
+        },
+        {
+          "a": "doug",
+          "b": "oj",
+          "scoreA": 118.5,
+          "scoreB": 71
+        },
+        {
+          "a": "got",
+          "b": "rick",
+          "scoreA": 128.5,
+          "scoreB": 62.5
+        },
+        {
+          "a": "wow",
+          "b": "chuba",
+          "scoreA": 81.5,
+          "scoreB": 129
+        },
+        {
+          "a": "nix",
+          "b": "meg",
+          "scoreA": 44.5,
+          "scoreB": 132
+        },
+        {
+          "a": "dak",
+          "b": "ench",
+          "scoreA": 106.5,
+          "scoreB": 115.5
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "games": [
+        {
+          "a": "wod",
+          "b": "chuba",
+          "scoreA": 117.5,
+          "scoreB": 93
+        },
+        {
+          "a": "doug",
+          "b": "hot",
+          "scoreA": 89.5,
+          "scoreB": 91.5
+        },
+        {
+          "a": "got",
+          "b": "dak",
+          "scoreA": 127.5,
+          "scoreB": 97.5
+        },
+        {
+          "a": "wow",
+          "b": "meg",
+          "scoreA": 78,
+          "scoreB": 106
+        },
+        {
+          "a": "nix",
+          "b": "rick",
+          "scoreA": 138.5,
+          "scoreB": 66
+        },
+        {
+          "a": "ench",
+          "b": "oj",
+          "scoreA": 105.5,
+          "scoreB": 94
+        }
+      ]
+    },
+    {
+      "week": 8,
+      "games": [
+        {
+          "a": "wod",
+          "b": "meg",
+          "scoreA": 174.5,
+          "scoreB": 32
+        },
+        {
+          "a": "doug",
+          "b": "chuba",
+          "scoreA": 141.5,
+          "scoreB": 142.5
+        },
+        {
+          "a": "got",
+          "b": "oj",
+          "scoreA": 85,
+          "scoreB": 79.5
+        },
+        {
+          "a": "wow",
+          "b": "rick",
+          "scoreA": 63.5,
+          "scoreB": 132
+        },
+        {
+          "a": "nix",
+          "b": "dak",
+          "scoreA": 103.5,
+          "scoreB": 134
+        },
+        {
+          "a": "ench",
+          "b": "hot",
+          "scoreA": 75,
+          "scoreB": 71.5
+        }
+      ]
+    },
+    {
+      "week": 9,
+      "games": [
+        {
+          "a": "wod",
+          "b": "rick",
+          "scoreA": 90,
+          "scoreB": 102
+        },
+        {
+          "a": "doug",
+          "b": "meg",
+          "scoreA": 124,
+          "scoreB": 77
+        },
+        {
+          "a": "got",
+          "b": "hot",
+          "scoreA": 103,
+          "scoreB": 106
+        },
+        {
+          "a": "wow",
+          "b": "dak",
+          "scoreA": 93,
+          "scoreB": 148
+        },
+        {
+          "a": "nix",
+          "b": "oj",
+          "scoreA": 92.5,
+          "scoreB": 71
+        },
+        {
+          "a": "ench",
+          "b": "chuba",
+          "scoreA": 63.5,
+          "scoreB": 143.5
+        }
+      ]
+    },
+    {
+      "week": 10,
+      "games": [
+        {
+          "a": "wod",
+          "b": "dak",
+          "scoreA": 136,
+          "scoreB": 150.5
+        },
+        {
+          "a": "doug",
+          "b": "rick",
+          "scoreA": 88,
+          "scoreB": 175.5
+        },
+        {
+          "a": "got",
+          "b": "chuba",
+          "scoreA": 60,
+          "scoreB": 126.5
+        },
+        {
+          "a": "wow",
+          "b": "oj",
+          "scoreA": 107.5,
+          "scoreB": 110.5
+        },
+        {
+          "a": "nix",
+          "b": "hot",
+          "scoreA": 99.5,
+          "scoreB": 140
+        },
+        {
+          "a": "ench",
+          "b": "meg",
+          "scoreA": 115,
+          "scoreB": 91.5
+        }
+      ]
+    },
+    {
+      "week": 11,
+      "games": [
+        {
+          "a": "wod",
+          "b": "oj",
+          "scoreA": 76.5,
+          "scoreB": 72
+        },
+        {
+          "a": "doug",
+          "b": "dak",
+          "scoreA": 122,
+          "scoreB": 147
+        },
+        {
+          "a": "got",
+          "b": "meg",
+          "scoreA": 98.5,
+          "scoreB": 107
+        },
+        {
+          "a": "wow",
+          "b": "hot",
+          "scoreA": 85.5,
+          "scoreB": 56.5
+        },
+        {
+          "a": "nix",
+          "b": "chuba",
+          "scoreA": 75,
+          "scoreB": 121
+        },
+        {
+          "a": "ench",
+          "b": "rick",
+          "scoreA": 105,
+          "scoreB": 112.5
+        }
+      ]
+    },
+    {
+      "week": 12,
+      "games": [
+        {
+          "a": "wod",
+          "b": "hot",
+          "scoreA": 101.5,
+          "scoreB": 146
+        },
+        {
+          "a": "doug",
+          "b": "oj",
+          "scoreA": 82.5,
+          "scoreB": 42
+        },
+        {
+          "a": "got",
+          "b": "rick",
+          "scoreA": 100,
+          "scoreB": 86.5
+        },
+        {
+          "a": "wow",
+          "b": "chuba",
+          "scoreA": 99,
+          "scoreB": 107
+        },
+        {
+          "a": "nix",
+          "b": "meg",
+          "scoreA": 94,
+          "scoreB": 156
+        },
+        {
+          "a": "ench",
+          "b": "dak",
+          "scoreA": 181,
+          "scoreB": 103
+        }
+      ]
+    },
+    {
+      "week": 13,
+      "games": [
+        {
+          "a": "wod",
+          "b": "chuba",
+          "scoreA": 66.5,
+          "scoreB": 150.5
+        },
+        {
+          "a": "doug",
+          "b": "hot",
+          "scoreA": 66,
+          "scoreB": 144
+        },
+        {
+          "a": "got",
+          "b": "dak",
+          "scoreA": 108,
+          "scoreB": 57
+        },
+        {
+          "a": "wow",
+          "b": "meg",
+          "scoreA": 65,
+          "scoreB": 88.5
+        },
+        {
+          "a": "nix",
+          "b": "rick",
+          "scoreA": 118,
+          "scoreB": 92
+        },
+        {
+          "a": "ench",
+          "b": "oj",
+          "scoreA": 108.5,
+          "scoreB": 104.5
+        }
+      ]
+    },
+    {
+      "week": 14,
+      "games": [
+        {
+          "a": "wod",
+          "b": "meg"
+        },
+        {
+          "a": "doug",
+          "b": "chuba"
+        },
+        {
+          "a": "got",
+          "b": "oj"
+        },
+        {
+          "a": "wow",
+          "b": "rick"
+        },
+        {
+          "a": "nix",
+          "b": "dak"
+        },
+        {
+          "a": "ench",
+          "b": "hot"
+        }
+      ]
+    }
+  ],
+  "projections": {
+    "week": 14,
+    "teams": {
+      "chuba": {
+        "starter": 121.0028,
+        "adjusted": 121.0028,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "dak": {
+        "starter": 80.5488,
+        "adjusted": 80.5488,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "doug": {
+        "starter": 100.0228,
+        "adjusted": 100.0228,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "ench": {
+        "starter": 127.7338,
+        "adjusted": 127.7338,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "got": {
+        "starter": 75.0648,
+        "adjusted": 75.0648,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "hot": {
+        "starter": 105.7748,
+        "adjusted": 105.7748,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "meg": {
+        "starter": 68.1613,
+        "adjusted": 68.1613,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "nix": {
+        "starter": 114.5088,
+        "adjusted": 114.5088,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "oj": {
+        "starter": 89.9449,
+        "adjusted": 89.9449,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "rick": {
+        "starter": 91.7556,
+        "adjusted": 91.7556,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "wod": {
+        "starter": 109.3282,
+        "adjusted": 109.3282,
+        "note": "ESPN current starters; no estimated substitutions"
+      },
+      "wow": {
+        "starter": 86.292,
+        "adjusted": 86.292,
+        "note": "ESPN current starters; no estimated substitutions"
+      }
+    }
+  },
+  "standingsCheck": {
+    "wod": {
+      "wins": 8,
+      "losses": 5,
+      "ties": 0,
+      "pf": 1582.5,
+      "pa": 1317.5,
+      "espnPlayoffPct": null
+    },
+    "nix": {
+      "wins": 3,
+      "losses": 10,
+      "ties": 0,
+      "pf": 1221.5,
+      "pa": 1511,
+      "espnPlayoffPct": null
+    },
+    "doug": {
+      "wins": 7,
+      "losses": 6,
+      "ties": 0,
+      "pf": 1499.5,
+      "pa": 1396,
+      "espnPlayoffPct": null
+    },
+    "got": {
+      "wins": 7,
+      "losses": 6,
+      "ties": 0,
+      "pf": 1283.5,
+      "pa": 1344.5,
+      "espnPlayoffPct": null
+    },
+    "wow": {
+      "wins": 3,
+      "losses": 10,
+      "ties": 0,
+      "pf": 1239.5,
+      "pa": 1469,
+      "espnPlayoffPct": null
+    },
+    "meg": {
+      "wins": 9,
+      "losses": 4,
+      "ties": 0,
+      "pf": 1368,
+      "pa": 1281.5,
+      "espnPlayoffPct": null
+    },
+    "oj": {
+      "wins": 3,
+      "losses": 10,
+      "ties": 0,
+      "pf": 1170.5,
+      "pa": 1355.5,
+      "espnPlayoffPct": null
+    },
+    "rick": {
+      "wins": 5,
+      "losses": 8,
+      "ties": 0,
+      "pf": 1358,
+      "pa": 1384,
+      "espnPlayoffPct": null
+    },
+    "chuba": {
+      "wins": 11,
+      "losses": 2,
+      "ties": 0,
+      "pf": 1655,
+      "pa": 1190.5,
+      "espnPlayoffPct": null
+    },
+    "hot": {
+      "wins": 7,
+      "losses": 6,
+      "ties": 0,
+      "pf": 1318.5,
+      "pa": 1327.5,
+      "espnPlayoffPct": null
+    },
+    "ench": {
+      "wins": 9,
+      "losses": 4,
+      "ties": 0,
+      "pf": 1486,
+      "pa": 1457,
+      "espnPlayoffPct": null
+    },
+    "dak": {
+      "wins": 6,
+      "losses": 7,
+      "ties": 0,
+      "pf": 1465,
+      "pa": 1613.5,
+      "espnPlayoffPct": null
+    }
+  },
+  "sourceNotes": [
+    "Weeks 1–9 from prior schedule screenshots; Week 10 reconstructed from Week 11 standings minus Week 11 and Weeks 1–9 scores. Week 11 and 12 from final scoreboards. All PF, PA and records reconcile with Week 12 standings.",
+    "Week 13 lineup projections transcribed from roster screenshots; adjusted projections are explicit illustrative estimates, not confirmed starters.",
+    "W13 automatically reconciled against ESPN final scores and independent standings after matchup-period rollover. ESPN playoff percentages unavailable; not carried forward."
+  ]
+}
