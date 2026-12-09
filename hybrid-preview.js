@@ -1,0 +1,1165 @@
+/* FFFL-01 · Scenario Lab hybrid shell. Frozen upstream revision 3f609032ff1b680e477329db9b794abb14df4b79.
+   Reads only published files under data/ (or the bundled data/embedded.js). Invents no numbers.
+   All data text is rendered with textContent. Original app routes: classic.html#<route> (app.js:18 routes, app.js:33 hash read).
+   FFFL-02: Playoff Trends mounts the existing odds-tracker.js (FFFL_ODDS_TRACKER.init(container, season, {expand:'dialog'})); no chart logic is ported here.
+   FFFL-03a: What-If and the team views (Team outlook, Schedule & paths, Rooting guide) are rendered by hybrid-scenario.js on top of the
+   unchanged engine.js, espn-overlay.js and sim-worker.js. This file owns routing, loading, the shared input and the shared team focus.
+   FFFL-03b: the Playoff picture, Standings, Power rankings and Results are rendered by hybrid-league.js; the Playoff picture reuses the one 20,000-run
+   baseline that What-If and the team views use (FFFL_HYBRID_SCENARIO.sharedBaseline), the other three never start it.
+   FFFL-04a: the eight Front Office views (#frontoffice, #foleague, #fodraft, #fomoves, #folineups, #foluck, #foopportunity, #foawards) mount the
+   unchanged front-office.js through hybrid-frontoffice.js; metric-help.js is loaded unchanged. Neither module stores anything.
+   FFFL-04b: Managers (#managers) is rendered by hybrid-managers.js: a 12-team table (search, sort, Compare) and side-by-side cards from public data only. It reuses the
+   shared 20,000-run baseline and reads data/front-office.json itself; it has no storage. #managers is preview-only (the original has no such view).
+   FFFL-03c: Seeding (#seeding) is the mounted tracker switched to its seeding mode (FFFL_ODDS_TRACKER.setMode then activate, as app.js:32 does); Live impact (#impact)
+   is rendered by hybrid-impact.js from the shared baseline plus one extra comparison forecast, computed only when Live impact opens. The Playoffs sub-navigation
+   shows on all four Playoffs views. The shell nav shows shorter labels (Playoffs, Trends, Rankings, Original app); headings and the nav aria-label keep the full names.
+   FFFL-03d: Data & Settings (#updates) is rendered by hybrid-data.js from the shared input: the original's two panels and working Export buttons. FFFL-03e adds snapshot
+   switching in place: the header Refresh, the archive select and Preview weekly JSON replace the shared input (switchTo) and every view re-opens on it; nothing is stored. The ported containers carry class "ported-body view", so the unchanged metric-help.js adds its "?" buttons. Below 1280px
+   a Menu button opens and closes the nav (Escape closes it and returns focus to the button). Playoffs is the current nav item on the Playoff picture, Seeding and Live impact.
+   Routes (cross-route contract): #home, #trends (alias #odds), #seeding, #impact, #scenario, #team, #schedule, #rooting, #overview, #standings, #rankings, #results,
+   #updates, the eight Front Office ids above and the preview-only #managers; any other id shows Home. The ids are the original app's, so classic.html#X and index.html#X open the same view. Each ported view also links
+   to classic.html#X (Managers links to classic.html#standings and classic.html#foleague instead).
+   One shared input for every view (FFFL-03a choice A), built like app.js refresh(): data/season-2026.json validated by FFFL.validate, then
+   FFFL_ESPN.apply with data/espn-current.json when it loads and applies; otherwise the snapshot alone; bundled data/embedded.js is the offline
+   fallback. The original's fffl-published cache is neither read nor written. Home's starter projections therefore come from the overlay.
+   Storage (this page writes exactly these): its own key fffl-hybrid-preview-v1 (Home preferences), the Trends key fffl-trends-<season>
+   (written only by odds-tracker.js; this file never touches it), and the `focus` field of the original app's fffl-portal-v1 (FFFL-03a choice B):
+   when the user changes team, the current fffl-portal-v1 object is read, only `focus` is set, and it is written back (width, favorites and every
+   other field are kept; an absent key becomes {"focus":...}; unparseable text is left alone). Picks and scenarios are never persisted.
+   Data & Settings adds no storage: its two Export buttons only download files, and the original's published-data cache is still neither read nor written. */
+(function () {
+  'use strict';
+  var ORIGINAL_PREFS_KEY = 'fffl-portal-v1';       // original app's key (app.js:4): read for width and team; only its `focus` field is ever written (writePortalFocus)
+  var PREFS_KEY = 'fffl-hybrid-preview-v1';        // this preview's own key (Home preferences)
+  var PHASES = { playoffs: 'Playoff Race', season: 'Regular Season', draft: 'Offseason & Draft', review: 'Season Review' };
+  // Targets in the original app (routes table app.js:18; applied on load at app.js:33). Links to views this preview has (Playoff picture, Playoff Trends,
+  // What-If, the team views, Standings, Power rankings, Results, Seeding, Live impact, Data & Settings and the eight Front Office views) point inside the preview with the
+  // same route id; everything else (Home's "Open the original app") still opens the original.
+  var L = {
+    home: 'classic.html', overview: 'index.html#overview', trends: 'index.html#trends', seeding: 'index.html#seeding',
+    impact: 'index.html#impact', whatif: 'index.html#scenario', office: 'index.html#frontoffice', leaderboard: 'index.html#foleague',
+    draft: 'index.html#fodraft', moves: 'index.html#fomoves', lineups: 'index.html#folineups', luck: 'index.html#foluck',
+    opportunity: 'index.html#foopportunity', awards: 'index.html#foawards', team: 'index.html#team', schedule: 'index.html#schedule',
+    rooting: 'index.html#rooting', standings: 'index.html#standings', rankings: 'index.html#rankings', results: 'index.html#results',
+    managers: 'index.html#managers',   // preview-only (FFFL-04b): the original has no Managers view
+    data: 'index.html#updates'   // FFFL-03d: Data & Settings is a preview view
+  };
+  var st = { season: null, input: null, source: 'unavailable', espn: null, odds: null, fo: null, standings: null };
+  var ui = { phase: 'playoffs', team: null, width: 'wide', userPhase: false, suggested: ['playoffs', ''], view: 'home' };
+  var trendsMounted = false, ported = null, league = null, front = null, managers = null, impact = null, dataView = null;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      parent.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return parent;
+  }
+  function a(label, href, cls) { var n = el('a', cls || 'text-link', label); n.href = href; return n; }
+  // Same rule as the original app's p() (app.js:2): 0 and 100 are exact, <0.1 and >99.9 are clamped labels.
+  function pct(x) { return x == null ? '—' : x === 0 ? '0%' : x === 100 ? '100%' : x < 0.1 ? '<0.1%' : x > 99.9 ? '>99.9%' : x.toFixed(1) + '%'; }
+  function fmtTime(ms) { return Number.isFinite(ms) ? new Date(ms).toLocaleString() : 'unknown time'; }
+  function fmtAge(ms) {
+    var m = Math.round(ms / 60000);
+    return m < 90 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days';
+  }
+  function safeGet(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function safeSet(obj) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(obj)); } catch (e) { /* storage blocked: choice lasts this visit only */ } }
+  // Skip saving until the team is known, so a stored team is never overwritten with null.
+  function savePrefs() { if (ui.team == null) return; safeSet({ team: ui.team, width: ui.width, phase: ui.userPhase ? ui.phase : null }); }
+  // Shared team focus (choice B): read-merge-write of only the `focus` field of the original app's key. The merge itself is
+  // FFFL_HYBRID_SCENARIO.mergeFocus (unit-tested in scripts/test-hybrid-scenario.mjs); it returns null for unparseable text, which is left alone.
+  function writePortalFocus(id) {
+    var S = globalThis.FFFL_HYBRID_SCENARIO;
+    if (!S || !S.mergeFocus) return;
+    try {
+      var next = S.mergeFocus(localStorage.getItem(ORIGINAL_PREFS_KEY), id);
+      if (next != null) localStorage.setItem(ORIGINAL_PREFS_KEY, next);
+    } catch (e) { /* storage blocked: the choice lasts this visit only */ }
+  }
+
+  // ---- data loading -------------------------------------------------------
+  function getJSON(path) {
+    return fetch(path + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+  function validSeason(s) {
+    return s && Array.isArray(s.teams) && s.teams.length > 0 && Array.isArray(s.weeks) &&
+      Number.isInteger(s.completedWeek) && Number.isInteger(s.regularSeasonWeeks);
+  }
+  function soft(path) { return getJSON(path).catch(function () { return null; }); }
+  // The overlay, fetched once like app.js:15: { json } loaded, { missing } for an HTTP error, { failed } for a network or parse error.
+  function espnResult() {
+    return fetch('data/espn-current.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) return { missing: true };
+      return r.json().then(function (j) { return { json: j }; });
+    }).catch(function () { return { failed: true }; });
+  }
+  // snapshot + overlay -> {data, label}: FFFL.validate, then FFFL_ESPN.apply when it applies (FFFL_HYBRID_SCENARIO.buildInput). Without the engine the
+  // snapshot is used as it is (Home still works; the What-If and team views then explain what is missing).
+  function makeInput(snapshot, espn) {
+    var S = globalThis.FFFL_HYBRID_SCENARIO;
+    if (S && S.buildInput && globalThis.FFFL) return S.buildInput(snapshot, espn);
+    return { data: snapshot, label: 'Published snapshot' };
+  }
+  function bundledInput() {
+    var S = globalThis.FFFL_HYBRID_SCENARIO;
+    if (S && S.bundledInput && globalThis.FFFL) return S.bundledInput(globalThis.FFFL_EMBEDDED);
+    return { data: globalThis.FFFL_EMBEDDED, label: 'Bundled offline snapshot' };
+  }
+  // A snapshot is accepted only if it validates and its standings can be computed; otherwise it is rejected and the next source is tried.
+  function accept(input, source) {
+    try {
+      var s = input && input.data;
+      if (!validSeason(s)) return false;
+      var standings = computeStandings(s);
+      st.season = s; st.input = input; st.standings = standings; st.source = source;
+      return true;
+    } catch (e) { return false; }
+  }
+  function load() {
+    var espnP = espnResult();
+    return Promise.all([getJSON('data/season-2026.json'), espnP]).then(function (r) {
+      if (!accept(makeInput(r[0], r[1]), 'live')) throw new Error('invalid snapshot');
+    }).catch(function () {
+      try { accept(bundledInput(), 'bundled'); } catch (e) { /* no usable bundled copy */ }
+    }).then(function () {
+      if (!st.season) return;
+      return Promise.all([espnP.then(function (r) { return r.json !== undefined ? r.json : null; }), soft('data/odds-history.json'), soft('data/front-office.json')]).then(function (r) {
+        st.espn = r[0] && typeof r[0].collectedAt === 'string' && Number.isFinite(Date.parse(r[0].collectedAt)) ? r[0] : null;
+        st.odds = parseOdds(r[1]);
+        st.fo = r[2] && r[2].teams && typeof r[2].teams === 'object' ? r[2] : null;
+      });
+    });
+  }
+  // ---- snapshot switching (FFFL-03e) -------------------------------------------
+  // The three controls of the original: Refresh (app.js:15), the archive select (app.js:68) and Preview weekly JSON (app.js:62-67). Each builds a new shared input
+  // and calls switchTo(), which plays the part of start() (app.js:10): the modules re-open on the new input (views re-open, nothing is mounted again), and the What-If
+  // picks follow the original's rule (kept only when the same snapshot is loaded again). Nothing is stored: an archived or imported snapshot lasts until the page is reloaded.
+  var refreshing = false;
+  function archiveSwitch(value) {
+    // app.js:68: "Latest published" is Refresh; another entry is fetched as it is (no cache option, no ESPN overlay) and shown as a historical snapshot.
+    if (value === 'latest') return refresh();
+    return fetch('data/history/' + value).then(function (r) {
+      if (!r.ok) throw new Error('Archive unavailable');
+      return r.json();
+    }).then(function (json) {
+      var E = globalThis.FFFL;
+      if (!E || !E.validate) throw new Error('engine.js is not loaded');
+      E.validate(json);   // start() validates first; a rejected archive changes nothing
+      switchTo({ data: json, label: 'Historical published snapshot', archive: value }, 'archive');
+    });
+  }
+  // app.js:67 importData: a next-week packet is merged onto the snapshot shown now, anything else must be a full snapshot; shown as a local preview.
+  function importSwitch(json) {
+    var D = globalThis.FFFL_HYBRID_DATA;
+    if (!D || !D.importSnapshot || !st.season) throw new Error('No snapshot is loaded');
+    switchTo({ data: D.importSnapshot(st.season, json), label: 'Imported snapshot (not published)', preview: true }, 'imported');
+  }
+  // app.js:15 refresh(): the same fetch, overlay and fallback as the first load (load()); the fffl-published cache is neither read nor written.
+  function refresh() {
+    var prev = st.input;
+    return load().then(function () { if (st.input !== prev) afterSwitch(prev); });
+  }
+  function switchTo(input, source) {
+    var prev = st.input, standings = computeStandings(input.data);   // computed first: a snapshot whose standings cannot be computed changes nothing
+    st.season = input.data; st.input = input; st.standings = standings; st.source = source;
+    st.espn = null;   // the ESPN poll file describes the latest published forecast, not an archive or a local file
+    afterSwitch(prev);
+  }
+  // Team focus after a switch: keep the team when the new snapshot has it (app.js:14), else the first team; fill the select when the first load had no snapshot.
+  function syncTeams() {
+    var ids = st.season.teams.map(function (t) { return t.id; }), S0 = globalThis.FFFL_HYBRID_SCENARIO, sel = $('team-focus');
+    if (ui.team == null) {
+      var mine = safeGet(PREFS_KEY) || {}, orig = safeGet(ORIGINAL_PREFS_KEY) || {};
+      ui.team = S0 && S0.defaultFocus ? S0.defaultFocus(ids, orig.focus, mine.team) : ids[0];
+      setupTeams();
+      return;
+    }
+    if (ids.indexOf(ui.team) < 0) ui.team = ids[0];
+    sel.textContent = '';
+    st.season.teams.forEach(function (t) { var o = el('option', null, t.name); o.value = t.id; add(sel, o); });
+    sel.value = ui.team;
+  }
+  function afterSwitch(prev) {
+    var T = globalThis.FFFL_ODDS_TRACKER;
+    if (ported && ported.inputChanged) ported.inputChanged(prev, st.input);   // the What-If picks rule; the built result is dropped
+    syncTeams();
+    ui.suggested = suggestPhase(st.season);
+    if (!ui.userPhase) ui.phase = ui.suggested[0];
+    // app.js:31 calls the tracker's init with the shown snapshot on every render (it reads the teams and the ESPN poll target from it); the tracker keeps its own choices.
+    if (trendsMounted && T) { closeTrendsDialog(); try { T.init($('trends-view'), st.season, { expand: 'dialog' }); } catch (e) { /* the tracker keeps showing what it had */ } }
+    // Every module mounts at most once; one that could not start at the first load starts now.
+    [mountTrends, mountFront, mountPorted, mountLeague, mountManagers, mountImpact, mountData].forEach(function (f) { f(); });
+    renderFreshness();
+    renderPhase();
+    showView(ui.view);   // re-opens the current view on the new input
+  }
+  // Front Office on an imported snapshot. The original passes its preview flag to the module (app.js:32, :34: FFFL_FRONT_OFFICE.open(v, data, selected, preview)), and the
+  // module then shows "Not available for imported previews" instead of the published reports. hybrid-frontoffice.js always passes false, so for an imported input the
+  // module is opened here with true; every other input takes the normal path through the mount.
+  function previewInput() { return !!(st.input && st.input.preview); }
+  function openFront(v) {
+    var M = globalThis.FFFL_FRONT_OFFICE;
+    if (!front) return;
+    if (!previewInput() || !M || typeof M.open !== 'function') { front.open(v); return; }
+    try { M.open(v, st.season, ui.team, true); } catch (e) { /* the module reports its own errors; nothing else to show */ }
+  }
+  // A focus change redraws the Front Office view on screen (hybrid-frontoffice.js focusChanged); for an imported input it is redrawn here with the preview flag.
+  function frontFocusChanged(id) {
+    if (!previewInput()) { front.focusChanged(id); return; }
+    var page = $('fo-page');
+    if (FRONT.indexOf(ui.view) >= 0 && page && !page.classList.contains('hidden')) openFront(ui.view);
+  }
+  function wireRefresh() {
+    var b = $('refresh');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      if (refreshing) return;
+      refreshing = true; b.setAttribute('aria-busy', 'true');
+      var done = function () { refreshing = false; b.removeAttribute('aria-busy'); };
+      refresh().then(done, done);
+    });
+  }
+
+  // Latest poll row: [timeMs, week, kind, model, playoffCounts[, seedMatrix]] (odds-history.js:10,66).
+  function parseOdds(h) {
+    if (!h || !Array.isArray(h.polls) || !h.polls.length || !Array.isArray(h.teamIds) || !(h.runs > 0)) return null;
+    var row = h.polls[h.polls.length - 1];
+    if (!Array.isArray(row) || row.length < 5 || !Array.isArray(row[4]) || row[4].length !== h.teamIds.length) return null;
+    return { ids: h.teamIds, runs: h.runs, at: row[0], week: row[1], kind: row[2], model: row[3], counts: row[4], seeds: row[5] || null };
+  }
+  function oddsFor(id) {
+    var o = st.odds, i = o ? o.ids.indexOf(id) : -1;
+    if (i < 0) return null;
+    var bye = o.seeds && o.seeds[i] ? 100 * o.seeds[i][0] / o.runs : null;
+    return { play: 100 * o.counts[i] / o.runs, bye: bye };
+  }
+  // Record, points and seed from finalized scores (record, then points for; rules.divisionChampionSeeds go to division winners).
+  function computeStandings(s) {
+    var rec = {};
+    s.teams.forEach(function (t) { rec[t.id] = { id: t.id, name: t.name, division: t.division, w: 0, l: 0, t: 0, pf: 0, pa: 0 }; });
+    s.weeks.forEach(function (wk) {
+      if (wk.week > s.completedWeek) return;
+      wk.games.forEach(function (g) {
+        if (typeof g.scoreA !== 'number' || typeof g.scoreB !== 'number') return;
+        var x = rec[g.a], y = rec[g.b];
+        if (!x || !y) return;
+        x.pf += g.scoreA; x.pa += g.scoreB; y.pf += g.scoreB; y.pa += g.scoreA;
+        if (g.scoreA > g.scoreB) { x.w++; y.l++; } else if (g.scoreB > g.scoreA) { y.w++; x.l++; } else { x.t++; y.t++; }
+      });
+    });
+    var list = Object.keys(rec).map(function (k) { return rec[k]; });
+    function cmp(p, q) { return (q.w + q.t / 2) - (p.w + p.t / 2) || q.pf - p.pf || (p.id < q.id ? -1 : 1); }
+    list.sort(cmp);
+    var winners = [], seen = {};
+    list.forEach(function (t) { if (!seen[t.division]) { seen[t.division] = 1; winners.push(t); } });
+    // `??` (not `||`): an explicit divisionChampionSeeds value is honored, only a missing one falls back to 2.
+    var nWin = Math.min((s.rules && s.rules.divisionChampionSeeds) ?? 2, winners.length);
+    var ordered = winners.slice(0, nWin).concat(list.filter(function (t) { return winners.slice(0, nWin).indexOf(t) < 0; }));
+    var field = s.rules && s.rules.playoffTeams || 7;
+    ordered.forEach(function (t, i) { t.seed = i + 1; t.inField = i + 1 <= field; });
+    return { byId: rec, ordered: ordered };
+  }
+  function recText(t) { return t.w + '–' + t.l + (t.t ? '–' + t.t : ''); }
+
+  // ---- freshness ---------------------------------------------------------
+  // Stale rule reused from the original app: ESPN forecast older than (pollMinutes||5)+15 minutes is "refresh overdue"
+  // (app.js:14 status line, espn-overlay.js:24 staleMs). Added here: forecast week behind the canonical snapshot.
+  function staleReasons() {
+    var r = [], s = st.season;
+    if (st.espn) {
+      var limit = ((st.espn.pollMinutes || 5) + 15) * 60000, age = Date.now() - Date.parse(st.espn.collectedAt);
+      if (age > limit) r.push('ESPN forecast was checked ' + fmtAge(age) + ' ago; the original app calls anything over ' + limit / 60000 + ' minutes overdue.');
+      if (st.espn.completedWeek !== s.completedWeek) r.push('ESPN forecast is for week ' + st.espn.completedWeek + ' but the snapshot is week ' + s.completedWeek + '.');
+    }
+    if (st.odds && st.odds.week < s.completedWeek) r.push('Latest odds poll is for week ' + st.odds.week + ' but the snapshot is week ' + s.completedWeek + '.');
+    return r;
+  }
+  function badge(kind, icon, text) { return el('span', 'badge ' + kind, icon + ' ' + text); }
+  function renderFreshness() {
+    var box = $('freshness'), s = st.season;
+    box.textContent = '';
+    if (!s) { add(box, badge('missing', '✕', 'Data unavailable: the published snapshot could not be loaded and no bundled offline copy was found.')); return; }
+    // The label is the original's status-line source (app.js:14): "ESPN-integrated forecast", "Historical published snapshot", "LOCAL PREVIEW · Imported snapshot (not published)", ...
+    var label = st.input && st.input.label ? (st.input.preview ? 'LOCAL PREVIEW · ' : '') + st.input.label : '';
+    if (st.source === 'live') add(box, badge('live', '●', 'Live published data'), label ? badge('info', '', label) : null);
+    else if (st.source === 'archive' || st.source === 'imported') add(box, badge('fallback', '◐', label));
+    else add(box, badge('fallback', '◐', 'Bundled offline copy (published files could not be fetched, for example when opened from a file)'));
+    add(box, badge('info', '', 'Snapshot as of ' + s.asOf + ' · week ' + s.completedWeek + ' of ' + s.regularSeasonWeeks + ' final'));
+    add(box, st.espn ? badge('info', '', 'ESPN forecast checked ' + fmtTime(Date.parse(st.espn.collectedAt)))
+      : badge('missing', '✕', 'ESPN forecast timestamp unavailable'));
+    add(box, st.odds ? badge('info', '', 'Odds poll ' + fmtTime(st.odds.at) + ' (week ' + st.odds.week + ')')
+      : badge('missing', '✕', 'Odds unavailable' + (st.source === 'bundled' ? ' (not in the offline copy)' : '')));
+    var stale = staleReasons();
+    stale.forEach(function (m) { add(box, badge('stale', '⚠', 'Stale projections: ' + m)); });
+  }
+
+  // ---- phase ------------------------------------------------------------------
+  function suggestPhase(s) {
+    var left = s.regularSeasonWeeks - s.completedWeek, cw = s.completedWeek, rw = s.regularSeasonWeeks;
+    if (cw >= rw) return ['review', 'All ' + rw + ' regular-season weeks are final.'];
+    if (cw <= 0) return ['draft', 'No regular-season week is final yet.'];
+    if (left <= 3) return ['playoffs', 'Week ' + cw + ' of ' + rw + ' is final and ' + left + ' regular-season week' + (left === 1 ? '' : 's') + ' remain (three or fewer), so seeding is still being decided.'];
+    return ['season', 'Week ' + cw + ' of ' + rw + ' is final and more than three weeks remain.'];
+  }
+  function renderPhaseNote() {
+    var note = $('phase-note');
+    note.textContent = '';
+    if (!st.season) return;
+    var sug = ui.suggested;
+    if (ui.userPhase && ui.phase !== sug[0]) {
+      add(note, 'Showing the phase you picked. Suggested from the data: ' + PHASES[sug[0]] + '. ');
+      var b = el('button', null, 'Use suggested phase');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        ui.userPhase = false; ui.phase = sug[0]; savePrefs(); renderPhase();
+        $('tab-' + ui.phase).focus(); // this button was removed by the re-render; keep keyboard focus on the new tab
+      });
+      add(note, b);
+    } else add(note, 'Default phase: ' + PHASES[sug[0]] + '. Why: ' + sug[1]);
+  }
+  function renderTabs() {
+    document.querySelectorAll('#phase-tabs [role=tab]').forEach(function (b) {
+      var on = b.dataset.phase === ui.phase;
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+  }
+  function setPhase(p, focus) {
+    ui.phase = p; ui.userPhase = true; savePrefs(); renderPhase();
+    if (focus) $('tab-' + p).focus();
+  }
+  function wireTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('#phase-tabs [role=tab]'));
+    tabs.forEach(function (b, i) {
+      b.addEventListener('click', function () { setPhase(b.dataset.phase, false); });
+      b.addEventListener('keydown', function (e) {
+        var j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i + tabs.length - 1) % tabs.length :
+          e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : -1;
+        if (j < 0) return;
+        e.preventDefault();
+        setPhase(tabs[j].dataset.phase, true);
+      });
+    });
+  }
+
+  // ---- panel builders ---------------------------------------------------------
+  function card(title) {
+    var s = el('section', 'panel hybrid-card');
+    add(s, el('h2', 'ribbon', title));
+    for (var i = 1; i < arguments.length; i++) add(s, arguments[i]);
+    return s;
+  }
+  function p(text) { return el('p', null, text); }
+  function actions() { var d = el('div', 'action-row'); for (var i = 0; i < arguments.length; i++) add(d, arguments[i]); return d; }
+  function grid(cls) { var d = el('div', cls + ' phase-grid'); for (var i = 1; i < arguments.length; i++) add(d, arguments[i]); return d; }
+  function mini(value, label) { var d = el('div'); add(d, el('strong', null, value), el('span', null, label)); return d; }
+  function team() { return st.standings.byId[ui.team]; }
+  function hero(eyebrow, lead, accent, body, primary, secondary) {
+    var s = el('section', 'panel hybrid-card lead-card'), h = el('h1');
+    add(h, lead + ' ', el('span', 'teal', accent));
+    add(s, el('div', 'eyebrow', eyebrow), h, p(body), actions(a(primary[0], primary[1], 'button primary'), a(secondary[0], secondary[1], 'button')));
+    return s;
+  }
+  // Features that need league access or are not built yet: explanation only, with the nearest existing view. No data.
+  function unavailable(title, why, linkLabel, href) {
+    var c = el('div', 'callout unavailable');
+    add(c, el('strong', null, 'Not available yet'), p(why));
+    return card(title, c, actions(a(linkLabel, href, 'button')));
+  }
+  function table(caption, heads, rows, label) {
+    var wrap = el('div', 'table-region'), t = el('table', 'simple-table'), tr = el('tr');
+    wrap.tabIndex = 0; wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', label || caption);
+    add(t, el('caption', null, caption));
+    heads.forEach(function (h) { var th = el('th', null, h); th.scope = 'col'; add(tr, th); });
+    add(t, add(el('thead'), tr));
+    var body = el('tbody');
+    rows.forEach(function (r) {
+      var row = el('tr', r.focused ? 'focused' : '');
+      r.cells.forEach(function (c) { add(row, c instanceof Node ? c : el('td', null, c)); });
+      add(body, row);
+    });
+    add(t, body); add(wrap, t);
+    return wrap;
+  }
+  function spotlight() {
+    var t = team(), o = oddsFor(t.id), c = el('div');
+    if (!o) {
+      add(c, el('div', 'callout unavailable', null), p('Playoff odds are unavailable' + (st.source === 'bundled' ? ' in the bundled offline copy' : ' (data/odds-history.json could not be read)') + '. Record and seed below come from finalized scores.'));
+      c.firstChild.textContent = 'Odds unavailable';
+    } else {
+      add(c, el('div', 'readout', pct(o.play)), p('Chance to make the playoffs (poll of ' + fmtTime(st.odds.at) + ', week ' + st.odds.week + ')'));
+    }
+    var stats = el('div', 'mini-stats');
+    add(stats, mini(recText(t), 'Record'), mini('#' + t.seed + (t.inField ? '' : ' (out)'), 'Current seed'), mini(o && o.bye != null ? pct(o.bye) : '—', 'First-round bye'));
+    add(c, stats, p('Current seed uses record, then points for. It is not the same as the modeled odds.'));
+    return card('Team spotlight · ' + t.name, c);
+  }
+  function quickOdds() {
+    if (!st.odds) return card('Quick odds', el('div', 'callout unavailable', 'Odds unavailable: the published poll history could not be loaded' + (st.source === 'bundled' ? ' (it is not part of the bundled offline copy).' : '.')), actions(a('Open Playoff Trends', L.trends, 'button'), a('Compare all 12 managers', L.managers, 'button')));
+    var rows = st.standings.ordered.map(function (t) { return { t: t, o: oddsFor(t.id) }; }).filter(function (r) { return r.o; })
+      .sort(function (x, y) { return y.o.play - x.o.play; }).map(function (r) {
+        var bar = el('td'), b = el('span', 'bar'), i = el('i');
+        i.style.width = Math.max(0, Math.min(100, r.o.play)) + '%';
+        add(bar, add(b, i), pct(r.o.play));
+        return { focused: r.t.id === ui.team, cells: [r.t.name + (r.t.id === ui.team ? ' (focus)' : ''), bar, r.o.bye != null ? pct(r.o.bye) : '—'] };
+      });
+    return card('Quick odds', table('Playoff odds, latest published poll (week ' + st.odds.week + ')', ['Team', 'Make playoffs', 'Bye'], rows, 'Quick playoff odds'),
+      actions(a('See every poll in Playoff Trends', L.trends, 'button'), a('Seed outlook', L.seeding, 'button'), a('Compare all 12 managers', L.managers, 'button')));
+  }
+  function standingsCard() {
+    var rows = st.standings.ordered.map(function (t) {
+      return { focused: t.id === ui.team, cells: [String(t.seed), t.name + (t.id === ui.team ? ' (focus)' : ''), recText(t), t.pf.toFixed(1), t.inField ? 'In field' : 'Outside'] };
+    });
+    return card('Standings now', table('Finalized through week ' + st.season.completedWeek, ['Seed', 'Team', 'Record', 'PF', 'Field'], rows, 'Current standings'),
+      actions(a('Full standings', L.standings, 'button'), a('Power rankings', L.rankings, 'button')));
+  }
+  function whatIfCard() {
+    return card('What if…?', p('Pick winners for the remaining games and see the bracket and your odds change.'),
+      actions(a('Open What-If', L.whatif, 'button primary'), a('Playoff picture', L.overview, 'button')));
+  }
+  function frontOfficeCard(text) {
+    return card('Front Office', p(text || 'Manager report card, draft and keeper returns, roster moves, lineup review, leaderboard and awards stay available all year.'),
+      actions(a('Report card', L.office, 'button primary'), a('Leaderboard', L.leaderboard, 'button'), a('League awards', L.awards, 'button')));
+  }
+  // A starter total is shown only when it is a finite number; anything else reads "—" (an absent or malformed projection never reaches toFixed).
+  function starterText(pr, id) { return pr && pr[id] && Number.isFinite(pr[id].starter) ? pr[id].starter.toFixed(1) : '—'; }
+  function nextGame() {
+    var s = st.season, t = team(), wk = s.weeks.filter(function (w) { return w.week === s.completedWeek + 1; })[0], g = wk && wk.games.filter(function (x) { return x.a === t.id || x.b === t.id; })[0], c = el('div');
+    if (!g) {
+      add(c, p('No remaining regular-season game for ' + t.name + ' is listed in the snapshot.'));
+    } else {
+      var oppId = g.a === t.id ? g.b : g.a, opp = st.standings.byId[oppId], pr = s.projections && s.projections.week === wk.week && s.projections.teams;
+      add(c, el('div', 'readout', 'vs ' + (opp ? opp.name : oppId)), p('Week ' + wk.week + ' · ' + t.name + ' ' + recText(t) + ' against ' + (opp ? recText(opp) : '')));
+      var stats = el('div', 'mini-stats');
+      add(stats, mini(starterText(pr, t.id), 'Your projected starters'), mini(starterText(pr, oppId), 'Their projected starters'));
+      add(c, stats, p(pr ? 'Totals are ESPN current starters with no estimated substitutions (snapshot note). They show availability as listed, not injury news.' : 'Starter projections are not in the snapshot.'));
+    }
+    return card('Next game and lineup', c, actions(a('Schedule & paths', L.schedule, 'button primary'), a('Rooting guide', L.rooting, 'button'), a('Lineup review', L.lineups, 'button')));
+  }
+  function seasonSummary() {
+    var t = team(), c = el('div'), stats = el('div', 'mini-stats');
+    add(stats, mini(recText(t), 'Record'), mini(t.pf.toFixed(1), 'Points for'), mini(t.pa.toFixed(1), 'Points against'));
+    add(c, stats, p('Standing: #' + t.seed + ' of ' + st.standings.ordered.length + ' by record, then points for (through week ' + st.season.completedWeek + ').'));
+    return card('Your season · ' + t.name, c);
+  }
+  function luckCard() {
+    var fo = st.fo, row = fo && fo.teams[ui.team] && fo.teams[ui.team].summary, c = el('div');
+    if (!row || !Number.isFinite(row.allPlayExpectedWins) || !Number.isFinite(row.scheduleLuckWins)) {
+      add(c, el('div', 'callout unavailable', 'Schedule luck unavailable: data/front-office.json could not be read for this team.'));
+    } else {
+      var stats = el('div', 'mini-stats'), l = row.scheduleLuckWins;
+      add(stats, mini(String(row.wins), 'Actual wins'), mini(row.allPlayExpectedWins.toFixed(1), 'All-play expected wins'), mini((l > 0 ? '+' : '') + l.toFixed(1), 'Schedule luck (wins)'));
+      add(c, stats, p(l > 0.25 ? 'The schedule helped: more wins than all-play expectation.' : l < -0.25 ? 'The schedule hurt: fewer wins than all-play expectation.' : 'Wins are close to all-play expectation.'));
+      if (fo.completedWeek !== st.season.completedWeek) add(c, p('Front Office report covers week ' + fo.completedWeek + ', not week ' + st.season.completedWeek + '.'));
+    }
+    return card('Schedule luck', c, actions(a('Schedule luck detail', L.luck, 'button'), a('Skill & opportunity', L.opportunity, 'button')));
+  }
+  function linkCard(title, text, links) { return card(title, p(text), actions.apply(null, links.map(function (l, i) { return a(l[0], l[1], i ? 'button' : 'button primary'); }))); }
+
+  // ---- the four phases: each changes the first panels and the primary actions ----
+  function buildPhase(ph) {
+    var w = el('div');
+    if (ph === 'playoffs') {
+      add(w, grid('dashboard', hero('Playoff Race · after week ' + st.season.completedWeek, 'Track the', 'playoff race', 'See your odds, where you sit now, and the games that could change them.', ['Open the playoff picture', L.overview], ['Try a what-if', L.whatif]), spotlight()),
+        grid('secondary', quickOdds(), standingsCard()),
+        grid('secondary', whatIfCard(), frontOfficeCard()));
+    } else if (ph === 'season') {
+      add(w, grid('dashboard', hero('Regular Season · week ' + (st.season.completedWeek + 1) + ' next', 'Get set for', 'game day', 'Check your next matchup, lineup totals and schedule paths.', ['Check schedule & paths', L.schedule], ['See team outlook', L.team]), nextGame()),
+        grid('secondary', unavailable('Player news', 'Player news and injury-based lineup advice need league access and are not part of the published data yet.', 'Team outlook', L.team), spotlight()),
+        grid('secondary', quickOdds(), frontOfficeCard('Lineup review and roster moves are in Front Office all season.')));
+    } else if (ph === 'draft') {
+      add(w, grid('dashboard', hero('Offseason & Draft · published evidence', 'Prepare for', 'draft day', 'Use draft and keeper returns and roster depth from the published Front Office reports.', ['Review draft & keepers', L.draft], ['Check roster depth', L.opportunity]),
+          linkCard('Draft & keeper evidence', 'Pick and keeper returns compared with same-round peers, in Front Office.', [['Open Draft & Keepers', L.draft], ['Roster moves', L.moves], ['Compare all 12 managers', L.managers]])),
+        grid('secondary', linkCard('Roster depth', 'Skill & opportunity covers depth and readiness for your roster.', [['Open Skill & opportunity', L.opportunity]]),
+          unavailable('Draft board and live draft tracking', 'Pre-draft tiers and manual live-draft tracking are not built yet and no draft board data is published here.', 'Open Draft & Keepers', L.draft)),
+        grid('secondary', seasonSummary(), frontOfficeCard()));
+    } else {
+      add(w, grid('dashboard', hero('Season Review · through week ' + st.season.completedWeek, 'Review your', 'season', 'See what drove your result: record, schedule luck and the Front Office report card.', ['Open your report card', L.office], ['See schedule luck', L.luck]), seasonSummary()),
+        grid('secondary', luckCard(), linkCard('Injuries and lineups', 'Injury impact is a section of the Report Card; weekly legal lineups are in Lineup review.', [['Open Report Card', L.office], ['Lineup review', L.lineups]])),
+        grid('secondary', unavailable('Individual decision grades', 'Per-decision grades (known-at-the-time and outcome) are not published yet. The overall report card is.', 'Open Report Card', L.office),
+          linkCard('Managers comparison', 'Compare all 12 teams side by side with their Front Office evidence. Manager names and roster slots need league access.', [['Open all managers', L.managers]])));
+    }
+    return w;
+  }
+  function renderPhase() {
+    renderTabs(); renderPhaseNote();
+    var ws = $('workspace');
+    ws.textContent = '';
+    ws.setAttribute('aria-labelledby', 'tab-' + ui.phase);
+    if (ui.loading) { add(ws, loadingState()); return; }
+    // Never build phase panels without an accepted snapshot and its computed standings.
+    if (!st.season || !st.standings) { add(ws, unavailableState()); return; }
+    add(ws, buildPhase(ui.phase));
+  }
+  function loadingState() {
+    var s = el('section', 'panel hybrid-card');
+    add(s, el('h2', 'ribbon', 'Loading'), p('Loading the published snapshot…'));
+    return s;
+  }
+  function unavailableState() {
+    var s = el('section', 'panel hybrid-card'), c = el('div', 'callout unavailable');
+    add(c, el('strong', null, 'Data unavailable'), p('The published snapshot (data/season-2026.json) could not be loaded and the bundled offline copy (data/embedded.js) is missing or invalid. No numbers are shown rather than guessing.'));
+    add(s, el('h2', 'ribbon', 'Nothing to show yet'), c, actions(a('Open the original app', L.home, 'button primary'), a('Data & Settings', L.data, 'button')));
+    return s;
+  }
+
+  // ---- views: Home (default), Playoff Trends, What-If and the team views -------------------------------------
+  // Route ids are the original app's (app.js:18). #odds is the original's id for Trends; any id not listed here shows Home.
+  var ROUTES = { home: 'home', trends: 'trends', odds: 'trends', scenario: 'scenario', team: 'team', schedule: 'schedule', rooting: 'rooting',
+    overview: 'overview', standings: 'standings', rankings: 'rankings', results: 'results',
+    frontoffice: 'frontoffice', foleague: 'foleague', fodraft: 'fodraft', fomoves: 'fomoves', folineups: 'folineups', foluck: 'foluck',
+    foopportunity: 'foopportunity', foawards: 'foawards', managers: 'managers',   // managers: preview-only (FFFL-04b)
+    seeding: 'seeding', impact: 'impact',   // FFFL-03c: Seeding (the tracker in seeding mode) and Live impact (hybrid-impact.js)
+    updates: 'updates' };                   // FFFL-03d: Data & Settings (hybrid-data.js)
+  var PORTED = ['scenario', 'team', 'schedule', 'rooting'];            // rendered by hybrid-scenario.js
+  var LEAGUE = ['overview', 'standings', 'rankings', 'results'];       // rendered by hybrid-league.js (FFFL-03b)
+  var FRONT = ['frontoffice', 'foleague', 'fodraft', 'fomoves', 'folineups', 'foluck', 'foopportunity', 'foawards']; // rendered by front-office.js (FFFL-04a), original order (app.js:18)
+  var MANAGERS = ['managers'];                                         // rendered by hybrid-managers.js (FFFL-04b), inside #ported-page
+  var IMPACT = ['impact'];                                             // rendered by hybrid-impact.js (FFFL-03c), inside #ported-page
+  var UPDATES = ['updates'];                                           // rendered by hybrid-data.js (FFFL-03d), inside #ported-page
+  var TRENDS = ['trends', 'seeding'];                                  // both show #trends-page and the one mounted tracker (Seeding is its seeding mode)
+  var PAGE = {
+    home: { title: 'FFFL Scenario Lab', skip: 'Skip to Home content', target: 'workspace' },
+    trends: { title: 'Playoff Trends · FFFL Scenario Lab', skip: 'Skip to Playoff Trends content', target: 'trends-page' },
+    seeding: { title: 'Seeding · FFFL Scenario Lab', skip: 'Skip to Seeding content', target: 'trends-page' },
+    impact: { title: 'Live impact · FFFL Scenario Lab', skip: 'Skip to Live impact content', target: 'ported-page', label: 'Live impact content' },
+    scenario: { title: 'What-If · FFFL Scenario Lab', skip: 'Skip to What-If content', target: 'ported-page', label: 'What-If content' },
+    team: { title: 'Team outlook · FFFL Scenario Lab', skip: 'Skip to Team outlook content', target: 'ported-page', label: 'Team outlook content' },
+    schedule: { title: 'Schedule & paths · FFFL Scenario Lab', skip: 'Skip to Schedule & paths content', target: 'ported-page', label: 'Schedule & paths content' },
+    rooting: { title: 'Rooting guide · FFFL Scenario Lab', skip: 'Skip to Rooting guide content', target: 'ported-page', label: 'Rooting guide content' },
+    overview: { title: 'Playoff picture · FFFL Scenario Lab', skip: 'Skip to Playoff picture content', target: 'ported-page', label: 'Playoff picture content' },
+    standings: { title: 'Standings · FFFL Scenario Lab', skip: 'Skip to Standings content', target: 'ported-page', label: 'Standings content' },
+    rankings: { title: 'Power rankings · FFFL Scenario Lab', skip: 'Skip to Power rankings content', target: 'ported-page', label: 'Power rankings content' },
+    results: { title: 'Results · FFFL Scenario Lab', skip: 'Skip to Results content', target: 'ported-page', label: 'Results content' },
+    managers: { title: 'Managers · FFFL Scenario Lab', skip: 'Skip to Managers content', target: 'ported-page', label: 'Managers content' },
+    updates: { title: 'Data & Settings · FFFL Scenario Lab', skip: 'Skip to Data & Settings content', target: 'ported-page', label: 'Data & Settings content' },
+    frontoffice: { title: 'Report card · FFFL Scenario Lab', skip: 'Skip to Report card content', target: 'fo-page', label: 'Report card content' },
+    foleague: { title: 'Leaderboard · FFFL Scenario Lab', skip: 'Skip to Leaderboard content', target: 'fo-page', label: 'Leaderboard content' },
+    fodraft: { title: 'Draft & keepers · FFFL Scenario Lab', skip: 'Skip to Draft & keepers content', target: 'fo-page', label: 'Draft & keepers content' },
+    fomoves: { title: 'Roster moves · FFFL Scenario Lab', skip: 'Skip to Roster moves content', target: 'fo-page', label: 'Roster moves content' },
+    folineups: { title: 'Lineups · FFFL Scenario Lab', skip: 'Skip to Lineups content', target: 'fo-page', label: 'Lineups content' },
+    foluck: { title: 'Schedule luck · FFFL Scenario Lab', skip: 'Skip to Schedule luck content', target: 'fo-page', label: 'Schedule luck content' },
+    foopportunity: { title: 'Skill & opportunity · FFFL Scenario Lab', skip: 'Skip to Skill & opportunity content', target: 'fo-page', label: 'Skill & opportunity content' },
+    foawards: { title: 'League Awards · FFFL Scenario Lab', skip: 'Skip to League Awards content', target: 'fo-page', label: 'League Awards content' }
+  };
+  function viewFromHash() {
+    var id = location.hash.slice(1);
+    return Object.prototype.hasOwnProperty.call(ROUTES, id) ? ROUTES[id] : 'home';
+  }
+  // Shown inside the tracker's container only while the tracker is not mounted (loading, no snapshot, module missing).
+  function trendsMessage(text) {
+    var box = $('trends-view'), s = el('section', 'panel');
+    box.textContent = '';
+    add(s, el('h2', null, 'Playoff Trends'), el('p', 'muted', text));
+    add(box, s);
+  }
+  function closeTrendsDialog() {
+    // Leaving Trends with the Expand chart dialog open (browser Back): close it so the tracker puts its content back.
+    var d = document.querySelector('#trends-view dialog[open]');
+    if (d) d.close();
+  }
+  function showView(v) {
+    var onTrends = v === 'trends' || v === 'seeding', onPorted = PORTED.indexOf(v) >= 0, onLeague = LEAGUE.indexOf(v) >= 0, onManagers = MANAGERS.indexOf(v) >= 0, onImpact = IMPACT.indexOf(v) >= 0, onData = UPDATES.indexOf(v) >= 0, onShell = onPorted || onLeague || onManagers || onImpact || onData, onFront = FRONT.indexOf(v) >= 0, skip = $('skip-link'), page = PAGE[v];
+    if (!onTrends || v === 'seeding') closeTrendsDialog();   // the Expand chart dialog belongs to Trends: closed when leaving it and when entering Seeding
+    ui.view = v;
+    // Un-hide before activating: the tracker sizes its chart from the container's width.
+    $('home-view').classList.toggle('hidden', v !== 'home');
+    $('team-controls').classList.toggle('hidden', onTrends);
+    $('trends-page').classList.toggle('hidden', !onTrends);
+    $('trends-view').classList.toggle('hidden', !onTrends); // the tracker's 60 s refresh and Expand chart check this class
+    $('ported-page').classList.toggle('hidden', !onShell);
+    PORTED.concat(LEAGUE, MANAGERS, IMPACT, UPDATES).forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });
+    $('teams-subnav').classList.toggle('hidden', !(v === 'team' || v === 'schedule' || v === 'rooting'));
+    $('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact'));   // choice A: on all four Playoffs views (it sits outside both pages)
+    $('trends-link-odds').classList.toggle('hidden', v === 'seeding');   // the original-app link follows the mode
+    $('trends-link-seeding').classList.toggle('hidden', v !== 'seeding');
+    if (onTrends) $('trends-page').setAttribute('aria-label', v === 'seeding' ? 'Seeding content' : 'Playoff Trends content');
+    $('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results'));
+    $('fo-page').classList.toggle('hidden', !onFront);   // the Front Office page sits outside #ported-page; its own sub-navigation (#subnav) is always visible inside it
+    FRONT.forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });
+    if (onShell) $('ported-page').setAttribute('aria-label', page.label);
+    if (onFront) $('fo-page').setAttribute('aria-label', page.label);
+    document.querySelectorAll('.shell-nav a[data-views]').forEach(function (n) {
+      if (n.dataset.views.split(' ').indexOf(v) >= 0) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');
+    });
+    // Also covers the Front Office sub-navigation (#subnav carries the class teams-subnav): aria-current on the active Front Office view.
+    document.querySelectorAll('.teams-subnav a[data-view]').forEach(function (n) {
+      if (n.dataset.view === v) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');
+    });
+    skip.textContent = page.skip;
+    skip.setAttribute('href', '#' + page.target);
+    document.title = page.title;
+    // Trends and Seeding are one mounted tracker in two modes (app.js:32): set the mode, then activate (render at the visible width + fetch data/odds-history.json)
+    if (onTrends && trendsMounted) { globalThis.FFFL_ODDS_TRACKER.setMode(v === 'seeding' ? 'seeding' : 'trends'); globalThis.FFFL_ODDS_TRACKER.activate(); }
+    if (onPorted && ported) ported.open(v); // the baseline forecast is computed the first time one of these views opens
+    if (onLeague && league) league.open(v); // only the Playoff picture needs it (shared with the line above); the other three never compute it
+    if (onManagers && managers) managers.open(); // computes the shared baseline if no other view has; fetches data/front-office.json once per input
+    if (onImpact && impact) impact.open();   // the only view that computes the extra pregame comparison forecast, once per input (without liveModel it computes nothing)
+    if (onData && dataView) dataView.open(); // Data & Settings computes nothing: it prints the shared input and reads data/history/index.json once
+    if (onFront && front) openFront(v);     // Front Office never starts a forecast; the module fetches and validates data/front-office.json itself
+  }
+  function wireViews() {
+    window.addEventListener('hashchange', function () { showView(viewFromHash()); });
+    // Move focus to the visible view's content without changing the hash (a hash change would re-route the page).
+    $('skip-link').addEventListener('click', function (e) {
+      e.preventDefault();
+      var t = $(PAGE[ui.view].target);
+      if (t) t.focus();
+    });
+  }
+  // Menu button (FFFL-03d, choice C). The CSS shows it below 1280px once body has the class nav-js, and keeps the nav collapsed there until it is opened (class open).
+  // Escape closes the nav and returns focus to the button; following a nav link or a hash change closes it too (focus inside the nav then moves to the button),
+  // and so does widening the window to 1280px (focus is left alone: the nav is visible again).
+  function wireNav() {
+    var btn = $('nav-toggle'), nav = $('shell-nav');
+    if (!btn || !nav) return;
+    document.body.classList.add('nav-js');
+    function setOpen(open) {
+      nav.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    }
+    // Closing because a link was followed (or the address changed): when keyboard focus is inside the nav it would be lost to the page body once the nav is hidden,
+    // so it moves to the Menu button, but only when that button is shown (below 1280px; at 1280px and wider the nav stays visible and focus is left alone).
+    // The fragment navigation that follows the click clears focus to the body in the same tick, so focusing right away is not enough: a pending flag is set, and the
+    // focus moves after the navigation, in the hashchange handler or in a setTimeout(0) fallback (a click on the current view's link fires no hashchange); the first to run wins.
+    var pendingFocus = false;
+    function focusMenuIfPending() {
+      if (!pendingFocus) return;
+      pendingFocus = false;
+      if (btn.offsetParent !== null) btn.focus();
+    }
+    function closeFollowed() {
+      var inside = nav.contains(document.activeElement);
+      setOpen(false);
+      if (inside && btn.offsetParent !== null) { pendingFocus = true; setTimeout(focusMenuIfPending, 0); }
+    }
+    btn.addEventListener('click', function () { setOpen(!nav.classList.contains('open')); });
+    nav.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) closeFollowed(); });
+    window.addEventListener('hashchange', function () { closeFollowed(); focusMenuIfPending(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !nav.classList.contains('open')) return;
+      setOpen(false);
+      btn.focus();
+    });
+    if (window.matchMedia) {
+      var wide = window.matchMedia('(min-width:1280px)'), onWide = function () { if (wide.matches) setOpen(false); };
+      if (wide.addEventListener) wide.addEventListener('change', onWide); else if (wide.addListener) wide.addListener(onWide);
+    }
+  }
+  // Metric help on the ported views (FFFL-03d, H3). metric-help.js (unchanged) scans `.metric > span` and `.view .chip`, and the frozen hybrid-scenario.js and hybrid-league.js render
+  // those labels as `.pv-metric` and `.pv-chip`. Inside the ported containers (not Home) each gets the original's class next to its own (`metric`, `chip`). It runs in a
+  // MutationObserver callback, synchronously: metric-help.js's own observer scans in a requestAnimationFrame, so the classes are in place before that frame, and adding
+  // a class is an attribute change, which neither observer sees (no loop; elements that already have the class are skipped).
+  function wireMetricClasses() {
+    var host = $('ported-page');
+    if (!host) return;
+    function mark() {
+      host.querySelectorAll('.ported-body .pv-metric:not(.metric)').forEach(function (n) { n.classList.add('metric'); });
+      host.querySelectorAll('.ported-body .pv-chip:not(.chip)').forEach(function (n) { n.classList.add('chip'); });
+    }
+    mark();
+    new MutationObserver(mark).observe(host, { childList: true, subtree: true });
+  }
+  // Mount the existing tracker once the snapshot is accepted. {expand:'dialog'} is the opt-in: Expand chart opens the tracker's
+  // in-page dialog directly instead of native fullscreen. The original app calls init with two arguments and keeps native fullscreen.
+  function mountTrends() {
+    var T = globalThis.FFFL_ODDS_TRACKER;
+    if (trendsMounted) return;
+    if (!st.season) { trendsMessage('Playoff Trends needs the published snapshot (data/season-2026.json or the bundled offline copy), and neither could be loaded. No numbers are shown rather than guessing.'); return; }
+    if (!T || !globalThis.FFFL_ODDS) { trendsMessage('The Playoff Trends module (odds-history.js and odds-tracker.js) could not be loaded. Open Playoff Trends in the original app instead.'); return; }
+    try {
+      T.init($('trends-view'), st.season, { expand: 'dialog' });
+      trendsMounted = true;
+    } catch (e) {
+      trendsMessage('Playoff Trends could not start: ' + (e && e.message ? e.message : 'unknown error') + '. Open Playoff Trends in the original app instead.');
+      return;
+    }
+    if (TRENDS.indexOf(ui.view) >= 0) { T.setMode(ui.view === 'seeding' ? 'seeding' : 'trends'); T.activate(); }   // opened on #seeding: the mount starts in seeding mode
+  }
+  function portedMessage(text) {
+    PORTED.forEach(function (id) {
+      var box = $(id), s = el('section', 'panel hybrid-card pv-panel');
+      box.textContent = '';
+      add(s, p(text));
+      add(box, s);
+    });
+  }
+  // Hand the What-If and team containers to hybrid-scenario.js. It computes nothing until a ported view is opened.
+  function mountPorted() {
+    var S = globalThis.FFFL_HYBRID_SCENARIO;
+    if (ported) return;
+    if (!st.season || !st.input) { portedMessage('What-If and the team views need the published snapshot (data/season-2026.json or the bundled offline copy), and neither could be loaded. No numbers are shown rather than guessing.'); return; }
+    if (!S || !S.mount || !globalThis.FFFL || !globalThis.FFFL_ODDS) { portedMessage('The What-If and team modules (engine.js, odds-history.js and hybrid-scenario.js) could not be loaded. Open the view in the original app instead.'); return; }
+    ported = S.mount({
+      containers: { scenario: $('scenario'), team: $('team'), schedule: $('schedule'), rooting: $('rooting') },
+      getInput: function () { return st.input; },
+      getFocus: function () { return ui.team; },
+      setFocus: changeTeam,
+      navigate: function (v) { location.hash = '#' + v; },
+      // FFFL-04a (decision 3): hybrid-scenario.js calls this after every render of the team views, which rewrite #team, so the original's
+      // "Overall outcome grade" card is appended again (front-office.js decides whether the focus team has one).
+      afterTeamRender: function () { if (front && !previewInput()) front.teamRendered(); }   // FFFL-03e: the original adds no grade card to an imported preview (app.js:34)
+    });
+    if (PORTED.indexOf(ui.view) >= 0) ported.open(ui.view);
+  }
+  function leagueMessage(text) {
+    LEAGUE.forEach(function (id) {
+      var box = $(id), s = el('section', 'panel hybrid-card pv-panel');
+      box.textContent = '';
+      add(s, p(text));
+      add(box, s);
+    });
+  }
+  // Hand the Playoff picture, Standings, Power rankings and Results containers to hybrid-league.js. Each view renders the first time it opens.
+  function mountLeague() {
+    var Lg = globalThis.FFFL_HYBRID_LEAGUE;
+    if (league) return;
+    if (!st.season || !st.input) { leagueMessage('The league views need the published snapshot (data/season-2026.json or the bundled offline copy), and neither could be loaded. No numbers are shown rather than guessing.'); return; }
+    if (!Lg || !Lg.mount || !globalThis.FFFL) { leagueMessage('The league modules (engine.js, hybrid-scenario.js and hybrid-league.js) could not be loaded. Open the view in the original app instead.'); return; }
+    league = Lg.mount({
+      containers: { overview: $('overview'), standings: $('standings'), rankings: $('rankings'), results: $('results') },
+      getInput: function () { return st.input; },
+      getFocus: function () { return ui.team; },
+      setFocus: changeTeam,
+      navigate: function (v) { location.hash = '#' + v; }
+    });
+    if (LEAGUE.indexOf(ui.view) >= 0) league.open(ui.view);
+  }
+  function managersMessage(text) {
+    var box = $('managers'), s = el('section', 'panel hybrid-card pv-panel');
+    box.textContent = '';
+    add(s, p(text));
+    add(box, s);
+  }
+  // Hand the Managers container to hybrid-managers.js. The view renders (and computes the shared baseline, if no other view has) the first time it opens.
+  function mountManagers() {
+    var Mg = globalThis.FFFL_HYBRID_MANAGERS;
+    if (managers) return;
+    if (!st.season || !st.input) { managersMessage('The Managers view needs the published snapshot (data/season-2026.json or the bundled offline copy), and neither could be loaded. No numbers are shown rather than guessing.'); return; }
+    if (!Mg || !Mg.mount || !globalThis.FFFL || !globalThis.FFFL_ODDS) { managersMessage('The Managers module (engine.js, hybrid-scenario.js and hybrid-managers.js) could not be loaded. Open Standings in the original app instead.'); return; }
+    managers = Mg.mount({
+      container: $('managers'),
+      getInput: function () { return st.input; },
+      getFocus: function () { return ui.team; },
+      setFocus: changeTeam,
+      navigate: function (v) { location.hash = '#' + v; }
+    });
+    if (ui.view === 'managers') managers.open();
+  }
+  function impactMessage(text) {
+    var box = $('impact'), s = el('section', 'panel hybrid-card pv-panel');
+    box.textContent = '';
+    add(s, p(text));
+    add(box, s);
+  }
+  // Hand the Live impact container to hybrid-impact.js. It computes nothing until Live impact opens: then the shared baseline (if no other view has made it)
+  // and one extra 20,000-run comparison forecast, both reused afterwards; without liveModel in the input it shows the original's unavailable text and computes nothing.
+  function mountImpact() {
+    var Im = globalThis.FFFL_HYBRID_IMPACT;
+    if (impact) return;
+    if (!st.season || !st.input) { impactMessage('Live impact needs the published snapshot (data/season-2026.json or the bundled offline copy), and neither could be loaded. No numbers are shown rather than guessing.'); return; }
+    if (!Im || !Im.mount || !globalThis.FFFL || !globalThis.FFFL_ODDS) { impactMessage('The Live impact module (engine.js, hybrid-scenario.js and hybrid-impact.js) could not be loaded. Open Live impact in the original app instead.'); return; }
+    impact = Im.mount({
+      container: $('impact'),
+      getInput: function () { return st.input; }
+    });
+    if (ui.view === 'impact') impact.open();
+  }
+  function dataMessage(text) {
+    var box = $('updates'), s = el('section', 'panel hybrid-card pv-panel');
+    box.textContent = '';
+    add(s, p(text));
+    add(box, s);
+  }
+  // Hand the Data & Settings container to hybrid-data.js. It prints the shared input (the original's two panels) and computes nothing; the two Export buttons only
+  // download files; the archive select and Preview weekly JSON call back into archiveSwitch and importSwitch (snapshot switching, FFFL-03e).
+  function mountData() {
+    var D = globalThis.FFFL_HYBRID_DATA;
+    if (dataView) return;
+    if (!st.season || !st.input) { dataMessage('Data & Settings needs the published snapshot (data/season-2026.json or the bundled offline copy), and neither could be loaded. No numbers are shown rather than guessing.'); return; }
+    if (!D || !D.mount) { dataMessage('The Data & Settings module (hybrid-scenario.js and hybrid-data.js) could not be loaded. Open Data & Settings in the original app instead.'); return; }
+    dataView = D.mount({
+      container: $('updates'),
+      getInput: function () { return st.input; },
+      onArchive: archiveSwitch,   // FFFL-03e: the archive select; this file fetches and switches
+      onImport: importSwitch      // FFFL-03e: Preview weekly JSON hands over the parsed file
+    });
+    if (ui.view === 'updates') dataView.open();
+  }
+  function frontMessage(text) {
+    FRONT.forEach(function (id) {
+      var box = $(id), s = el('section', 'panel fo-panel');
+      box.textContent = '';
+      add(s, el('h2', null, 'Front Office'), p(text));
+      add(box, s);
+    });
+  }
+  // Hand the eight Front Office containers to hybrid-frontoffice.js, which mounts the unchanged front-office.js. Each view renders when it opens.
+  function mountFront() {
+    var F = globalThis.FFFL_HYBRID_FRONT_OFFICE;
+    if (front) return;
+    if (!st.season || !st.input) { frontMessage('Front Office needs the published snapshot (data/season-2026.json or the bundled offline copy), and neither could be loaded. No numbers are shown rather than guessing.'); return; }
+    if (!F || !F.mount || !globalThis.FFFL_FRONT_OFFICE) { frontMessage('The Front Office modules (front-office.js and hybrid-frontoffice.js) could not be loaded. Open the view in the original app instead.'); return; }
+    front = F.mount({
+      getInput: function () { return st.input; },
+      getFocus: function () { return ui.team; },
+      setFocus: changeTeam,
+      routes: ROUTES
+    });
+    if (FRONT.indexOf(ui.view) >= 0) openFront(ui.view);
+  }
+
+  // ---- controls -----------------------------------------------------------------
+  function setWidth(w, save) {
+    ui.width = w === 'standard' ? 'standard' : 'wide';
+    document.body.classList.toggle('standard', ui.width === 'standard');
+    document.querySelectorAll('.width-toggle [data-width]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.width === ui.width)); });
+    if (save) savePrefs();
+  }
+  // One place changes the team for every view: Home, What-If's Follow-a-team watch and the team views (app.js:34 changeFocus). The choice is saved
+  // in this preview's own key and shared with the original app through the `focus` field of fffl-portal-v1.
+  function changeTeam(id) {
+    if (!st.standings || !st.standings.byId[id]) return;
+    ui.team = id;
+    savePrefs(); writePortalFocus(id);
+    $('team-focus').value = id;
+    renderPhase();
+    if (ported) ported.focusChanged(id);
+    if (league) league.focusChanged(id);
+    if (managers) managers.focusChanged(id);
+    if (front) frontFocusChanged(id);
+  }
+  function setupTeams() {
+    var sel = $('team-focus');
+    sel.textContent = '';
+    st.season.teams.forEach(function (t) { var o = el('option', null, t.name); o.value = t.id; add(sel, o); });
+    sel.disabled = false;
+    sel.value = ui.team;
+    sel.addEventListener('change', function () { changeTeam(sel.value); });
+  }
+  function init() {
+    document.querySelectorAll('.width-toggle [data-width]').forEach(function (b) { b.addEventListener('click', function () { setWidth(b.dataset.width, true); }); });
+    wireTabs();
+    wireViews();
+    wireNav();
+    wireRefresh();
+    wireMetricClasses();
+    trendsMessage('Loading the published snapshot…');
+    showView(viewFromHash());
+    var mine = safeGet(PREFS_KEY) || {}, orig = safeGet(ORIGINAL_PREFS_KEY) || {};
+    setWidth(mine.width || orig.width || 'wide', false);
+    ui.loading = true;
+    renderPhase();
+    load().then(function () {
+      ui.loading = false;
+      renderFreshness();
+      if (!st.season) {
+        var sel = $('team-focus'), o = el('option', null, 'Unavailable');
+        sel.textContent = ''; add(sel, o); sel.disabled = true;
+      } else {
+        var ids = st.season.teams.map(function (t) { return t.id; });
+        // The original's saved focus wins over this page's own copy: the original may have changed it since (changeTeam keeps both in step).
+        // Order: the original's saved focus, this page's own saved team, 'dak' (the original's default, app.js:3-4), then the first team.
+        var S0 = globalThis.FFFL_HYBRID_SCENARIO;
+        ui.team = S0 && S0.defaultFocus ? S0.defaultFocus(ids, orig.focus, mine.team)
+          : ids.indexOf(orig.focus) >= 0 ? orig.focus : ids.indexOf(mine.team) >= 0 ? mine.team : ids.indexOf('dak') >= 0 ? 'dak' : ids[0];
+        ui.suggested = suggestPhase(st.season);
+        ui.userPhase = !!(mine.phase && PHASES[mine.phase]);
+        ui.phase = ui.userPhase ? mine.phase : ui.suggested[0];
+        setupTeams();
+      }
+      renderPhase();
+      mountTrends();
+      mountFront();   // before the ported views: their first render calls afterTeamRender
+      mountPorted();
+      mountLeague();
+      mountManagers();
+      mountImpact();
+      mountData();
+    }).catch(function () { ui.loading = false; renderFreshness(); renderPhase(); mountTrends(); mountFront(); mountPorted(); mountLeague(); mountManagers(); mountImpact(); mountData(); });
+  }
+  init();
+
+  /* Manual regression checks (FFFL-01 round 2). Run in a real browser; the FFFL-03a Node test covers only What-If and the team logic.
+     1. Odds 100%: serve app/ with `python -m http.server`, open index.html, Playoff Race tab.
+        Quick odds shows "100%" (not ">99.9%") for any team with 20000/20000 in the latest data/odds-history.json poll.
+     2. Bad snapshot: in a scratch copy of app/ (never the repo), edit data/season-2026.json so weeks[0] is {"week":1}.
+        Reload. Badge reads "Bundled offline copy" and Home renders from data/embedded.js. Also break embedded.js's
+        weeks the same way: the page shows "Data unavailable" and no "Live published data" badge and no script error.
+     3. Saved team: in DevTools remove fffl-portal-v1, set localStorage "fffl-hybrid-preview-v1" to {"team":"dak","width":"wide","phase":null},
+        throttle the network to Slow 3G, reload, and click Standard while "Loading" shows. After load the stored team
+        is still "dak" and the Team focus select shows Dakstreet Boys. During loading the panel says "Loading", never "Data unavailable".
+        (When fffl-portal-v1 holds a valid focus, that team wins over this page's own saved team; see FFFL-03a check 9.)
+     4. No data: from file:// with data/embedded.js renamed in a scratch copy, the Team focus select reads "Unavailable", not "Loading teams…".
+     5. Keyboard focus: choose Offseason & Draft (default is Playoff Race), Tab to "Use suggested phase" and press Enter.
+        Focus lands on the Playoff Race tab (visible focus ring) rather than the page body.
+     6. Focus ring: Tab to "Open the playoff picture" and "Try a what-if" in the hero card; the full 2px outline is visible
+        on every side, including at 390 px width where the buttons touch the card edge. */
+
+  /* Manual regression checks (FFFL-02: Playoff Trends and Expand chart). Real browser, no test files. B2/B3/B4/B6 need data over HTTP:
+     run `python -m http.server` in app/ and use one origin (for example http://localhost:8000/) for every step below.
+     From file:// the tracker shows its own "History unavailable" state; that is expected and only steps 1 and 8 apply.
+     1. Routing (B2): open index.html. Home shows, the nav item Home has aria-current. Click Playoff Trends: the address ends
+        in #trends, Trends shows, Home's phase tabs and cards are hidden, Playoff Trends has aria-current. Use the phase tabs on Home
+        first, then go to Trends and Back: the phase you chose is kept. Open index.html#trends directly: Trends shows after loading.
+        Tab from the page top to the skip link: it says "Skip to Playoff Trends content" on Trends and moves focus there, hash unchanged.
+        The links "Open Playoff Trends in the original app" (classic.html#odds) and "Seeding & team outlooks in the original app"
+        (classic.html#seeding) are visible and open the original views.
+     2. Trends content (B2): metric menu, the six range presets, Chart settings & custom range (From/To, Apply, Pan, overview navigator),
+        Follow live, dragging across the plot to zoom, the Inspect poll slider (mouse, then arrow keys, Home, End), the Selected poll table,
+        orange model/week transition lines, gaps for missing values, the "Recovered December 3 live-preview history" panel labeled as
+        separate from published odds. Numbers and labels match classic.html#odds at the same poll, teams, metric and range.
+     3. Expand chart (B3): the button above the chart reads "Expand chart" (never "Fullscreen"). Click it: an in-page dialog opens at
+        about 94% of the window width and 92% of its height with a visible margin and backdrop around it (not edge to edge); the browser does
+        not enter native fullscreen. It shows the metric heading, the graph and the Selected poll table. The dialog's accessible name
+        is "Expand chart" and its button now reads "Close".
+     4. Close and focus (B3): note the teams, metric, range and selected poll, then change the poll with the slider inside the dialog.
+        Click Close: the dialog closes and keyboard focus is on the "Expand chart" button (visible ring). Reopen, press Escape: same result.
+        Teams, metric, range and the selected poll are unchanged by open and close; Follow live and custom range keep their state.
+        With the dialog open, use Back (or edit the hash to #home): the dialog closes and Home shows.
+     5. Original app unchanged (B3): open classic.html#odds from the same server. Its button reads "Fullscreen". Click it: the browser enters
+        native fullscreen (the dialog is only a fallback when the browser refuses), and "Exit fullscreen" leaves it. Its labels match FFFL-01.
+     6. Preferences (B4): choose different teams, a metric, a range (preset and custom) and select a poll in the original classic.html#odds.
+        Open index.html#trends in the same browser profile and origin: the same teams, metric, range and poll are selected.
+        Change them in the preview, return to classic.html#odds and reload: the original shows the preview's choices.
+        DevTools > Application > Local Storage shows one fffl-trends-2026 key (no second Trends key); fffl-hybrid-preview-v1 holds only
+        Home's team, width and phase. (FFFL-03a: fffl-portal-v1 is still not created by merely opening the preview; it changes only when you
+        change team, and then only its `focus` field.)
+     7. Home unchanged: switch back to Home. Panels, fonts, spacing and links look as they did in FFFL-01 (front-office.css loads on this page
+        but Home must not shift). Since FFFL-03a the Home links to Playoff Trends, What-If and the team views open this page's own views;
+        every other Home link still opens the original app by its own #route.
+     8. Keyboard and widths (B6): at 390, 768, 1280 and 1600 px wide, with no horizontal scroll of the page (chart and table scroll areas may scroll):
+        Tab through the nav, Trends links, every Trends control (menus, presets, buttons, checkboxes, date fields, sliders, the Inspect poll
+        slider, disclosures) and the dialog; each shows a visible focus indicator, including the thumb of the Inspect poll slider.
+        Open Expand chart at each width: the dialog fits the window with the graph and Selected poll visible by scrolling inside the dialog,
+        Close and Escape both work. Repeat in Standard and Wide page width. */
+
+  /* Manual regression checks (FFFL-03a: What-If and team paths; acceptance C3-C6). Real browser, one origin over HTTP (`python -m http.server`
+     in app/; open index.html and classic.html from the same origin). Node: `node scripts/test-hybrid-scenario.mjs` from app/ covers C2.
+     1. Routes (C5): index.html#scenario, #team, #schedule, #rooting each open the matching view with a "Open ... in the original app"
+        link to classic.html#<same id> (visible, and it opens the original view). #odds opens Playoff Trends, #home and an unknown id such as #nothing open
+        Home with no error. What-If and Teams in the nav have aria-current on their views. Home's links "Open What-If", "Try a what-if",
+        "See every poll in Playoff Trends", "Check schedule & paths", "See team outlook" and "Rooting guide" open this page's views; "Playoff picture",
+        Front Office, Standings and Power rankings still open classic.html. The original (classic.html#scenario, #team, #odds) behaves as before.
+     2. Baseline timing (decision 1): open index.html (Home). No 20,000-run forecast starts (the page stays responsive, no "Computing" text).
+        Open #scenario or #team: "Computing the baseline forecast (20,000 modeled seasons)…" shows briefly, then the view renders; opening the other
+        views afterwards is instant.
+     3. What-If parity (C3): on classic.html#scenario and index.html#scenario, with the same team focus, make the same picks (click, then
+        import the same file) for: no picks, a forced upset, an exact tie (Exact scores / tie > Lock tie), exact scores (Apply scores), opposite
+        picks in two games, Pick all model favorites, and a cleared week. Compare the bracket, standings order and records, the seed-change
+        arrows, the Odds column, the Follow a team watch (projected place, final record, playoff odds) and the status line. Picks survive the week tabs
+        and All weeks; Locked picks only, Clear visible week (Clear all visible weeks on All weeks), Reset all behave the same. Export from one build
+        and import in the other: same result. A file for another snapshot, with an unknown key, or with an invalid override is rejected in both
+        (the preview shows "Import rejected: ..." under the header instead of an alert) and the picks do not change. From file:// the odds
+        come from the 5,000-run main-thread forecast ("Conditional odds · 5,000 simulations"); over HTTP they come from the worker (10,000).
+     4. Team views (C4): for three teams (a clinched or near-clinched team, a bubble team, and an eliminated or under-75 % team that shows the
+        spoiler watch) compare #team (seed map), #schedule (If WIN / If LOSS, Pivotal, mean finish swing) and #rooting (rooting rows in order,
+        spoiler watch rows) with classic.html#team, #schedule, #rooting: every value and label. Choosing a team on any page (Team focus, the Follow a
+        team select, a team name button) changes the focus everywhere in the preview.
+     5. Shared focus (C5): choose a team in the preview, open classic.html and reload: it is the original's focus. Choose another in the original,
+        reload the preview: the preview shows it. DevTools > Local Storage: fffl-portal-v1 keeps its width and favorites unchanged
+        (only `focus` changed); the preview wrote fffl-hybrid-preview-v1 and no other key.
+     6. Keyboard (C6): Tab reaches every What-If control (Reset all, Export, Import, week tabs, tools, each team button, x, Exact scores, the
+        score fields, Apply scores, Lock tie, Follow a team, Full standings) and the team-view buttons, each with a visible focus ring. After
+        a pick, Clear, Lock tie, Apply scores or a week tab, focus stays on the same control (or on the matchup's first team button after x clears
+        a pick). The status line is announced politely.
+     7. Widths (C6): at 390, 768, 1280 and 1600 px in Standard and Wide: no horizontal page scroll; at 390 px the Follow-a-team bar stays at the top
+        while scrolling the games, and Full standings / Show picks swaps the games and the live picture.
+     8. Home and Trends (C6): same as FFFL-01 and FFFL-02 checks above; Home's next-game starter totals come from ESPN's current starters.
+     9. Focus precedence: with fffl-portal-v1 {"focus":"got"} and fffl-hybrid-preview-v1 {"team":"dak",...}, reload: the Team focus is got.
+        With both keys removed (fresh profile) the Team focus is Dakstreet Boys (dak), as in the original app, not the first team in the list.
+     10. Focus after a team-name button (correction round): on #rooting or #schedule, Tab to a team-name button and press Enter. The page moves to
+        Team outlook for that team and keyboard focus is on the page container (it is not lost to the page body: pressing Tab next goes to the
+        Team outlook / Schedule & paths / Rooting guide links, and a screen reader starts at the Team outlook content).
+     11. Status announcements (correction round): on #scenario with a screen reader or the DevTools accessibility tree, pick a game, then change
+        the Follow a team select or press Full standings: the status line is announced when its text changes (Updating conditional playoff odds...,
+        Conditional odds ...) and is not announced again when a re-render leaves the text the same.
+     12. Score field escaping (correction round): export a scenario, edit the file so one override is {"winner":"<team id>","a":"x\" autofocus onfocus=\"alert(1)"},
+        import it. It is accepted (the original accepts it too). Open Exact scores / tie on that game: the field is empty or shows the text
+        harmlessly, no alert appears and DevTools shows no extra attributes on the input. */
+
+  /* Manual regression checks (FFFL-03b: Playoff picture, Standings, Power rankings, Results; acceptance D3-D6). Real browser, one origin over HTTP
+     (`python -m http.server` in app/; open index.html and classic.html from the same origin). Node: `node scripts/test-hybrid-league.mjs`
+     from app/ covers D2 (values, wording, the half-even score, the weekly comparison with the pinned data/history/week-12.json, one shared baseline).
+     Comparison rule: compare BOTH the rendered text (element.innerText, which applies text-transform and line breaks) and element.textContent of
+     each view in classic.html#<id> and index.html#<id>, WITHOUT normalizing whitespace or casing, and state in the registered file which of
+     the two was compared. The only expected differences are the ones named here: exclusions, additions, the hidden table captions (visually hidden,
+     so they appear in textContent and in innerText) and the 03a items listed in check 7.
+     1. Values (D3), per view with the same team focus. #overview: Projected playoff picture (seed / place, team, Division chip on seeds 1 and 2 only,
+        current record, chance of this seed, playoffs, ESPN column; "—" when a team has no ESPN odds, otherwise the number with %, NOT clamped), the cut
+        line above seed 8, "Expected-score standings & records" (open the disclosure), Projected first round (1 bye, 2 v 7, 3 v 6, 4 v 5) and Upcoming
+        matchup watch (each week, both win probabilities and the bar). The original shows exactly these three panels on #overview; Current standings is
+        on #standings. #standings: seed today, team, record, PF, PA, cut line, the subtitle. #rankings: every column including the previous-week column
+        (W12), trend arrows, record, all-play, SOR surplus with sign, PF, score (one decimal) and projected rank; Ranking history (last four weeks,
+        movement); Weekly snapshot comparison; How the ranking works. #results: open every week in the selector, finalized and future: labels,
+        "· final", the default (the completed week), scores or "—" per game.
+     2. Weekly snapshot comparison (D3): the table matches the original (W12 record, W13 record, PF added, ESPN odds then and now, Odds Δ) and ends
+        with the snapshot's first source note. With data/history/week-12.json unreachable in BOTH builds (rename it in a scratch copy of app/, never
+        the repo) both show "Previous-week archive unavailable. Ranking trends above still use completed game history." Before the fetch finishes both
+        show "Loading previous-week archive…".
+     3. Excluded and added content (D3, stated differences). Excluded: the Front Office manager-grade table under Standings (original) and the
+        "Overall outcome grade" card on Team outlook and Home (choice B, FFFL-04). Replaced by the visible link "Manager grades: Front Office >
+        Leaderboard" under the Standings table, which opens classic.html#foleague. Added: the line "Not played yet" above the games of every week after the
+        completed week on #results (no projected scores). Also added for accessibility, with no visible text change: a hidden caption on every table,
+        column-header scopes, and text names for the trend arrows ("up 2") and matchup bars ("Win probability: ...").
+     4. Routes and links (D4): index.html#overview, #standings, #rankings and #results each open their view with an h1 and a visible "Open ...
+        in the original app" link to classic.html#<same id> plus "Back to Home". An unknown id such as #nothing opens Home. The nav items Playoff picture,
+        Standings, Power rankings and Results open the preview views and carry aria-current on them; Home's "Open the playoff picture", "Playoff
+        picture", "Full standings", "Power rankings" and "Open Standings" links open the preview; Seeding, Live impact and Front Office (Data & Settings, #updates, is a preview view since FFFL-03d)
+        still open classic.html. The League sub-navigation (Standings, Power rankings, Results) shows on those three pages and the Playoffs sub-navigation
+        (Playoff picture and Playoff Trends here; Seeding and Live impact in the original) on the Playoff picture, each with aria-current on the active
+        link. Playoff Trends itself shows no new element. A team-name button on any new view sets the team focus (Team focus select, classic.html after a
+        reload) and opens #team, with keyboard focus on the page container. DevTools > Local Storage: no new key or field; the selected Results week is
+        not stored (reload: back to the completed week). The original (classic.html#overview, #standings, #rankings, #results, #scenario) behaves as before.
+     5. Baseline timing (D5): open index.html (Home), #standings, #rankings and #results: no "Computing the baseline forecast (20,000 modeled
+        seasons)…" text and the page stays responsive. Open #overview, #scenario or a team view first: the message shows briefly, then the view renders;
+        the other two of these three are then instant (reload and try each of the three as the first one).
+     6. Widths and keyboard (D6): at 390, 768, 1280 and 1600 px in Standard and Wide: no horizontal page scroll; the wide tables scroll inside their
+        region (the region takes a visible focus ring from the keyboard and can be scrolled with the arrow keys). Tab reaches the Results week select, every
+        team button, the disclosure summary, the sub-navigation and the table regions, each with a visible focus ring.
+     7. No normalization needed (R1, D6): on #team, #schedule and #rooting compare text with normalization OFF. The Pivotal chip reads "Pivotal"
+        (not "PIVOTAL": .pv-chip no longer sets text-transform and the original .chip has none), the metric label is an inline span under its
+        number as in the original .metric span, the panel title is block-level like the original h2 (it was inline-block, which put a bare-text
+        empty state beside the title and joined the two in innerText), and the empty states ("Regular season complete.", "No remaining games.") are bare text nodes
+        under the title (as app.js:49), not paragraphs. Known remaining differences, all from FFFL-03a and not whitespace: the original's
+        "Choose your team" panel (the Team focus select replaces it), the added "Forecast input: ..." line under each panel group, and the spoiler
+        watch "No pure spoiler matchup..." message, which is a paragraph here and a bare text node in the original (same words, one blank line
+        more in innerText). Team-name buttons have 2px of horizontal padding (.pv-link) that the original .teamlink does not.
+        New views: panel titles, chips, trend arrows, bracket labels and metric labels are not uppercased by the preview; table header cells ARE
+        uppercase in both builds (the original th has text-transform:uppercase and .lg-table th matches it). The What-If result table header on
+        #scenario is not uppercase in the preview (03a), a known difference outside this check. */
+
+  /* Manual regression checks (FFFL-04a: Front Office views; acceptance E3-E6). Real browser, one origin over HTTP (`python -m http.server` in app/;
+     open index.html and classic.html from the same origin). Node: `node scripts/test-hybrid-league.mjs` covers the static link and script checks.
+     Comparison rule (E3): for each route id compare BOTH element.textContent and element.innerText of the module container (the element whose id is the
+     route: #frontoffice, #foleague, #fodraft, #fomoves, #folineups, #foluck, #foopportunity, #foawards) in classic.html#<id> and index.html#<id>,
+     WITHOUT normalizing whitespace or casing, and state in the registered file which property was compared. The h1 comes from the module, so it is
+     inside the container in both builds. Expected differences are only the ones named here: the page wrapper outside the container (the "Open ... in the
+     original app" and "Back to Home" links, the sub-navigation) and the metric-help buttons (check 6).
+     1. Values (E3): for at least three focus teams (one with a report card and injury card, the team with the highest outcome index and the one with the
+        lowest) compare all eight routes. Report card (grade card, injury card, season review, KPIs, "Where your points came from", opportunities,
+        "Investigate your season", Manager outcome profile), Leaderboard (the league comparison and the manager grade table), Draft & keepers (with its evidence
+        coverage), Roster moves, Lineups, Schedule luck, Skill & opportunity (the quadrant: the same 12 dots with their labels, the axis text and the one
+        focused dot for the focus team; roster depth, close games, readiness, waiver evidence) and League Awards (the same leaders and qualifications).
+     2. Controls (E3): after each control, compare again in both builds: Leaderboard Rank by (every field) and Direction, Draft Sort by, Roster moves
+        Source, Lineups Week select and the week buttons. These values are module state, not stored: reload and each is back to its default in both builds.
+     3. Data unavailable (E3): in a scratch copy of app/ (never the repo) make data/front-office.json unreachable (rename it). Each route shows the module's
+        own "Management analytics have not been published yet..." message, the same text in both builds. Restore the file and the views come back.
+     4. Team outlook grade card (E4): on #team for a team with a report card the original's "Overall outcome grade" card appears under the team panel with the
+        same text as classic.html#team (letter grade, the "% management evidence" note, "Full manager report card"). Change the team (Team focus, the Follow a team
+        select, a team name button): the card follows the new team. Open #schedule, #rooting and back; run What-If picks and come back: the card is still there
+        (the team views are drawn again and the hook adds it again). A team without a report card shows no card. The card button opens #frontoffice.
+        Standings shows no grade table, and "Manager grades: Front Office > Leaderboard" opens index.html#foleague, whose grade table has the same text
+        as the original's Standings table (classic.html#standings) and Leaderboard.
+     5. Routes and links (E5): each of the eight ids opens its view with an "Open <name> in the original app" link to classic.html#<same id> (visible, opens the
+        original) and "Back to Home"; an unknown id such as #nothing opens Home. The nav item Front Office (and no other) has aria-current on all eight, and the
+        Front Office sub-navigation (Report card, Leaderboard, Draft & keepers, Roster moves, Lineups, Schedule luck, Skill & opportunity, League Awards, in that
+        order) has aria-current on the active one. Home's Front Office links (the Front Office card: Report card, Leaderboard, League awards; Lineup review; Review
+        draft & keepers, Open Draft & Keepers, Roster moves, Check roster depth, Open Skill & opportunity; Open your report card, See schedule luck, Schedule
+        luck detail, Skill & opportunity, Open Report Card) open the preview; Seeding and Live impact still open classic.html (Data & Settings, #updates, is a preview view since FFFL-03d). The module's own buttons (Investigate your season, Explore skill & opportunity, Review draft picks, Full manager report card) open the
+        preview's views. A week button (Review Week N on the report card, W1..W13 in the season lineup log) opens Lineups on that week through the
+        sub-navigation. A team button (Leaderboard, Skill & opportunity table, League Awards) sets the Team focus (the select, and classic.html after a reload) and
+        opens the Report card, with keyboard focus on the page container. DevTools > Local Storage: no new key or field; only fffl-hybrid-preview-v1, the Trends
+        key and the focus field of fffl-portal-v1 change, as in FFFL-03a. The original (classic.html#frontoffice, #foleague, #foopportunity, #team, #odds)
+        behaves as before.
+     6. Metric help (choice B1): Front Office views show "?" buttons on KPI labels, table headers, section titles, the controls, award titles and the grade
+        header; the Team outlook grade card and Playoff Trends show them as in the original; Home, What-If, the team views and the league views show none
+        except the "? Stats guide" launcher, which is on every page, including Home. By keyboard: Tab to a "?" button or the launcher, Enter opens the dialog
+        with focus in the search field, Escape closes it and focus returns to the button that opened it. The FFFL-02 Trends suite's control counts include the
+        new "?" buttons (named in the E6 registration).
+     7. Widths and keyboard (E6): at 390, 768, 1280 and 1600 px in Standard and Wide: no horizontal page scroll; the wide tables scroll inside their regions
+        (each takes a visible focus ring and scrolls with the arrow keys); the quadrant fits its panel; the sub-navigation wraps. Tab reaches every sub-navigation
+        link, the controls, the team and week buttons and the "?" buttons, each with a visible focus ring, and no uncaught exception shows in the console.
+     8. Regression: run the FFFL-03b, FFFL-03a (functional, teams and visible) and FFFL-02 Trends suites against this page. Home, Trends and the 03a and 03b
+        views are as before apart from the "?" buttons and the Stats guide launcher of check 6. Front Office never starts a forecast: opening #frontoffice first
+        shows no "Computing the baseline forecast" text. */
+
+  /* Manual regression checks (FFFL-04b: Managers; acceptance F3-F5). Real browser, one origin over HTTP (`python -m http.server` in app/; open
+     index.html and classic.html from the same origin). Node: `node scripts/test-hybrid-managers.mjs` from app/ covers F2 (every table cell, search,
+     every sort key in both directions, every card figure, the invalid-data cases, one shared forecast, the static route, nav, O1 and O5 checks).
+     Comparison rule: the values on screen must equal the ones the Node test checks, for all 12 teams. State in the registered file how you compared.
+     1. Table (F3): index.html#managers shows the heading "League managers", a search field labeled "Find a team or division", "12 of 12 teams",
+        "1 selected" (the focus team) and one row per team: Compare checkbox, Seed (projected place, the same as the Playoff picture), Team, Manager,
+        Division, Record, Points for, Points against, Streak (W3, L1 or T1) and Playoff odds (the same as the Playoff picture). Manager reads "Needs league
+        access" in every row. The focus team's row is highlighted and carries the "Focus" chip. Opening Managers first shows "Computing the baseline forecast
+        (20,000 modeled seasons)…" briefly, then the table; Playoff picture and What-If afterwards are instant.
+     2. Search and sort (F3): type part of a team name, then of a division, in lower and upper case: the table and the count ("N of 12 teams", announced
+        politely) follow; "league access" finds nothing and "No managers match that search." shows. Each sortable header (Seed, Team, Division, Record, Points
+        for, Points against, Streak, Playoff odds) is a button inside its header cell: Enter or Space sorts ascending, again descending, and only the sorted
+        header has aria-sort. Equal values stay in projected-place order. Keyboard focus stays on the pressed header, on the Compare checkbox you toggled and
+        in the search field while you type; the table scrolls inside its region (the region takes a visible focus ring).
+     3. Compare (F3): tick several teams: "N selected" follows and one card per team appears under "Manager comparison", in projected-place order, with record,
+        points for, streak, seed today and projected place. "Open manager breakdown" shows points against, acquisitions, departures, trades, points by
+        acquisition source, evidence coverage and the Week 13 roster (Player, How acquired) under "Roster at Week 13 from weekly snapshots; lineup slots need
+        league access". Open a breakdown, tick another team: it stays open. "Clear selection" empties the selection and unticks every box; reload: the
+        selection is back to the focus team (it is not stored).
+     4. Card links (F3): "Report card", "Roster moves" and "Skill & opportunity" on a card set the Team focus to that team (the select above, and classic.html
+        after a reload) and open #frontoffice, #fomoves and #foopportunity with keyboard focus on the Front Office page container.
+     5. Data unavailable (F3): in a scratch copy of app/ (never the repo) rename data/front-office.json (also try a copy with a wrong season). The table renders
+        as before and each card says "Front Office data is unavailable, ..." with the season-snapshot figures (record, points for, streak, seeds, points
+        against) still shown.
+     6. Routes and links (F4): #managers opens the view; an unknown id such as #nothing opens Home; "Standings in the original app" and "Front Office leaderboard
+        in the original app" open classic.html#standings and classic.html#foleague; "Back to Home" works. The nav item Managers (and no other) has aria-current;
+        Home's Quick odds card has "Compare all 12 managers", with and without odds (Quick odds appears in the Playoff Race and Regular Season phases only).
+        No sub-navigation shows on Managers. The nav label lists every view that stays in the page (O1).
+     7. Front Office sub-navigation (O5): open index.html?x=1#folineups, press a week button (Review Week N, W1..W13): Lineups shows that week and the page
+        is not reloaded. The sub-navigation links are #<id> and keep aria-current. DevTools > Local Storage: no new key or field (fffl-hybrid-preview-v1, the Trends
+        key and the focus field of the portal key only). The original (classic.html#standings, #foleague, #frontoffice) behaves as before.
+     8. Widths and keyboard (F5): at 390, 768, 1280 and 1600 px in Standard and Wide: no horizontal page scroll; the table scrolls inside its region; the cards sit
+        side by side where there is room and stack at 599 px and below (390 px: one column); Tab reaches the search field, every sort button, every Compare
+        checkbox, Clear selection, each card's three buttons and its breakdown summary, each with a visible focus ring; no uncaught exception in the console.
+     9. Regression (F5): run the FFFL-04a, FFFL-03b, FFFL-03a and Trends suites against this page; name any expectation that decision 5 changed (the nav label, the
+        Front Office sub-navigation hrefs, the new nav item and Home link). */
+
+  /* Manual regression checks (FFFL-03c: Seeding, Live impact, Playoffs sub-navigation, shorter nav labels; acceptance G3-G5). Real browser, one origin over HTTP
+     (`python -m http.server` in app/; open classic.html and index.html from that server).
+     1. Seeding (G3): classic.html#seeding and index.html#seeding show the same tracker content. Compare the raw textContent and innerText of the tracker
+        container (original: #odds, preview: #trends-view) WITHOUT normalizing whitespace or casing, after exercising every seeding control (team picks, the
+        seed-outlook controls, any selector, the keyboard). Named differences only: the page wrappers outside the container and the Playoffs sub-navigation.
+        State in the registered file which comparison rules you used.
+     2. Mode switching (G3): in the preview, go Trends, Seeding, Trends (sub-navigation links, then the browser Back button): each entry shows its own mode, the
+        Trends choices (teams, metric, range, poll) are the same after the round trip, and so they are in the original (classic.html#odds, #seeding, #odds).
+        Reload on #seeding: the page opens in seeding mode. The Expand chart dialog still works on Trends; leave the page with it open (Back): it closes.
+     3. Live impact (G3): classic.html#impact and index.html#impact show the same panel text (title, intro, eight column headers, twelve rows in the same
+        order, closing note). Named difference: the preview table has a visually hidden caption. With a snapshot whose espn-current.json has no liveModel (a
+        scratch copy of app/, never the repo) both show "Live scoring details are unavailable for this snapshot.".
+     4. Routes and links (G4): #seeding and #impact open their views; an unknown id such as #nothing opens Home; each view has "Open Seeding in the original app"
+        (Seeding; "Open Playoff Trends in the original app" on Trends) or "Open Live impact in the original app" plus "Back to Home". Home's "Seed outlook" opens
+        index.html#seeding. The Playoffs sub-navigation (Playoff picture, Playoff Trends, Seeding, Live impact) shows on all four views, with
+        aria-current on the active link, and on no other view; the nav items Playoffs (Playoff picture) and Trends (Playoff Trends) keep their own data-views, so
+        no top-level nav item is current on Seeding or Live impact; the page title and skip link name the view. DevTools > Local Storage: no new key or field. The original (classic.html#odds, #seeding,
+        #impact, #overview) behaves as before.
+     5. Timing (G4): with the Network or Performance tab open, Home and every other view start no extra comparison forecast; the first visit to Live impact shows
+        "Computing the pregame comparison forecast" briefly and runs it once; coming back to Live impact is immediate.
+     6. Nav (G5): at 1280 px and 1600 px the shell nav shows no scrollbar (scrollWidth is not larger than clientWidth; report the measured widths). The visible
+        labels are Playoffs, Trends, Rankings and Original app; headings, page titles, skip links and sub-navigation names keep the full names, and the nav
+        aria-label still lists them.
+     7. Widths and keyboard (G5): at 390, 768, 1280 and 1600 px in Standard and Wide: no horizontal page scroll; the Live impact table scrolls inside its region
+        (focusable, with a visible focus ring); the impact column shows its sign as text and the up and down colours; Tab reaches the sub-navigation and
+        every control with a visible focus ring; no uncaught exception in the console.
+     8. Regression (G5): run the FFFL-04b, FFFL-04a, FFFL-03b, FFFL-03a and Trends suites against this page; name each expectation that decisions 2 to 4 changed
+        (nav text, Seeding and Live impact targets, the Playoffs sub-navigation on the Trends page). */
+
+  /* Manual regression checks (FFFL-03d: Data & Settings, metric help on the ported views, Menu button, Playoffs as the current item; acceptance H3-H5). Real browser, one origin over
+     HTTP (`python -m http.server` in app/; open classic.html and index.html from that server). Node: `node scripts/test-hybrid-data.mjs` from app/ covers the content, the
+     exports and the static checks (route, PAGE entry, nav item, container classes, Menu button markup, no storage write).
+     1. Data & Settings (H3): classic.html#updates and index.html#updates show the same panel content. Compare the raw textContent and innerText of #updates in both builds
+        WITHOUT normalizing whitespace or casing, after the archive list has loaded, and state in the registered file which property was compared. Named differences only: the
+        page wrapper (links, the Refresh button and the note "Switching snapshots is available in the original app"), the disabled state of the archive select, Preview weekly JSON
+        and Refresh, and the "?" buttons that metric-help.js adds in both builds. Export current snapshot and Export next-week packet template download byte-identical files
+        (season-<season>-week-<n>.json, week-<n+1>-update.json) in both builds; on a snapshot at the last regular-season week the template button alerts "Regular season complete".
+     2. Metric help (H3): What-If, Team outlook, Schedule & paths, Rooting guide, Playoff picture, Standings, Power rankings, Results, Live impact and Data & Settings match the
+        original's container including its "?" buttons (compare as in check 1; the page wrappers differ). Managers shows the buttons on its matching headers.
+     3. Routes and links (H4): #updates opens the view; an unknown id such as #nothing opens Home; its links open classic.html#updates; the nav item Data opens it and has aria-current;
+        Playoffs has aria-current on the Playoff picture, Seeding and Live impact, Trends on Trends only. Home's "Data & Settings" button opens the view. DevTools > Local Storage: no
+        new key or field.
+     4. Menu button (H5): at 390, 768 and 1024 px (Standard and Wide) the Menu button shows and the nav is collapsed; Enter or Space and a click open the nav as a wrapped list
+        and aria-expanded follows; Escape closes it and focus returns to the button; following a link closes it. At 1280 and 1600 px no Menu button shows and the nav does not scroll. */
+})();

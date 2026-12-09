@@ -1,0 +1,131 @@
+/* FFFL-03c · Live impact for the hybrid preview (route #impact). Port of liveExplanation() (app.js:17) and its unavailable text (app.js:31).
+   Nothing is re-derived: the live side is the shared 20,000-run baseline (FFFL_HYBRID_SCENARIO.sharedBaseline, the original's `base`), the comparison
+   side is one extra FFFL.forecast(copy of the input without liveModel, {}, 20000) with the original's arguments, computed only when Live impact first
+   opens (pregameForecast, memoized per input) and reused afterwards. The forecast is seeded, so the same input gives the same numbers as the original.
+   The wording is the original's, copied verbatim (TEXT; scripts/test-hybrid-impact.mjs checks each string against app.js).
+
+   Two parts in one file, like hybrid-league.js and hybrid-managers.js:
+   1. Pure part: no DOM at load. Exports globalThis.FFFL_HYBRID_IMPACT (works in a browser and under Node `vm`; see scripts/test-hybrid-impact.mjs).
+      Needs FFFL_HYBRID_SCENARIO (loaded first) and, at call time, globalThis.FFFL.
+   2. UI part: defined only when `document` exists. FFFL_HYBRID_IMPACT.mount({...}) renders into one container. Team names and states are escaped with
+      esc() before they reach innerHTML; the percentage cells are already escaped by px(), exactly as in the original. This file keeps no state beyond the
+      in-memory view and writes nothing to browser storage. It holds no identity field. */
+(function (root) {
+  'use strict';
+  const H = root.FFFL_HYBRID_SCENARIO;
+  if (!H || typeof H.sharedBaseline !== 'function') return;   // hybrid-scenario.js must load first; the preview then reports this module as missing
+
+  /* ===================== Pure part ===================== */
+  const { esc, px, n } = H;
+  function engine() {
+    if (!root.FFFL) throw new Error('engine.js is not loaded');
+    return root.FFFL;
+  }
+
+  // Wording. The first six entries are copied from app.js:17 (panel title, intro, headers, closing note) and app.js:31 (unavailable); the rest is preview-only.
+  const TEXT = Object.freeze({
+    title: 'Live scoring impact',
+    intro: 'Same-snapshot comparison: live-conditioned playoff odds versus the pregame-only model with the same current starter projections. This is not a change since the previous poll and does not isolate individual player causality. Unavailable teams fall back to pregame assumptions.',
+    heads: Object.freeze(['Team', 'State', 'Earned', 'ESPN finish', 'Weight remaining', 'Pregame', 'Live', 'Impact']),
+    note: 'The model narrows score uncertainty as starters finish; the NFL clock is a proxy, and forecasts assume current lineups. A completed team score is locked only after reconciliation.',
+    unavailable: 'Live scoring details are unavailable for this snapshot.',
+    // Preview-only wording (not in app.js):
+    tableCaption: 'Live scoring impact by team, sorted by the size of the change in playoff odds (percentage points)',
+    tableLabel: 'Live scoring impact table',
+    computing: 'Computing the pregame comparison forecast (' + H.RUNS.baseline.toLocaleString() + ' modeled seasons)…',   // shown once, while the extra forecast runs
+    noInput: 'Live impact needs the published snapshot, which could not be loaded. Open Live impact in the original app instead.'
+  });
+
+  // app.js:17: `if(!data.liveModel)return ''`
+  function hasLive(data) { return !!(data && data.liveModel); }
+
+  // The comparison forecast of app.js:17: the input without liveModel, forecast with the same arguments as the baseline (app.js:10). Memoized per input
+  // data object, so it runs once per input however often Live impact opens. A failure is not cached.
+  const pregames = new WeakMap();
+  function hasPregame(data) { return !!data && pregames.has(data); }
+  function pregameForecast(data) {
+    let c = pregames.get(data);
+    if (!c) {
+      const E = engine(), pre = E.copy(data);
+      delete pre.liveModel;
+      c = E.forecast(pre, {}, H.RUNS.baseline);
+      pregames.set(data, c);
+    }
+    return c;
+  }
+
+  // Rows exactly as app.js:17 builds them. m: the shared baseline model ({ data, base, ... }); compare: the pregame forecast. Sorted by absolute impact,
+  // largest first (Array sort is stable, so equal impacts keep the forecast's team order as in the original).
+  function impactModel(m, compare) {
+    const states = m.data.liveModel.teams, names = new Map(m.data.teams.map(t => [t.id, t.name]));
+    return m.base.teams.map(t => {
+      const p = compare.teams.find(x => x.id === t.id), s = states[t.id], diff = t.play - p.play;
+      return { t, p, s, diff };
+    }).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).map(({ t, p, s, diff }) => ({
+      id: t.id,
+      name: names.get(t.id),
+      state: `${s.state} · ${s.counts.final}/${s.starterCount} done`,
+      earned: s.score == null ? '—' : n(s.score),
+      espnFinish: s.projected == null ? '—' : n(s.projected),
+      weight: s.remainingFraction == null ? '—' : px(s.remainingFraction * 100),
+      pregame: px(p.play),
+      live: px(t.play),
+      diff,
+      impact: `${diff > 0 ? '+' : ''}${diff.toFixed(1)} pp`,
+      cls: diff > 0 ? 'up' : diff < 0 ? 'down' : ''
+    }));
+  }
+
+  const api = { TEXT, hasLive, hasPregame, pregameForecast, impactModel };
+  root.FFFL_HYBRID_IMPACT = api;
+
+  /* ===================== UI part (browser only) ===================== */
+  if (typeof document === 'undefined') return;
+
+  api.mount = function mount(opts) {
+    const C = opts.container;
+    const S = { input: null, built: false, computing: false, failed: false, noInput: false };
+    function message(text) {
+      const s = document.createElement('section'), p = document.createElement('p');
+      s.className = 'panel hybrid-card pv-panel'; p.textContent = text; s.appendChild(p);
+      C.replaceChildren(s);
+    }
+    function unavailable() {
+      C.innerHTML = `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${esc(TEXT.title)}</h2><p>${esc(TEXT.unavailable)}</p></section>`;
+    }
+    function tableHtml(rows) {
+      const head = TEXT.heads.map(h => `<th scope="col">${esc(h)}</th>`).join('');
+      const body = rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.state)}</td><td>${r.earned}</td><td>${r.espnFinish}</td><td>${r.weight}</td>` +
+        `<td>${r.pregame}</td><td>${r.live}</td><td class="${r.cls}">${esc(r.impact)}</td></tr>`).join('');
+      return `<div class="table-region" role="region" tabindex="0" aria-label="${esc(TEXT.tableLabel)}"><table class="simple-table lg-table im-table">` +
+        `<caption class="pv-sr">${esc(TEXT.tableCaption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+    function build(input) {
+      const m = H.sharedBaseline(input), rows = impactModel(m, pregameForecast(input.data));
+      C.innerHTML = `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${esc(TEXT.title)}</h2><p>${esc(TEXT.intro)}</p>${tableHtml(rows)}` +
+        `<p class="pv-small">${esc(TEXT.note)}</p></section>`;
+      S.built = true;
+    }
+    function failed(err) {
+      S.failed = true;
+      message('The Live impact view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Open Live impact in the original app instead.');
+    }
+
+    // open: render the first time the view is shown. Without liveModel nothing is computed at all.
+    function open() {
+      const input = opts.getInput();
+      if (!input) { if (!S.noInput) { S.noInput = true; message(TEXT.noInput); } return; }
+      if (S.input !== input) { S.input = input; S.built = false; S.computing = false; S.failed = false; S.noInput = false; }
+      if (S.built || S.computing || S.failed) return;
+      if (!hasLive(input.data)) { unavailable(); S.built = true; return; }
+      if (H.hasBaseline(input) && hasPregame(input.data)) { try { build(input); } catch (err) { failed(err); } return; }
+      S.computing = true;
+      message(TEXT.computing);
+      setTimeout(() => {
+        try { build(input); } catch (err) { failed(err); }
+        S.computing = false;
+      }, 30);
+    }
+    return { open };
+  };
+})(globalThis);
