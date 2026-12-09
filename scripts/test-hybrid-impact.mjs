@@ -286,7 +286,7 @@ check('routes: #seeding and #impact are preview views with their PAGE entries; L
   assert.ok(js.includes("impact: { title: 'Live impact · FFFL Scenario Lab', skip: 'Skip to Live impact content', target: 'ported-page', label: 'Live impact content' }"), 'PAGE impact');
   assert.ok(js.includes("seeding: 'index.html#seeding'") && js.includes("impact: 'index.html#impact'"), 'L targets');
   assert.ok(!js.includes("seeding: 'classic.html#seeding'") && !js.includes("impact: 'classic.html#impact'"), 'old L targets');
-  assert.ok(js.includes("a('Seed outlook', L.seeding, 'button')"), 'Home Seed outlook uses L.seeding');
+  assert.ok(js.includes("a('Seeding', L.seeding, 'button')"), 'Home Seed outlook uses L.seeding');
 });
 check('Seeding is a mode switch of the mounted tracker: setMode(seeding|trends) then activate, after the page is un-hidden', () => {
   assert.ok(js.includes("globalThis.FFFL_ODDS_TRACKER.setMode(v === 'seeding' ? 'seeding' : 'trends');"), 'setMode');

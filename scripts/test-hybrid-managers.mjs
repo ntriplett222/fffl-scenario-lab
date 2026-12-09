@@ -431,7 +431,7 @@ check('preview page: #managers has a page with h1, the two original links, Back 
   assert.ok(/\bmanagers: 'managers'/.test(js), 'ROUTES');
   assert.ok(/\bmanagers: \{ title: 'Managers · FFFL Scenario Lab', skip: 'Skip to Managers content', target: 'ported-page'/.test(js), 'PAGE');
   assert.ok(js.includes("managers: 'index.html#managers'"), 'link table');
-  assert.ok(js.includes('a(\'Compare all 12 managers\', L.managers'), 'Home link');
+  assert.ok(js.includes('a(\'Managers\', L.managers'), 'Home link');
 });
 check('script order, mount and focus changes; the existing league lines are unchanged', () => {
   const i1 = html.indexOf('<script src="hybrid-league.js">'), i2 = html.indexOf('<script src="hybrid-managers.js">'), i3 = html.indexOf('<script src="hybrid-preview.js">');
@@ -480,11 +480,11 @@ check('phase cards: the stale Managers card is gone; Season Review and Offseason
   const iOff = js.indexOf("hero('Offseason & Draft"), iRev = js.indexOf("hero('Season Review"), iEnd = js.indexOf('return w;', iRev);
   assert.ok(iOff > 0 && iRev > iOff && iEnd > iRev, 'phase branches found in order');
   const off = js.slice(iOff, iRev), review = js.slice(iRev, iEnd);
-  assert.ok(review.includes("['Open all managers', L.managers]"), 'Season Review link');
+  assert.ok(review.includes("['Managers', L.managers]"), 'Season Review link');
   assert.ok(review.includes("linkCard('Managers comparison'"), 'Season Review card is a linkCard');
-  assert.ok(off.includes("['Compare all 12 managers', L.managers]"), 'Offseason link');
+  assert.ok(off.includes("['Managers', L.managers]"), 'Offseason link');
   assert.ok(off.includes('Pick and keeper returns compared with same-round peers, in Front Office.'), 'Offseason wording');
-  assert.ok(off.includes("['Open Draft & Keepers', L.draft], ['Roster moves', L.moves]"), 'the two existing links stay first');
+  assert.ok(off.includes("['Draft & keepers', L.draft], ['Roster moves', L.moves]"), 'the two existing links stay first');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

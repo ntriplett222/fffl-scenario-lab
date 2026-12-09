@@ -48,7 +48,7 @@ check('hybrid-league.js never touches storage; the Front Office link is the only
   for (const w of ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie']) assert.ok(!leagueCode.includes(w), w);
   assert.ok(!/front-office\.js|FFFL_FRONT_OFFICE|overviewGrades/.test(leagueCode), 'must not load or mount front-office.js');
   assert.equal(L.TEXT.gradesHref, 'index.html#foleague');
-  assert.equal(L.TEXT.gradesLink, 'Manager grades: Front Office → Leaderboard');
+  assert.equal(L.TEXT.gradesLink, 'Leaderboard');
   assert.equal(leagueCode.split('index.html#foleague').length - 1, 1);
 });
 

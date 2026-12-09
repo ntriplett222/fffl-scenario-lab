@@ -219,6 +219,13 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .wi-result .simple-table tr.cut td{border-top:2px dashed var(--red)}
 .wi-result .simple-table tr.watched{background:#173943;box-shadow:inset 3px 0 var(--gold)}
 .wi-result .pos{font-weight:800;color:var(--gold)}
+/* UI1 1.6 What-If footnotes in one closed disclosure inside the result panel (tokens gold #f4cc68 and teal #75dfce and muted #b5c8d1 and line #34505b) */
+.wi-about{margin-top:8px}
+.wi-about>summary{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid #34505b;border-radius:50%;color:#75dfce;background:#112630;font-size:12px;font-weight:800;cursor:pointer;list-style:none}
+.wi-about>summary::-webkit-details-marker{display:none}
+.wi-about[open]>summary{border-color:#f4cc68;color:#f4cc68}
+.wi-about>summary:focus-visible{outline:2px solid #f4cc68;outline-offset:2px}
+.wi-about>p{color:#b5c8d1;margin-top:6px}
 .wi-note-tag{margin-left:6px;color:var(--gold);font-size:10px;letter-spacing:.06em}
 .wi-result :focus-visible,.wi-watch :focus-visible{outline-offset:-3px}
 @media(min-width:900px){
@@ -239,6 +246,9 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 #ported-page .pos{color:var(--gold);font-weight:850}
 .lg-table th{text-transform:uppercase;letter-spacing:.07em}
 .lg-table tr.cut td{border-top:2px solid var(--gold)}
+/* UI1 1.9 focus highlight on the focus team's rows and cards (class only, same look as the Managers rows) */
+.lg-table tr.focused td{background:#173943}.lg-table tr.focused td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+.pv-match.focused,.pv-metric.focused{background:#173943;box-shadow:inset 3px 0 0 var(--gold)}.pv-match.focused{padding-inline:8px}
 .pv-details{margin-top:1rem}.pv-details summary{cursor:pointer;padding:3px;color:var(--teal)}
 .pv-bracket{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.pv-bracket .pv-metric b{font-size:15px}
 .pv-weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem 2rem}.pv-weeks h3{margin:.5rem 0}
@@ -330,7 +340,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 #updates .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 #updates .primary{background:linear-gradient(112deg,#ffe7a0,#edbd50);color:#14222a;border-color:#ffe29a;font-weight:750}
 #updates h3{margin:16px 0 6px}
-#updates .simple-table th{white-space:nowrap}
+#updates .simple-table th{white-space:normal}/* UI1 1.7: header cells may wrap so the ESPN table fits its region at 1440px; the region (.table-region) still scrolls at 390px */
 .nav-toggle{display:none;margin:0 0 6px 14px;min-height:40px;font-size:12.5px;font-weight:750;letter-spacing:.035em}
 .nav-toggle[aria-expanded=true]{border-color:var(--teal)}
 @media(max-width:1279px){
