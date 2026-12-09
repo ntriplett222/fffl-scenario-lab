@@ -4,7 +4,7 @@ FFFL's mobile-first dashboard runs on [GitHub Pages](https://ntriplett222.github
 
 ## Quick start
 
-- Extract the ZIP, open `index.html` directly for an offline preview (the embedded snapshot is bundled), or run `python -m http.server 8000` in this directory and visit `http://localhost:8000` for full history/fetch behavior.
+- Extract the ZIP, open `index.html` (the app, the hybrid) directly for an offline preview (the embedded snapshot is bundled), or run `python -m http.server 8000` in this directory and visit `http://localhost:8000` for full history/fetch behavior. `classic.html` is the original app, kept for a transition period.
 - The public site serves the files selected by the publication workflow. These include team names, scores, forecasts, and selected Front Office results. The workflow uses repository secrets for ESPN access and keeps raw reports out of the Pages build.
 - Open in Safari or Chrome; add to Home Screen using the browser share/menu. Refresh pulls the published snapshot with a cache-busting query. Offline fallback refers to bundled or previously loaded data; this starter does not include an installable service worker.
 
@@ -50,7 +50,7 @@ All standings and seed calculations derive from the schedule and finalized score
 
 ## Files
 
-`index.html`, `style.css`, `app.js`, `engine.js`: shared dashboard and engine. `data/season-2026.json`: canonical snapshot through the latest finalized regular-season week. `data/espn-current.json`: current forecast inputs. `data/front-office.json`: published management reports. `data/history/`: archive and index. `data/embedded.js`: offline copy. `scripts/import-week.mjs`: append and validate. `scripts/validate.mjs`: consistency checks. `.github/workflows/validate.yml`: CI. The 2026 season is the initial supported season; new season rollover and playoff rounds are outside v1.
+`index.html` (main app), `classic.html` (the original app), `hybrid-preview.js`, `hybrid-preview.css` and the other `hybrid-*.js` scripts (the hybrid), `style.css`, `app.js`, `engine.js`: shared dashboard and engine. `data/season-2026.json`: canonical snapshot through the latest finalized regular-season week. `data/espn-current.json`: current forecast inputs. `data/front-office.json`: published management reports. `data/history/`: archive and index. `data/embedded.js`: offline copy. `scripts/import-week.mjs`: append and validate. `scripts/validate.mjs`: consistency checks. `.github/workflows/validate.yml`: CI. The 2026 season is the initial supported season; new season rollover and playoff rounds are outside v1.
 
 ## v1.1 — Playoff Machine and trend history
 

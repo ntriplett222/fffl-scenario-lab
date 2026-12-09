@@ -143,7 +143,7 @@ jobs:
         if: steps.publish.outputs.deploy == 'true'
         run: |
           mkdir -p _site/data/history
-          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js odds-tracker.js front-office.js front-office.css metric-help.js _site/
+          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js odds-tracker.js front-office.js front-office.css metric-help.js classic.html hybrid-preview.css hybrid-preview.js hybrid-scenario.js hybrid-league.js hybrid-frontoffice.js hybrid-managers.js hybrid-impact.js hybrid-data.js _site/
           cp data/season-2026.json data/embedded.js _site/data/
           if [ -f data/recovered-live-preview.json ]; then cp data/recovered-live-preview.json _site/data/; fi
           cp data/history/index.json data/history/week-*.json _site/data/history/
