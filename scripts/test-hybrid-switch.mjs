@@ -444,8 +444,8 @@ check('hybrid-preview.js: Refresh re-runs the load path and a switch re-opens vi
   assert.equal((jsCode.match(/mountManagers\(\)/g) || []).length, 3, 'mountManagers()');
   assert.equal((jsCode.match(/mountData\(\)/g) || []).length, 3, 'mountData()');
   assert.equal((js.match(/mountData\(\)/g) || []).length, 3, 'mountData() with comments');
-  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 2, 'two writes');
-  assert.equal((js.match(/'fffl-/g) || []).length, 2, 'two keys');
+  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3, 'two writes plus the UI4a table write (tableSave)');
+  assert.equal((js.match(/'fffl-/g) || []).length, 3, 'two keys plus the UI4a fffl-table-v1: prefix');
   assert.deepStrictEqual([...new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]))].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);
 });
 check('hybrid-preview.js: the status label of the original (with LOCAL PREVIEW for imports) shows in the freshness area; import and archive replace the shared input without the ESPN poll file', () => {

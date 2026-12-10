@@ -410,7 +410,7 @@ check('sub-navigation: League on Standings, Power rankings, Results and (UI2) Ma
 check('no new storage key or field in the preview scripts (only fffl-portal-v1 focus and fffl-hybrid-preview-v1)', () => {
   const keys = new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]));
   assert.deepStrictEqual([...keys].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);
-  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 2, 'the two existing writes only');
+  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3, 'the two existing writes plus the UI4a table write (tableSave)');
 });
 check('R1 (CSS): the preview uppercases no title, chip or metric label the original does not; table headers follow the original', () => {
   const rule = sel => { const m1 = css.match(new RegExp(sel.replace(/[.[\]()]/g, '\\$&') + '\\{[^}]*\\}')); assert.ok(m1, sel); return m1[0]; };

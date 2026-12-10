@@ -676,15 +676,19 @@ const TX_CLASSES = ['tx-scroll', 'tx-can', 'can-scroll-right', 'tx-pin', 'tx-pin
 const txCss = css.slice(css.indexOf('shared table helper'), css.indexOf('/* Home Quick odds'));
 check('table helper: exactly one enhanceTables definition (in hybrid-preview.js), the class family in the script and the CSS, and the region selector list holds .table-region, .fo-scroll and .odds-heat-scroll', () => {
   assert.equal((js.match(/function enhanceTables\(/g) || []).length, 1);
-  for (const f of ['hybrid-league.js', 'hybrid-scenario.js', 'hybrid-managers.js', 'hybrid-impact.js', 'hybrid-data.js', 'hybrid-frontoffice.js', 'front-office.js', 'odds-tracker.js']) assert.ok(!read(f).includes('enhanceTables'), 'no per-table copy in ' + f);
+  for (const f of ['hybrid-league.js', 'hybrid-scenario.js', 'hybrid-managers.js', 'hybrid-impact.js', 'hybrid-data.js', 'hybrid-frontoffice.js', 'front-office.js', 'odds-tracker.js']) assert.ok(!/enhanceTables\s*\(/.test(read(f)), 'no per-table copy or call in ' + f);   // UI4a: hybrid-managers.js names the helper in its header comment (no call)
   for (const c of TX_CLASSES) { assert.ok(js.includes("'" + c + "'") || js.includes('.' + c), 'script ' + c); assert.ok(css.includes('.' + c), 'css ' + c); }
   const sel = js.match(/var TX_REGIONS = '([^']*)'/)[1].split(',').map(s => s.trim());
   for (const s of ['.table-region', '.fo-scroll', '.odds-heat-scroll']) assert.ok(sel.includes(s), s);
   assert.ok(leagueSrc.includes('table-region') && fo.includes('fo-scroll') && tracker.includes('odds-heat-scroll'), 'the regions the selectors name exist');
   assert.ok(js.includes('base for Phase 4') || /Phase 4/.test(js.slice(js.indexOf('Shared table helper'), js.indexOf('var TX_REGIONS'))), 'documented as the base for Phase 4');
 });
-check('table helper: only adds classes (plus one inline left and one custom property), never markup; it runs after every render (MutationObserver on the page containers), from showView, on resize and on scroll, once per animation frame', () => {
-  assert.ok(!/innerHTML|outerHTML|insertAdjacent|createElement|appendChild|document\.write/.test(TX_ALL), 'no markup written');
+check('table helper: adds classes (plus one inline left and one custom property) and, since UI4a, creates only the sort buttons and the Reset controls (through el(), never innerHTML or a markup string); it runs after every render (MutationObserver on the page containers), from showView, on resize and on scroll, once per animation frame', () => {
+  assert.ok(!/innerHTML|outerHTML|insertAdjacent|createElement|document\.write/.test(TX_ALL), 'no markup string, no direct createElement');
+  assert.deepEqual([...TX_ALL.matchAll(/\bel\('([a-z]+)', '([\w-]+)'/g)].map(m => m[1] + '.' + m[2]), ['button.tx-sort', 'div.tx-bar', 'button.tx-reset', 'div.tx-all-bar', 'button.tx-reset-all', 'span.pv-small'], 'UI4a: only the header button, the toolbar with Reset table, and the Reset all tables bar with its note');
+  assert.equal((TX_ALL.match(/\bel\(/g) || []).length, 6, 'no other element is made');
+  assert.equal((TX_ALL.match(/appendChild/g) || []).length, 1, 'appendChild only moves the header label into its button');
+  assert.ok(TX_ALL.includes('kids.forEach(function (c) { b.appendChild(c); });'));
   assert.ok(TX_ALL.includes("style.setProperty('--tx-off'") && TX_ALL.includes("style.left = w + 'px'") && TX_ALL.includes("style.removeProperty('--tx-off')"));
   assert.ok(TX_ALL.includes("['home-view', 'ported-page', 'fo-page', 'trends-page'].forEach") && TX_ALL.includes('new MutationObserver(txSchedule).observe(host, { childList: true, subtree: true })'));
   assert.ok(TX_ALL.includes("window.addEventListener('resize', txSchedule);") && TX_ALL.includes("document.addEventListener('scroll', function (e) {") && TX_ALL.includes('}, true);'));
@@ -742,8 +746,20 @@ check('table helper (vm): a table with Team first pins only Team; a short numeri
   const none = fakeTable(['Week', 'Opponent'], [['1', 'Alpha'], ['2', 'Beta']]);
   const reg = fakeRegion([none]);
   run([reg]);
-  assert.deepEqual(names0(none).flat(2), [], 'no Team column: nothing pinned');
+  // UI4a: a region that scrolls sideways and has no Team column pins its first column (the Team-column classes plus .tx-pin-lead), header and rows; nothing else.
+  const lead = ['tx-pin', 'tx-pin-first', 'tx-pin-last', 'tx-pin-lead', 'tx-pin-team'];
+  assert.deepEqual(names0(none), [[lead, []], [lead, []], [lead, []]], 'no Team column in a sideways-scrolling region: only column 0 is pinned');
+  assert.equal(none.props['--tx-off'], undefined, 'no offset without a rank column');
   assert.equal(reg.classList.contains('tx-scroll'), true, 'the region is still a table region');
+  const flat = fakeTable(['Week', 'Opponent'], [['1', 'Alpha'], ['2', 'Beta']]);
+  run([fakeRegion([flat], { scrollWidth: 390, clientWidth: 390 })]);
+  assert.deepEqual(names0(flat).flat(2), [], 'no Team column and nothing to scroll: nothing pinned');
+  const edge = fakeTable(['Week', 'Opponent'], [['1', 'Alpha']]);
+  run([fakeRegion([edge], { scrollWidth: 391, clientWidth: 390 })]);
+  assert.deepEqual(names0(edge).flat(2), [], 'one pixel of overflow is not scrolling (the same +1 tolerance as tx-can)');
+  const single = fakeTable(['Week'], [['1'], ['2']]);
+  run([fakeRegion([single])]);
+  assert.deepEqual(names0(single).flat(2), [], 'a one-column table pins nothing');
   const rh = fakeTable(['Matchup', 'Odds'], [['Alpha', '5%'], ['Beta', '6%']], { rowHeader: true });
   run([fakeRegion([rh])]);
   assert.deepEqual(names0(rh)[1][0], ['tx-pin', 'tx-pin-first', 'tx-pin-last', 'tx-pin-team']);
@@ -760,7 +776,9 @@ check('table helper (vm): old pins are cleared when a table is re-rendered with 
   assert.equal(t.rows[1].cells[1].classList.contains('tx-pin-team'), true);
   t.rows[0].cells[1].textContent = 'Squad';   // re-rendered: no Team header any more
   run([reg]);
-  assert.deepEqual(names0(t).flat(2), [], 'stale pins removed');
+  const lead = ['tx-pin', 'tx-pin-first', 'tx-pin-last', 'tx-pin-lead', 'tx-pin-team'];
+  assert.deepEqual(names0(t), [[lead, [], []], [lead, [], []]], 'stale Team pins removed; UI4a: the region still scrolls, so only column 0 is pinned as the lead column');
+  assert.equal(t.rows[1].cells[1].style.left, '', 'the old Team offset is cleared');
   assert.equal(t.props['--tx-off'], undefined);
   assert.deepEqual(reg.classList.names(), ['can-scroll-right', 'tx-can', 'tx-scroll']);
   reg.scrollLeft = 300; ctx.txState(reg);
@@ -769,6 +787,9 @@ check('table helper (vm): old pins are cleared when a table is re-rendered with 
   assert.deepEqual(reg.classList.names(), ['tx-can', 'tx-scroll'], 'at the end the fade is gone, the pinned background stays while it can scroll');
   reg.scrollWidth = 390; reg.scrollLeft = 0; ctx.txState(reg);
   assert.deepEqual(reg.classList.names(), ['tx-scroll'], 'nothing to scroll');
+  run([reg]);
+  assert.deepEqual(names0(t).flat(2), [], 'UI4a: once nothing scrolls, the lead pin is removed as well');
+  assert.equal(t.rows[1].cells[0].style.left, '');
 });
 check('table helper (vm): guards roots that are not DOM (no querySelectorAll, null, undefined with a bare document) and regions without classList or querySelectorAll without throwing', () => {
   const { ctx, run } = txRig();
@@ -942,10 +963,10 @@ check('phone chrome CSS: 52 px header row, 32 px logo, team pill (max 170 px, el
   assert.ok(pad >= 68 + 12, 'content clears the bar (' + pad + ' px)');
   assert.ok(html.includes('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'), 'env(safe-area-inset-bottom) needs viewport-fit=cover');
 });
-check('classic.html is byte-identical (sha256 0f1e2739...), and no new storage key or write: two localStorage.setItem, two quoted fffl- keys, no session storage, cookie or IndexedDB in the Phase 3 code', () => {
+check('classic.html is byte-identical (sha256 0f1e2739...), and no new storage key or write from Phase 3 (UI4a adds only the fffl-table-v1: table key: three localStorage.setItem, three quoted fffl- strings), no session storage, cookie or IndexedDB in the Phase 3 code', () => {
   assert.equal(sha256(readBuf('classic.html')), CLASSIC_SHA);
-  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 2, 'the two existing writes only');
-  assert.equal((js.match(/'fffl-/g) || []).length, 2, 'two quoted fffl- keys');
+  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3, 'the two existing writes plus the UI4a table write (tableSave)');
+  assert.equal((js.match(/'fffl-/g) || []).length, 3, 'two quoted fffl- keys plus the UI4a fffl-table-v1: prefix');
   assert.deepEqual([...new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]))].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);
   const p3 = js.slice(js.indexOf('Phase 3: phone navigation'), js.indexOf('function init()'));
   assert.ok(p3.length > 5000);

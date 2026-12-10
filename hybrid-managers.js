@@ -10,7 +10,7 @@
    link to the Report card, which renders the grades.
 
    The public files hold no manager-identity field, so the Manager column reads "Needs league access" in every row until FFFL-05 provides approved
-   manager fields. It is not sortable and not searched. Roster slots and transaction timestamps are not published either and are not shown.
+   manager fields. It is not searched; the shared table helper (hybrid-preview.js enhanceTables) sorts every column of the table, this one included, and keeps no sort of its own here. Roster slots and transaction timestamps are not published either and are not shown.
 
    Two parts in one file, like hybrid-league.js:
    1. Pure part: no DOM at load. Exports globalThis.FFFL_HYBRID_MANAGERS (works in a browser and under Node `vm`; see scripts/test-hybrid-managers.mjs).
@@ -184,7 +184,7 @@
     const C = opts.container;
     const S = {
       input: null, data: null, rows: [], built: false, computing: false, failed: false, noInput: false,
-      fo: { state: 'loading' }, foToken: 0, sort: 'seed', desc: false, query: '', selected: new Set(), open: new Set(), focus: null
+      fo: { state: 'loading' }, foToken: 0, query: '', selected: new Set(), open: new Set(), focus: null
     };
     const q = sel => C.querySelector(sel);
     const metric = (a, b) => `<div class="pv-metric"><b>${esc(a)}</b><span>${esc(b)}</span></div>`;
@@ -205,17 +205,13 @@
     }
 
     // ---- table ----
-    const visibleRows = () => sortRows(search(S.rows, S.query), S.sort, S.desc);
-    function sortHead(key, label) {
-      const on = S.sort === key;
-      return `<th scope="col"${on ? ` aria-sort="${S.desc ? 'descending' : 'ascending'}"` : ''}>` +
-        `<button type="button" class="mg-sort" data-sort="${key}" data-fid="sort:${key}">${esc(label)}</button></th>`;
-    }
+    // The rows are rendered in the default order (projected seed); the header buttons and the sort are the shared table helper's (hybrid-preview.js enhanceTables).
+    const visibleRows = () => sortRows(search(S.rows, S.query), 'seed', false);
     function tableHtml(rows) {
       if (!rows.length) return `<p class="pv-small mg-empty">${esc(TEXT.emptySearch)}</p>`;
-      const heads = TEXT.heads, h = k => heads.find(x => x[0] === k)[1];
-      const head = `<th scope="col">${esc(TEXT.compareHead)}</th>${sortHead('seed', h('seed'))}${sortHead('name', h('name'))}<th scope="col">${esc(TEXT.managerHead)}</th>` +
-        ['division', 'record', 'pf', 'pa', 'streak', 'odds'].map(k => sortHead(k, h(k))).join('');
+      const heads = TEXT.heads, h = k => heads.find(x => x[0] === k)[1], th = k => `<th scope="col">${esc(h(k))}</th>`;
+      const head = `<th scope="col">${esc(TEXT.compareHead)}</th>${th('seed')}${th('name')}<th scope="col">${esc(TEXT.managerHead)}</th>` +
+        ['division', 'record', 'pf', 'pa', 'streak', 'odds'].map(th).join('');
       const body = rows.map(r => {
         const mine = r.id === S.focus;
         return `<tr class="${mine ? 'focused' : ''}"><td><input type="checkbox" data-compare="${esc(r.id)}" data-fid="cmp:${esc(r.id)}" aria-label="Compare ${esc(r.name)}"${S.selected.has(r.id) ? ' checked' : ''}></td>` +
@@ -335,14 +331,6 @@
     C.addEventListener('click', e => {
       const t = e.target;
       if (!t || typeof t.closest !== 'function') return;
-      const sort = t.closest('button[data-sort]');
-      if (sort && C.contains(sort)) {
-        const key = sort.dataset.sort;
-        S.desc = S.sort === key ? !S.desc : false;
-        S.sort = key;
-        updateTable();
-        return;
-      }
       const go = t.closest('button[data-mg-go]');
       if (go && C.contains(go)) {
         const view = go.dataset.mgGo;
