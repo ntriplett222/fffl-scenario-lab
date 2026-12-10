@@ -419,7 +419,7 @@ check('Front Office after an import: the module is opened with the preview flag 
   assert.ok(jsCode.includes('if (onFront && front) openFront(v);') && jsCode.includes('if (FRONT.indexOf(ui.view) >= 0) openFront(ui.view);') && jsCode.includes('if (front) frontFocusChanged(id);'));
   assert.ok(jsCode.includes('afterTeamRender: function () { if (front && !previewInput()) front.teamRendered(); }'));
 });
-check('header: one Refresh button with the original title sits in the header tools next to Standard and Wide; the wrapper and the page have no second Refresh or note', () => {
+check('header: one Refresh button with the original title sits in the header tools after the Display popover (Standard and Wide); the wrapper and the page have no second Refresh or note', () => {
   const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
   assert.ok(header.includes('<button type="button" id="refresh" title="Refresh published data">Refresh</button>'));
   assert.ok(header.includes('<div class="header-tools">') && header.indexOf('data-width="wide"') < header.indexOf('id="refresh"'));

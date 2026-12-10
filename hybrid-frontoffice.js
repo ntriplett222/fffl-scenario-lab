@@ -36,11 +36,13 @@
     return !!page && !page.classList.contains('hidden');
   }
 
-  // opts: { getInput() -> { data }, getFocus() -> team id, setFocus(id), routes: { <route id>: ... } (the ids this page has) }.
+  // opts: { getInput() -> { data }, getFocus() -> team id, setFocus(id), routes: { <route id>: ... } (the ids this page has), compact: true for the page header layout, formatDay(iso) -> "Dec 8" }.
   // Returns { open(v), focusChanged(id), teamRendered() }.
   function mount(opts) {
     var current = null;   // the Front Office view that was opened last (the one on screen while #fo-page is shown)
     var routes = opts.routes || {};
+    // UI2: this page asks the module for its compact mode (no banner and no h1: the page header in index.html has the h1; a one-line hero instead). The original page never sets it.
+    if (root.FFFL_FRONT_OFFICE && opts.compact) root.FFFL_FRONT_OFFICE.compact = { formatDay: opts.formatDay };
 
     function open(v) {
       var M = root.FFFL_FRONT_OFFICE, input = opts.getInput();

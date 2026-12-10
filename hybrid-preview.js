@@ -16,6 +16,8 @@
    FFFL-03d: Data & Settings (#updates) is rendered by hybrid-data.js from the shared input: the original's two panels and working Export buttons. FFFL-03e adds snapshot
    switching in place: the header Refresh, the archive select and Preview weekly JSON replace the shared input (switchTo) and every view re-opens on it; nothing is stored. The ported containers carry class "ported-body view", so the unchanged metric-help.js adds its "?" buttons. Below 1280px
    a Menu button opens and closes the nav (Escape closes it and returns focus to the button). Playoffs is the current nav item on the Playoff picture, Seeding and Live impact.
+   FFFL-UI2 (Phase 2): the nav has seven groups (Home, Playoffs, What-If, Teams, League, Front Office, Data; the data-views of each item name its pages), the status line has a Details panel
+   and one time format (fmtShort), League has Managers as a fourth chip, the Display button sets the width (Width only, same stored setting) and the header "?" opens the Stats guide.
    Routes (cross-route contract): #home, #trends (alias #odds), #seeding, #impact, #scenario, #team, #schedule, #rooting, #overview, #standings, #rankings, #results,
    #updates, the eight Front Office ids above and the preview-only #managers; any other id shows Home. The ids are the original app's, so classic.html#X and index.html#X open the same view. Each ported view also links
    to classic.html#X (Managers links to classic.html#standings and classic.html#foleague instead).
@@ -61,7 +63,19 @@
   function a(label, href, cls) { var n = el('a', cls || 'text-link', label); n.href = href; return n; }
   // Same rule as the original app's p() (app.js:2): 0 and 100 are exact, <0.1 and >99.9 are clamped labels.
   function pct(x) { return x == null ? '—' : x === 0 ? '0%' : x === 100 ? '100%' : x < 0.1 ? '<0.1%' : x > 99.9 ? '>99.9%' : x.toFixed(1) + '%'; }
-  function fmtTime(ms) { return Number.isFinite(ms) ? new Date(ms).toLocaleString() : 'unknown time'; }
+  // The one time format of the page (UI2): "Dec 9, 4:02 PM" in the browser's time zone, no seconds. Newer engines put a narrow no-break space before AM or PM; it becomes a plain space.
+  function fmtShort(ms) {
+    if (!Number.isFinite(ms)) return 'unknown time';
+    try { return new Date(ms).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(/[  ]/g, ' '); } catch (e) { return 'unknown time'; }
+  }
+  // The date-only companion: "Dec 8". A plain YYYY-MM-DD date (the snapshot's asOf) is read as a local calendar date, so it never shifts a day; any other value (the Front Office
+  // generatedAt timestamp) is read as the instant it names and shown in the browser's time zone. An unreadable value is shown as it is. It is handed to the Front Office mount as
+  // the option formatDay for the hero line.
+  function fmtDay(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v)), d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(Date.parse(v));
+    if (!Number.isFinite(d.getTime())) return String(v);
+    try { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { return String(v); }
+  }
   function fmtAge(ms) {
     var m = Math.round(ms / 60000);
     return m < 90 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' days';
@@ -283,23 +297,65 @@
     if (st.odds && st.odds.week < s.completedWeek) r.push('Latest odds poll is for week ' + st.odds.week + ' but the snapshot is week ' + s.completedWeek + '.');
     return r;
   }
-  function badge(kind, icon, text) { return el('span', 'badge ' + kind, icon + ' ' + text); }
+  // The status line (UI2) is one line in the polite live region: "● Live · Week 13 of 14 final · Updated Dec 9, 4:02 PM". "Updated" is the ESPN forecast check time.
+  // Non-live states keep their wording in the line; a missing or stale item keeps a visible marker in the line (✕ missing, ⚠ stale) and its full text in the Details panel,
+  // which holds the whole provenance: source, snapshot date, ESPN check time, odds poll time and week. The Details button and panel are outside the live region.
+  function seg(cls, text) { return el('span', cls, text); }
+  function setDetails(open) {
+    var btn = $('status-details-btn'), panel = $('status-details'), arrow = btn && btn.querySelector('.st-arrow');
+    if (!btn || !panel) return;
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (arrow) arrow.textContent = open ? '▾' : '▸';
+  }
   function renderFreshness() {
-    var box = $('freshness'), s = st.season;
-    box.textContent = '';
-    if (!s) { add(box, badge('missing', '✕', 'Data unavailable: the published snapshot could not be loaded and no bundled offline copy was found.')); return; }
+    var box = $('freshness'), btn = $('status-details-btn'), panel = $('status-details'), s = st.season;
+    box.textContent = ''; panel.textContent = '';
+    if (!s) {
+      add(box, seg('st-miss', '✕ Data unavailable: the published snapshot could not be loaded and no bundled offline copy was found.'));
+      btn.hidden = true; setDetails(false);
+      return;
+    }
+    btn.hidden = false;
     // The label is the original's status-line source (app.js:14): "ESPN-integrated forecast", "Historical published snapshot", "LOCAL PREVIEW · Imported snapshot (not published)", ...
     var label = st.input && st.input.label ? (st.input.preview ? 'LOCAL PREVIEW · ' : '') + st.input.label : '';
-    if (st.source === 'live') add(box, badge('live', '●', 'Live published data'), label ? badge('info', '', label) : null);
-    else if (st.source === 'archive' || st.source === 'imported') add(box, badge('fallback', '◐', label));
-    else add(box, badge('fallback', '◐', 'Bundled offline copy (published files could not be fetched, for example when opened from a file)'));
-    add(box, badge('info', '', 'Snapshot as of ' + s.asOf + ' · week ' + s.completedWeek + ' of ' + s.regularSeasonWeeks + ' final'));
-    add(box, st.espn ? badge('info', '', 'ESPN forecast checked ' + fmtTime(Date.parse(st.espn.collectedAt)))
-      : badge('missing', '✕', 'ESPN forecast timestamp unavailable'));
-    add(box, st.odds ? badge('info', '', 'Odds poll ' + fmtTime(st.odds.at) + ' (week ' + st.odds.week + ')')
-      : badge('missing', '✕', 'Odds unavailable' + (st.source === 'bundled' ? ' (not in the offline copy)' : '')));
-    var stale = staleReasons();
-    stale.forEach(function (m) { add(box, badge('stale', '⚠', 'Stale projections: ' + m)); });
+    var offline = 'Bundled offline copy (published files could not be fetched, for example when opened from a file)';
+    var snap = 'Week ' + s.completedWeek + ' of ' + s.regularSeasonWeeks + ' final';
+    var oddsGone = 'Odds unavailable' + (st.source === 'bundled' ? ' (not in the offline copy)' : '');
+    var stale = staleReasons(), parts = [];
+    if (st.source === 'live') parts.push(add(el('span', 'st-live'), el('span', 'st-dot'), el('strong', null, 'Live')));
+    else if (st.source === 'archive' || st.source === 'imported') parts.push(seg('st-fallback', '◐ ' + label));
+    else parts.push(seg('st-fallback', '◐ ' + offline));
+    parts.push(snap);
+    parts.push(st.espn ? 'Updated ' + fmtShort(Date.parse(st.espn.collectedAt)) : seg('st-miss', '✕ ESPN forecast timestamp unavailable'));
+    if (!st.odds) parts.push(seg('st-miss', '✕ ' + oddsGone));
+    if (stale.length) parts.push(seg('st-stale', '⚠ Stale projections'));
+    parts.forEach(function (n, i) { if (i) add(box, ' · '); add(box, n); });
+    // Details: the full provenance.
+    var facts = el('dl', 'st-facts');
+    function fact(k, v) { add(facts, el('dt', null, k), el('dd', null, v)); }
+    fact('Source', st.source === 'live' ? 'Live published data' + (label ? ' · ' + label : '') : st.source === 'archive' || st.source === 'imported' ? label : offline);
+    fact('Snapshot', 'As of ' + fmtDay(s.asOf) + ' · ' + snap.charAt(0).toLowerCase() + snap.slice(1));
+    fact('ESPN forecast checked', st.espn ? fmtShort(Date.parse(st.espn.collectedAt)) : '✕ ESPN forecast timestamp unavailable');
+    fact('Odds poll', st.odds ? fmtShort(st.odds.at) + ' (week ' + st.odds.week + ')' : '✕ ' + oddsGone);
+    add(panel, facts);
+    if (stale.length) {
+      var warns = el('ul', 'st-warns');
+      stale.forEach(function (m) { add(warns, el('li', 'st-stale', '⚠ Stale projections: ' + m)); });
+      add(panel, warns);
+    }
+  }
+  // Details disclosure: the button toggles the panel (aria-expanded); Escape inside it closes it and returns focus to the button.
+  function wireDetails() {
+    var btn = $('status-details-btn'), panel = $('status-details');
+    if (!btn || !panel) return;
+    btn.addEventListener('click', function () { setDetails(panel.hidden); });
+    [btn, panel].forEach(function (n) {
+      n.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || panel.hidden) return;
+        setDetails(false); btn.focus();
+      });
+    });
   }
 
   // ---- phase ------------------------------------------------------------------
@@ -396,7 +452,7 @@
       add(c, el('div', 'callout unavailable', null), p('Playoff odds are unavailable' + (st.source === 'bundled' ? ' in the bundled offline copy' : ' (data/odds-history.json could not be read)') + '. Record and seed below come from finalized scores.'));
       c.firstChild.textContent = 'Odds unavailable';
     } else {
-      add(c, el('div', 'readout', pct(o.play)), p('Chance to make the playoffs (poll of ' + fmtTime(st.odds.at) + ', week ' + st.odds.week + ')'));
+      add(c, el('div', 'readout', pct(o.play)), p('Chance to make the playoffs (latest poll, week ' + st.odds.week + ')'));
     }
     var stats = el('div', 'mini-stats');
     add(stats, mini(recText(t), 'Record'), mini('#' + t.seed + (t.inField ? '' : ' (out)'), 'Current seed'), mini(o && o.bye != null ? pct(o.bye) : '—', 'First-round bye'));
@@ -580,11 +636,12 @@
     PORTED.concat(LEAGUE, MANAGERS, IMPACT, UPDATES).forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });
     $('teams-subnav').classList.toggle('hidden', !(v === 'team' || v === 'schedule' || v === 'rooting'));
     $('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact'));   // choice A: on all four Playoffs views (it sits outside both pages)
-    $('trends-link-odds').classList.toggle('hidden', v === 'seeding');   // the original-app link follows the mode
-    $('trends-link-seeding').classList.toggle('hidden', v !== 'seeding');
     if (onTrends) $('trends-page').setAttribute('aria-label', v === 'seeding' ? 'Seeding content' : 'Playoff Trends content');
     if (onTrends) $('trends-title').textContent = v === 'seeding' ? 'Seeding' : 'Playoff Trends';   // the page's one h1 (outside #trends-view, which the tracker rewrites)
-    $('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results'));
+    // The description and the original-app link of the one Trends page header follow the mode as well.
+    if (onTrends) $('trends-desc').textContent = v === 'seeding' ? 'Seed-by-seed odds for all 12 teams.' : 'Playoff odds over time from every published poll.';
+    if (onTrends) $('trends-link').hash = v === 'seeding' ? '#seeding' : '#odds';   // the link keeps its classic.html path; only the fragment follows the mode
+    $('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results' || v === 'managers'));   // UI2: Managers is the fourth League page
     $('fo-page').classList.toggle('hidden', !onFront);   // the Front Office page sits outside #ported-page; its own sub-navigation (#subnav) is always visible inside it
     FRONT.forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });
     if (onShell) $('ported-page').setAttribute('aria-label', page.label);
@@ -814,7 +871,10 @@
       getInput: function () { return st.input; },
       getFocus: function () { return ui.team; },
       setFocus: changeTeam,
-      routes: ROUTES
+      routes: ROUTES,
+      compact: true,         // UI2: the page header in index.html has the h1; the module writes a one-line hero instead of its banner
+      formatTime: fmtShort,  // UI2: the one time format "Dec 9, 4:02 PM"
+      formatDay: fmtDay      // UI2: "Dec 8", for the hero line
     });
     if (FRONT.indexOf(ui.view) >= 0) openFront(ui.view);
   }
@@ -823,8 +883,43 @@
   function setWidth(w, save) {
     ui.width = w === 'standard' ? 'standard' : 'wide';
     document.body.classList.toggle('standard', ui.width === 'standard');
-    document.querySelectorAll('.width-toggle [data-width]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.width === ui.width)); });
+    document.querySelectorAll('#display-pop [data-width]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.width === ui.width)); });
+    var db = $('display-btn');
+    if (db) db.textContent = 'Display · ' + (ui.width === 'standard' ? 'Standard' : 'Wide');
     if (save) savePrefs();
+  }
+  // Display button (UI2, Width only): opens a small popover with Standard and Wide (aria-pressed; the same stored width setting through setWidth). Escape closes it with focus back on
+  // the button; a click outside closes it, and focus goes back to the button unless the click moved focus to another control.
+  function wireDisplay() {
+    var btn = $('display-btn'), pop = $('display-pop');
+    if (!btn || !pop) return;
+    function setOpen(open, focusBack) {
+      pop.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      if (!open && focusBack) btn.focus();
+    }
+    btn.addEventListener('click', function () { setOpen(pop.hidden, false); });
+    pop.querySelectorAll('[data-width]').forEach(function (b) { b.addEventListener('click', function () { setWidth(b.dataset.width, true); }); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !pop.hidden) setOpen(false, true);
+    });
+    document.addEventListener('click', function (e) {
+      if (pop.hidden || pop.contains(e.target) || btn.contains(e.target)) return;
+      var a = document.activeElement;
+      setOpen(false, !a || a === document.body || pop.contains(a));
+    });
+  }
+  // Header "?" (UI2): opens the existing Stats guide by activating the launcher metric-help.js adds after the page loads (hidden on this page by hybrid-preview.css). The button takes focus
+  // first, so the guide's close hands focus back to it.
+  function wireHelp() {
+    var b = $('help-btn');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var launch = document.querySelector('.mh-launch');
+      if (!launch) return;
+      b.focus();
+      launch.click();
+    });
   }
   // One place changes the team for every view: Home, What-If's Follow-a-team watch and the team views (app.js:34 changeFocus). The choice is saved
   // in this preview's own key and shared with the original app through the `focus` field of fffl-portal-v1.
@@ -848,7 +943,9 @@
     sel.addEventListener('change', function () { changeTeam(sel.value); });
   }
   function init() {
-    document.querySelectorAll('.width-toggle [data-width]').forEach(function (b) { b.addEventListener('click', function () { setWidth(b.dataset.width, true); }); });
+    wireDisplay();
+    wireDetails();
+    wireHelp();
     wireTabs();
     wireViews();
     wireNav();

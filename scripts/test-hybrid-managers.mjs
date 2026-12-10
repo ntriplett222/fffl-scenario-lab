@@ -418,15 +418,15 @@ check('hybrid-managers.js: the table cells are all escaped; only static markup r
   assert.ok(src.includes('esc(cm.coverage)') && src.includes('esc(r.name)') && src.includes('esc(r.how)'));
 });
 const html = read('index.html'), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
-check('preview page: #managers has a page with h1, the two original links, Back to Home, the container and a nav item', () => {
+check('preview page (UI2): #managers has a page with the h1 "Managers", the two "View ... in original app" links, no Back to Home, the container and a League chip (no nav item)', () => {
   assert.ok(html.includes('<div id="page-managers" class="ported-view hidden">'));
-  assert.ok(html.includes('<h1 class="pv-title">League managers</h1>'));
-  assert.ok(html.includes('<a class="button" href="classic.html#standings">Standings in the original app</a>'));
-  assert.ok(html.includes('<a class="button" href="classic.html#foleague">Front Office leaderboard in the original app</a>'));
+  assert.ok(html.includes('<h1 class="pv-title">Managers</h1>') && !html.includes('League managers</h1>'));
+  assert.ok(html.includes('<a class="orig-link" href="classic.html#standings">View Standings in original app ↗</a>'));
+  assert.ok(html.includes('<a class="orig-link" href="classic.html#foleague">View Leaderboard in original app ↗</a>'));
   assert.ok(html.includes('<div id="managers" class="ported-body view">'));
   const page = html.slice(html.indexOf('<div id="page-managers"'), html.indexOf('<div id="managers"'));
-  assert.ok(page.includes('index.html#home">Back to Home</a>'));
-  assert.ok(html.includes('<a href="index.html#managers" id="nav-managers" data-views="managers">Managers</a>'));
+  assert.ok(!page.includes('Back to Home') && !page.includes('in the original app'), 'the old link pair is gone');
+  assert.ok(html.includes('<a class="button" id="sub-managers" data-view="managers" href="index.html#managers">Managers</a>') && !html.includes('id="nav-managers"'), 'Managers is the fourth League chip');
   assert.ok(html.indexOf('id="page-managers"') > html.indexOf('<section id="ported-page"') && html.indexOf('id="page-managers"') < html.indexOf('<section id="fo-page"'), 'inside #ported-page');
   assert.ok(/\bmanagers: 'managers'/.test(js), 'ROUTES');
   assert.ok(/\bmanagers: \{ title: 'Managers · FFFL Scenario Lab', skip: 'Skip to Managers content', target: 'ported-page'/.test(js), 'PAGE');
@@ -439,7 +439,7 @@ check('script order, mount and focus changes; the existing league lines are unch
   assert.ok(js.includes('if (league) league.focusChanged(id);'));
   assert.ok(js.includes('if (managers) managers.focusChanged(id);'));
   assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact'));"));
-  assert.ok(js.includes("$('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results'))"));
+  assert.ok(js.includes("$('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results' || v === 'managers'))"), 'UI2: the League chips also show on Managers');
   assert.equal((js.match(/mountManagers\(\)/g) || []).length, 3, 'definition and the two mount paths');
   assert.ok(js.indexOf('mountLeague();') < js.indexOf('mountManagers();'));
 });
@@ -449,7 +449,7 @@ check('O1: the nav label and the header comment list every view that stays in th
     assert.ok(label.includes(v), 'aria-label ' + v);
     assert.ok(head.includes(v), 'header comment ' + v);
   }
-  assert.ok(/other links open the original app/.test(label));
+  assert.ok(!/original app/i.test(label), 'UI2: the aria-label no longer names the original app (no Original app item)');
 });
 check('O5: only the Front Office sub-navigation uses same-document #<id> hrefs; every other link is unchanged', () => {
   const nav = html.slice(html.indexOf('<nav id="subnav"'), html.indexOf('</nav>', html.indexOf('<nav id="subnav"')));

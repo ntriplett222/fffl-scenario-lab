@@ -16,30 +16,47 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .meta,small,.subtle{color:var(--muted)}.meta{font-size:12px}
 /* header + persistent nav */
 .score-header{background:linear-gradient(115deg,#0a3038 0,#0a3038 24%,#081b25 24.2%,#081b25 100%);border-bottom:1px solid #3f7e7c;box-shadow:0 7px 20px #0006}
-.head-row{max-width:1850px;margin:auto;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:11px}
+/* One row of 68px: logo, the seven nav groups, the header tools. The header content has the same left and right edge as the page content (one width per setting). */
+.score-header{position:relative;z-index:20;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand nav tools";align-items:center;column-gap:20px;min-height:68px;padding:0 max(20px,calc((100% - var(--max)) / 2))}
+.head-row{display:contents}
+.brand{grid-area:brand;display:flex;align-items:center;gap:11px}.brand-link{display:block;line-height:0}
 .stadium-logo{display:block;width:clamp(184px,14vw,250px);height:auto;max-height:67px;object-fit:contain;object-position:left center}
 @media(max-width:1199px){.stadium-logo{width:175px;max-height:59px}}
 @media(max-width:760px){body{background:linear-gradient(180deg,#05141ee0,#071d25c9 35%,#07151de6),var(--stadium-art) center top/auto 100vh no-repeat,var(--bg)}.stadium-logo{width:180px;max-height:57px}}
 @media(max-width:760px){.score-header .stadium-logo{width:min(32vw,155px)}}
 @media(max-width:360px){.score-header .stadium-logo{width:27vw}}
-.width-toggle{display:flex;align-items:center;gap:5px;font-size:13px}.width-toggle button[aria-pressed=true]{background:linear-gradient(112deg,#ffe7a0,#edbd50);color:#14222a;border-color:#ffe29a;font-weight:750}
-/* Header tools: the page-width choice and the Refresh button (snapshot switching) sit together on one line and wrap on narrow screens. */
-.header-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-.shell-nav{max-width:1850px;margin:auto;padding:0 14px 6px;display:flex;gap:4px;overflow-x:auto}
-.shell-nav a{color:var(--text);text-decoration:none;text-transform:uppercase;letter-spacing:.035em;font-size:12.5px;font-weight:750;white-space:nowrap;padding:9px 11px;border-radius:2px}
-.shell-nav a:hover{background:#ffffff14}.shell-nav a[aria-current=page]{background:linear-gradient(112deg,#ffe7a0,#edbd50);color:#14222a;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
+/* Header tools: Display, Refresh and the round help button sit on one line at the right of the header row and wrap on narrow screens. */
+.header-tools{grid-area:tools;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.header-tools>button,.display-wrap>button{height:38px;padding:0 14px;background:#10232e;border:1px solid #34505b;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap}
+.header-tools .help-btn{width:38px;padding:0;border-radius:50%;color:var(--gold);font-size:16px;font-weight:700}
+.display-wrap{position:relative}
+.display-pop{position:absolute;right:0;top:calc(100% + 8px);width:300px;max-width:calc(100vw - 20px);padding:16px;background:#10232e;border:1px solid #34505b;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:30}
+.display-title{margin:0 0 8px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.display-seg{display:flex}
+.display-seg button{flex:1;height:34px;padding:0 10px;background:#112630;border:1px solid #34505b;border-radius:0;font-size:13.5px;font-weight:600}
+.display-seg button:first-child{border-radius:6px 0 0 6px}.display-seg button:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
+.display-seg button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:rgba(244,204,104,.14);position:relative}
+.shell-nav{grid-area:nav;align-self:stretch;min-width:0;display:flex;justify-content:center;gap:2px}
+.shell-nav a{display:flex;align-items:center;color:var(--text);text-decoration:none;text-transform:uppercase;letter-spacing:.04em;font-size:12.5px;font-weight:750;white-space:nowrap;padding:0 14px;border-top:3px solid transparent;border-bottom:3px solid transparent}
+.shell-nav a:hover{background:#ffffff14}.shell-nav a[aria-current=page]{color:var(--gold);border-bottom-color:var(--gold)}
 /* layout */
 .hybrid-shell{width:min(100% - 40px,var(--max));margin:auto;padding-bottom:20px}
-.context{margin:15px 0 12px;padding:9px 13px;background:#0a1b26ea;border:1px solid #786c475c;border-radius:9px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
-.controls-line label{display:inline-flex;align-items:center;gap:7px;font-size:14px}
-.freshness{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:13px}
-.badge{display:inline-flex;gap:5px;align-items:center;border:1px solid #5d737a;border-radius:5px;padding:2px 8px;font-size:12px;font-weight:700;white-space:normal}
-.badge.live{border-color:#4e8b7d;background:#163b3a;color:#b8f5df}.badge.fallback{border-color:#ac8b56;background:#40321f;color:#ffdf9c}
-.badge.missing{border-color:#b37c6f;background:#512f2b;color:#ffd4bd}.badge.stale{border-color:#a52932;background:#422730;color:#ffcbc8}.badge.info{color:#d9e5e9}
+/* Status bar: one line, Details disclosure, Team focus at the right. */
+.context{margin:15px 0 12px;padding:8px 14px;background:#0c1d28;border:1px solid #22404a;border-radius:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.status-main{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-width:0;flex:1 1 320px}
+.controls-line label{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--muted)}
+.controls-line select{height:34px;min-width:230px;padding:0 10px;background:#10232e}
+.freshness{min-width:0;font-size:13.5px;line-height:1.4;color:var(--muted)}
+.freshness strong{color:var(--text);font-weight:700}
+.st-dot{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--teal);vertical-align:middle}
+.st-miss{color:#ffd4bd}.st-stale{color:#ffcbc8}.st-fallback{color:#ffdf9c}
+.status-details-btn{padding:2px 6px;background:none;border:0;color:var(--teal);font-size:13.5px;font-weight:600}
+.status-details{flex:1 0 100%;margin-top:2px;padding-top:8px;border-top:1px solid #22404a;font-size:13.5px;color:var(--muted)}
+.st-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}.st-facts dt{color:var(--text);font-weight:650}.st-facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.st-warns{margin:8px 0 0;padding:0;list-style:none}
 .phase-bar{margin:0 0 14px}
-#phase-tabs{display:flex;gap:6px;flex-wrap:wrap}
-#phase-tabs button{font-weight:700}#phase-tabs button[aria-selected=true]{background:linear-gradient(112deg,#ffe7a0,#edbd50);color:#14222a;border-color:#ffe29a}
+#phase-tabs{display:flex;gap:8px;flex-wrap:wrap}
+#phase-tabs button{height:36px;padding:0 14px;background:transparent;border:1px solid #34505b;border-radius:18px;font-size:14px;font-weight:650}#phase-tabs button[aria-selected=true]{border-color:var(--gold);color:var(--gold);background:rgba(244,204,104,.14)}
 #phase-note{margin-top:7px}#phase-note button{padding:2px 8px;font-size:12px;margin-left:6px}
 #workspace:focus{outline:none}
 /* panels */
@@ -69,7 +86,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .hybrid-footer{margin:14px 0;padding:9px 12px;color:var(--muted);font-size:12px;background:#0b2029d9;border:1px solid #34515c;border-radius:8px}.hybrid-footer summary{cursor:pointer;color:var(--teal)}
 /* responsive: ~390px, tablet, desktop, wide */
 @media(max-width:900px){.dashboard,.secondary{grid-template-columns:1fr;gap:12px;margin-bottom:12px}.lead-card{min-height:0}}
-@media(max-width:560px){.hybrid-shell{width:calc(100% - 20px)}.head-row{padding:6px 10px}.panel.hybrid-card{padding:14px}.mini-stats{grid-template-columns:1fr 1fr}.bar{width:60px}.action-row .button{flex:1 1 100%;text-align:center}}
+@media(max-width:560px){.hybrid-shell{width:calc(100% - 20px)}.score-header{padding-inline:10px}.panel.hybrid-card{padding:14px}.mini-stats{grid-template-columns:1fr 1fr}.bar{width:60px}.action-row .button{flex:1 1 100%;text-align:center}}
 @media(min-width:1700px){body{font-size:16px}}
 @media(prefers-reduced-motion:no-preference){.button,button{transition:border-color .15s}}
 
@@ -106,8 +123,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .odds-outlook-section{margin:22px 0;padding:16px;border:1px solid #304153;border-radius:10px;background:#0b1421;min-width:0}.odds-outlook-section h3{margin:4px 0 8px;font-size:18px}.odds-outlook-meta{font-size:12px;margin:0 0 12px}.odds-heat-scroll{overflow-x:auto;max-width:100%;border-radius:7px;border:1px solid #304153}.odds-heat{width:100%;min-width:680px;border-collapse:separate;border-spacing:3px;font-size:12px}.odds-heat th,.odds-heat td{padding:8px 6px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.odds-heat th:first-child{text-align:left;position:sticky;left:0;background:#111f2d;z-index:1}.odds-heat td{border-radius:4px;color:#edf6ff}.odds-heat .odds-outlook-selected-row th{color:#6ce4b4;border-left:3px solid #35b9a6}.odds-outlook-section p{margin:8px 0 16px;font-size:12px}.odds-outlook-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.odds-outlook-card{padding:15px;background:#111f2d;border:1px solid #304153;border-radius:10px;min-width:0}.odds-outlook-card h4{margin:0 0 8px;font-size:16px}.odds-outlook-play{font-size:32px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}.odds-outlook-seeds{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 10px;padding-top:12px;border-top:1px solid #304153}.odds-outlook-seeds span{display:block;font-size:12px}.odds-outlook-seeds strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}.odds-outlook-bars{width:100%;height:auto;display:block;color:#b9c7d8}.odds-heat-scroll:focus-visible{outline:2px solid #65baff;outline-offset:2px}@media(max-width:640px){.odds-outlook-section{padding:10px}.odds-outlook-grid{grid-template-columns:1fr}.odds-heat{min-width:660px}.odds-heat th,.odds-heat td{padding:7px 5px}}
 
 /* New: generic rules the original keeps in style.css, scoped to the Trends container, in the preview palette. */
-#trends-page{max-width:1280px;margin-inline:auto}#trends-page:focus{outline:none}
-.trends-links{margin:0 0 12px}
+#trends-page{margin-inline:auto}#trends-page:focus{outline:none}
 :where(#trends-view) .panel{min-width:0;margin:0 0 14px;padding:17px 20px;border:1px solid #53707881;border-radius:12px;background:linear-gradient(125deg,#132832f7,#0c1d28f9 85%);box-shadow:0 10px 24px #020a104d}
 :where(#trends-view) .muted{font-size:12px;color:var(--muted)}
 :where(#trends-view) .up{color:var(--teal)}
@@ -128,13 +144,11 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 :where(#trends-view) .portal-seed-history label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 :where(#trends-view) .portal-seed-history select{max-width:100%;min-width:0}
 @media(max-width:760px){:where(#trends-view) .portal-seed-history label{width:100%}:where(#trends-view) .portal-seed-history select{width:100%}}
-/* Alignment: on Playoff Trends and Seeding the Playoffs sub-navigation takes the 1280px centered column of #trends-page (it is a sibling placed before it). */
-#playoffs-subnav:has(~ #trends-page:not(.hidden)){max-width:1280px;margin-inline:auto}
 
 /* New: the #odds-scoped front-office.css rules, restated for #trends-view. The original also widens the tracker into two columns from 1800px
-   (body:not(.portal-standard) .trend-workspace); inside this 1280px column that is undone so the layout matches 1280 and 1600. */
+   (body:not(.portal-standard) .trend-workspace); inside the one content width that is undone so the layout is the same at every window width. */
 @media(min-width:1800px){
-  #trends-view .trend-workspace{display:block;max-width:1280px;border-top:0;margin-top:0;padding-top:0}
+  #trends-view .trend-workspace{display:block;max-width:none;border-top:0;margin-top:0;padding-top:0}
   #trends-view .trend-inspector{border-left:0;padding-left:0}
   #trends-view .trend-workspace .trend-primary{border-top:1px solid var(--line);padding-top:.8rem}
 }
@@ -152,13 +166,12 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
    original's class names (.machine-*, .result-heading, .matchup-weeks ...) and style.css stays unloaded, so nothing here can shift Home or Trends.
    Layout tiers: >=900px two columns (games | live picture, the picture sticks while scrolling); 600-899px one column, both panels visible,
    the Follow-a-team bar sticks; <=599px one column, the sticky bar has the Full standings / Show picks toggle that swaps games and picture. */
-#ported-page{max-width:1500px;margin-inline:auto;min-width:0}#ported-page:focus{outline:none}
-.pv-title{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.02em;margin:0 0 10px}
-.view-links,.teams-subnav{margin:0 0 12px}
-.teams-subnav .button[aria-current=page]{background:linear-gradient(112deg,#ffe7a0,#edbd50);color:#14222a;border-color:#ffe29a;font-weight:750}
+#ported-page{margin-inline:auto;min-width:0}#ported-page:focus{outline:none}
+.pv-title{font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.02em;margin:0}
+.teams-subnav{margin:0 0 12px}
+.teams-subnav .button[aria-current=page]{border-color:var(--gold);color:var(--gold);background:rgba(244,204,104,.14)}
 #ported-page :is(button,select,input){min-height:40px}
 #ported-page .ported-body,#ported-page .ported-view{min-width:0}
-#team,#schedule,#rooting{max-width:1100px}
 #ported-page .panel.hybrid-card{margin:0 0 14px}
 #ported-page .pv-small{font-size:13px;color:var(--muted)}#ported-page .pv-muted{font-size:12px;color:var(--muted);font-weight:400}
 #ported-page .pv-source{margin:4px 2px 0;overflow-wrap:anywhere}
@@ -291,6 +304,39 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
   .pv-seedchart{height:150px;gap:3px}
   .pv-metrics,.pv-metrics-5{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* ===== Phase 2 page chrome (header row, chips, one content width, decorations)
+   Placed before the later scoped blocks on purpose. Sub-page chips: 36px pill with the gold current state. The Stats guide launcher that metric-help.js adds is hidden here
+   because the header help button opens the guide. */
+.teams-subnav{gap:8px;margin:0 0 14px}
+.teams-subnav .button{display:inline-flex;align-items:center;height:36px;padding:0 14px;background:transparent;border:1px solid #34505b;border-radius:18px;color:var(--text);font-size:14px;font-weight:650;line-height:1}
+.teams-subnav .button:hover{border-color:var(--teal)}
+.teams-subnav .button[aria-current=page]:hover{border-color:var(--gold)}
+.mh-launch{display:none!important}
+/* Page header: one pattern on every subpage. The h1 and a one-line muted description at the left, the original-app link(s) at the right. */
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:6px 20px;margin:0 0 14px}
+.page-head-text{min-width:0;flex:1 1 320px}
+.page-desc{margin:4px 0 0;font-size:14.5px;color:#b5c8d1}
+.page-head-links{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 16px;padding-top:8px}
+.orig-link{color:var(--teal);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.orig-link:hover{text-decoration:underline}
+.fo-hero{margin:0 0 14px;font-size:14.5px;color:var(--text);font-weight:650}
+.score-header .stadium-logo{width:auto;height:46px;max-width:100%;max-height:46px}
+#trends-view .trend-workspace{max-width:none;margin-inline:0}
+/* Decorations: the background art sits under a fixed layer that hides it behind the content column plus a margin and fades it out beside that. When the window is narrower than
+   the column plus the margin the layer covers the whole window, so the art never shows under content. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent calc(50% - var(--max) / 2 - 60px),#07151ff2 calc(50% - var(--max) / 2 - 20px),#07151ff2 calc(50% + var(--max) / 2 + 20px),transparent calc(50% + var(--max) / 2 + 60px))}
+/* Menu mode below 1280px: logo, tools and Menu button on the first row, the opened nav on the second. */
+.score-header .nav-toggle{grid-area:toggle;margin:0;min-height:38px}
+@media(max-width:1279px){
+  .score-header{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"brand . tools toggle" "nav nav nav nav";padding-block:8px}
+  .shell-nav{flex-wrap:wrap;justify-content:flex-start;padding:4px 0 2px}
+  .shell-nav a{padding:10px 14px}
+}
+@media(max-width:700px){
+  .score-header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand toggle" "tools tools" "nav nav"}
+  .header-tools{justify-content:flex-start;padding:6px 0}
+}
+
 /* ===== FFFL-04b · Managers (hybrid-managers.js) =====
    Scoped to #page-managers (inside #ported-page) or to new mg-* class names, so Home, Trends and the other views do not shift. The table keeps its natural width
    and scrolls inside its .table-region; the comparison cards sit side by side while there is room (auto-fit) and stack at 599px and below. */

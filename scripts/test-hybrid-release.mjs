@@ -178,9 +178,12 @@ check('every link to the original app targets classic.html, every in-app link ta
     }
   }
   assert.ok(toOriginal >= 20, 'original links found: ' + toOriginal);
-  assert.ok(/<a href="classic\.html">Original app<\/a>/.test(index), 'nav item');
-  assert.ok(index.includes('href="classic.html#odds">Open Playoff Trends in the original app</a>'));
-  assert.ok(index.includes('href="classic.html#seeding">Open Seeding in the original app</a>'));
+  // UI2: no Original app nav item (the footer keeps the link); every page header has one "View in original app" link (Managers two, Trends and Seeding one link whose fragment follows the mode).
+  assert.ok(!/<a href="classic\.html">Original app<\/a>/.test(index), 'no nav item');
+  assert.ok(index.includes('<a href="classic.html">Open the original app</a></footer>'), 'footer link');
+  assert.ok(index.includes('<a class="orig-link" id="trends-link" href="classic.html#odds">View in original app ↗</a>'));
+  assert.ok(js.includes("$('trends-link').hash = v === 'seeding' ? '#seeding' : '#odds';"), 'Seeding fragment is set by showView');
+  assert.equal((noHtmlComments(index).match(/<a class="orig-link"/g) || []).length, 21, '21 page-header links: 10 ported pages, 2 on Managers, 8 Front Office, 1 Trends/Seeding');
 });
 check('the link table, the Front Office fallback and the grades link follow the same rule', () => {
   assert.ok(js.includes("home: 'classic.html',"), "L.home opens the original");
