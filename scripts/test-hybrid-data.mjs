@@ -337,28 +337,28 @@ await checkAsync('mount: the template button alerts the original message at the 
 
 // ---------------------------------------------------------------- static checks of the preview files
 const html = read('index.html'), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
-check('Data & Settings page (FFFL-03e): h1, original link, Back to Home, no Refresh and no switching note in the wrapper, the container, inside #ported-page; Refresh is in the header', () => {
+check('Data & Settings page (FFFL-03e, UI2 page header): h1, "View in original app" link, no Back to Home, no Refresh and no switching note in the wrapper, the container, inside #ported-page; Refresh is in the header', () => {
   assert.ok(html.includes('<div id="page-updates" class="ported-view hidden">'));
   assert.ok(html.includes('<h1 class="pv-title">Data &amp; Settings</h1>'));
-  assert.ok(html.includes('<a class="button" href="classic.html#updates">Open Data &amp; Settings in the original app</a>'));
+  assert.ok(html.includes('<a class="orig-link" href="classic.html#updates">View in original app ↗</a>'));
   assert.ok(html.includes('<div id="updates" class="ported-body view">'));
   const iPage = html.indexOf('<div id="page-updates"'), iBox = html.indexOf('<div id="updates"'), page = html.slice(iPage, iBox);
-  assert.ok(page.includes('index.html#home">Back to Home</a>'));
+  assert.ok(!page.includes('Back to Home') && !page.includes('in the original app'), 'UI2: the Back to Home and Open-in-the-original-app pair is replaced by the one page-header link');
   assert.ok(!page.includes('Refresh') && !page.includes('<button') && !page.includes('updates-note') && !page.includes('Switching snapshots'), 'no Refresh button and no note in the wrapper');
   assert.ok(!html.includes('updates-refresh') && !html.includes('Switching snapshots is available'), 'the disabled Refresh and the note are gone from the page');
   const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
   assert.ok(header.includes('<button type="button" id="refresh" title="Refresh published data">Refresh</button>'), 'Refresh in the header tools');
-  assert.ok(header.indexOf('data-width="wide"') < header.indexOf('id="refresh"') && header.indexOf('id="refresh"') < header.indexOf('id="nav-toggle"'), 'next to Standard and Wide, before the Menu button');
+  assert.ok(header.indexOf('data-width="wide"') < header.indexOf('id="refresh"') && header.indexOf('id="refresh"') < header.indexOf('id="nav-toggle"'), 'after the Display popover (Standard and Wide), before the Menu button');
   assert.equal((html.match(/id="refresh"/g) || []).length, 1);
   assert.ok(iPage > html.indexOf('<section id="ported-page"') && iPage < html.indexOf('<section id="fo-page"'), 'inside #ported-page');
 });
-check('nav: Data item replaces Archive & Data; the Playoffs item covers three views; the aria-label adds Data & Settings and keeps the original-app phrase; the header comment lists it', () => {
+check('nav: Data item replaces Archive & Data; the Playoffs item covers four views (UI2); the aria-label adds Data & Settings and no longer names the original app (UI2: no Original app item); the header comment lists it', () => {
   assert.ok(html.includes('<a href="index.html#updates" id="nav-updates" data-views="updates">Data</a>'));
   assert.ok(!html.includes('Archive &amp; Data') && !html.includes('>Archive'));
-  assert.ok(html.includes('<a href="index.html#overview" id="nav-overview" data-views="overview seeding impact">Playoffs</a>'));
-  assert.ok(html.includes('<a href="index.html#trends" id="nav-trends" data-views="trends">Trends</a>'));
+  assert.ok(html.includes('<a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact">Playoffs</a>'));
+  assert.ok(!html.includes('id="nav-trends"') && html.includes('<a class="button" id="sub-trends" data-view="trends" href="index.html#trends">Playoff Trends</a>'), 'UI2: Trends is a Playoffs chip, not a nav item');
   const label = decode(html.match(/<nav class="shell-nav" aria-label="([^"]*)"/)[1]);
-  assert.ok(label.includes('Data & Settings') && /other links open the original app/.test(label));
+  assert.ok(label.includes('Data & Settings') && !/original app/i.test(label));
   assert.ok(html.slice(0, html.indexOf('<html')).includes('Data & Settings'));
 });
 check('route, PAGE entry, link table and Home button in hybrid-preview.js; mountData in both mount paths', () => {

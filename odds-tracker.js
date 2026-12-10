@@ -100,7 +100,7 @@ function render(){if(!el||!base)return;if(drag){pendingRender=true;return}if(el.
 
  const surface=fullscreenDialog??el;
  const expanded=Boolean(fullscreenSurface());
- const refreshButton='<button type="button" data-odds-refresh>Refresh history</button>';
+ const refreshButton='<button type="button" data-odds-refresh>Reload poll history</button>';
  const header=`<div class="trend-header"><h2>${displayMode==='seeding'?'Seeding & team outlooks':'Playoff Trends'}</h2>${refreshButton}</div>${status}`;
  const chartHeader=`<div class="trend-chart-header"><h3 class="trend-heading" id="trend-chart-title">${esc(metrics.find(([key])=>key===metric)[1])} over time</h3>
    <button type="button" data-trend-fullscreen aria-pressed="${expanded}">${expandMode?(expanded?'Close':'Expand chart'):expanded?'Exit fullscreen':'Fullscreen'}</button></div>`;

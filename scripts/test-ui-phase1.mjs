@@ -164,7 +164,7 @@ check('1.7 #updates table header cells may wrap; the region keeps its own scroll
 // ---------------------------------------------------------------- 1.10 labels
 check('1.10 index.html: "League awards" in the sub-nav and the original-app link; no "League Awards"; the unchanged-comments are corrected', () => {
   assert.ok(index.includes('id="sub-foawards" data-view="foawards" href="#foawards">League awards</a>'));
-  assert.ok(index.includes('Open League awards in the original app'));
+  assert.ok(index.includes('<a class="orig-link" href="classic.html#foawards">View in original app ↗</a>'), 'UI2: the page-header original-app link of League awards');
   assert.ok(!index.includes('League Awards'));
   assert.ok(!/unchanged front-office\.js|Front Office module \(FFFL-04a\), unchanged|Existing Trends module, unchanged logic/.test(index));
   assert.ok(index.includes('small shared Phase 1 edits') && index.includes('with small shared Phase 1 edits') && index.includes('odds-tracker.js has small shared Phase 1 edits'));
