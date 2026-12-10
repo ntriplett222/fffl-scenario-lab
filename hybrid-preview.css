@@ -437,6 +437,46 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 /* Home Quick odds: below 420px the decorative bar goes and the percentage stays, so Team, Make playoffs and Bye fit at 390px without sideways scrolling */
 @media(max-width:420px){[aria-label="Quick playoff odds"] .bar{display:none}}
 
+/* ===== UI4a · shared table component: sortable headers and Reset (enhanceTables in hybrid-preview.js; 4b adds its Columns button to .tx-bar) =====
+   .tx-sort is the header button (the look of Managers' former .mg-sort), th[aria-sort] carries the arrow, .tx-bar is the toolbar the helper adds before each region (.tx-reset inside it),
+   .tx-sorted marks a table that is not in its default order (a playoff cutoff line belongs to the default order only), .tx-all-bar holds "Reset all tables" on Data & Settings. */
+.tx-sort{min-height:0;padding:4px 2px;background:none;border:0;border-radius:3px;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;white-space:inherit;cursor:pointer}
+.tx-sort:hover{color:var(--teal)}
+th[aria-sort=ascending] .tx-sort::after{content:" ▲"}
+th[aria-sort=descending] .tx-sort::after{content:" ▼"}
+.lg-table.tx-sorted tr.cut td,.wi-result .simple-table.tx-sorted tr.cut td{border-top:0}
+.tx-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:0 0 6px}
+.tx-bar[hidden]{display:none}
+.tx-reset,.tx-reset-all{min-height:32px;padding:4px 12px;background:#112630;border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:13px;font-weight:600}
+.tx-reset:hover,.tx-reset-all:hover{border-color:var(--teal);color:var(--teal)}
+.tx-all-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+/* Long text (design 5): .tx-long is set by txLong on a column whose median cell text is over 40 characters (Grade basis, evidence, notes). The cut text was never clipped: front-office.css
+   (.fo-table td) and .simple-table set white-space:nowrap on every cell, so a prose column ran to thousands of pixels inside a scrolling region. These cells wrap within 24-36ch. */
+.tx-scroll th.tx-long,.tx-scroll td.tx-long{white-space:normal;width:36ch;min-width:24ch;max-width:36ch;overflow-wrap:break-word;line-height:1.35}
+/* Row heights (design 6): the Front Office grade tables had rows of two heights because a grade cell with an Injury adjustment disclosure stacked it under the grade mark (a column
+   flex). Mark, rank note and disclosure now sit in one row (the open disclosure takes its own line), and every cell is centred, so a closed row is as tall as the mark. */
+.fo-table td{vertical-align:middle}
+.fo-table td .fo-grade,.fo-table td .fo-grade-pair{vertical-align:middle}
+.fo-table .fo-grade-pair{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:.5rem;row-gap:.2rem}
+.fo-table .fo-grade-pair>small{white-space:nowrap}
+.fo-table .fo-baseline{margin:0;min-width:0}
+.fo-table .fo-baseline[open]{flex:1 1 100%}
+/* Focus row (design 7): .tx-focus is set by txFocus where a table has a Team column and its renderer marks no row; same look as tr.focused, pinned cell and gold inset included. */
+.tx-scroll tbody tr.tx-focus>td,.tx-scroll tbody tr.tx-focus>th{background:#173943}
+.tx-scroll tbody tr.tx-focus>:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+.tx-can tbody tr.tx-focus .tx-pin{background:#173943}
+.tx-can tr.tx-focus .tx-pin-first{box-shadow:inset 3px 0 0 var(--gold)}
+.tx-can tr.tx-focus .tx-pin-first.tx-pin-last{box-shadow:inset 3px 0 0 var(--gold),1px 0 0 #37515a}
+/* Header wrap (design 8): below 900px header labels wrap between words and never inside a word (a pinned Team header keeps Phase 3's rule). */
+@media(max-width:899px){
+  .tx-scroll th{white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:manual}
+  .tx-scroll .tx-sort{white-space:normal;overflow-wrap:inherit;word-break:normal;max-width:100%}
+  /* Help "?" (button.mh-info after the sort button): the Managers and Live impact th are nowrap (ID rules), so the "?" cannot wrap and the button sized itself to the whole cell; the button now leaves 28px for the space, margin and 18px "?" and never shrinks below its longest word, which is also what the cell's minimum width holds. */
+  .tx-scroll th:has(>.mh-info):not(.tx-pin) .tx-sort{max-width:calc(100% - 28px);min-width:min-content}
+  /* Lead column (first column pinned because the table has no Team column): it wears .tx-pin-team, whose Phase 3 rule above fixes the full 40% cap and would make a one-digit Week or # column 156px wide at 390; here the cap stays but the width follows the content, words wrap at spaces and a word longer than the cap is not split. */
+  .tx-scroll .tx-pin-lead.tx-pin-team{box-sizing:border-box;width:auto!important;min-width:0!important;max-width:calc(min(40vw,260px) - var(--tx-off,0px))!important;overflow-wrap:normal}
+}
+
 /* ===== FFFL-04b · Managers (hybrid-managers.js) =====
    Scoped to #page-managers (inside #ported-page) or to new mg-* class names, so Home, Trends and the other views do not shift. The table keeps its natural width
    and scrolls inside its .table-region; the comparison cards sit side by side while there is room (auto-fit) and stack at 599px and below. */
@@ -450,10 +490,6 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 #page-managers .mg-table input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--teal)}
 #page-managers .mg-table tr.focused td{background:#173943}
 #page-managers .mg-table tr.focused td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
-#page-managers .mg-sort{min-height:0;padding:4px 2px;background:none;border:0;border-radius:3px;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left}
-#page-managers .mg-sort:hover{color:var(--teal)}
-#page-managers th[aria-sort=ascending] .mg-sort::after{content:" ▲"}
-#page-managers th[aria-sort=descending] .mg-sort::after{content:" ▼"}
 #page-managers .mg-empty{padding:10px 0}
 .mg-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px;min-width:0;align-items:start}
 .mg-card{min-width:0;padding:14px;background:#0f2630;border:1px solid #405c65;border-radius:10px}

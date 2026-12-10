@@ -206,8 +206,8 @@ check('Display: the label is built from the width, the buttons set the same widt
   assert.ok(js.includes("if (e.key === 'Escape' && !pop.hidden) setOpen(false, true);") && js.includes('if (!open && focusBack) btn.focus();'));
   assert.ok(js.includes('if (pop.hidden || pop.contains(e.target) || btn.contains(e.target)) return;'), 'outside click');
   assert.ok(js.includes('safeSet({ team: ui.team, width: ui.width, phase: ui.userPhase ? ui.phase : null })'), 'same stored fields');
-  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 2, 'the two existing writes only');
-  assert.equal((js.match(/'fffl-/g) || []).length, 2, 'two quoted fffl- keys');
+  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3, 'the two existing writes plus the UI4a table write (tableSave)');
+  assert.equal((js.match(/'fffl-/g) || []).length, 3, 'two quoted fffl- keys plus the UI4a fffl-table-v1: prefix');
   assert.deepEqual([...new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]))].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);
   assert.ok(/body\.standard\{--max:1160px\}/.test(css) && /--max:1500px/.test(css), 'Standard 1160, Wide 1500');
   assert.ok(!/max-width:(1280|1100|1850)px/.test(css.replace(/@media\([^)]*\)/g, '')), 'the old per-family widths are gone');

@@ -346,9 +346,9 @@ check('script order and mounts: scenario < league < managers < impact < metric-h
   assert.ok(js.includes('impact.open()'), 'entry opens the view');
   assert.ok(js.includes('FFFL_HYBRID_IMPACT'), 'mounts the module');
 });
-check('storage: hybrid-preview.js keeps exactly two writes and two keys; no new key, no field', () => {
-  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 2, 'the two existing writes only');
-  assert.equal((js.match(/'fffl-/g) || []).length, 2, 'two quoted fffl- keys');
+check('storage: hybrid-preview.js keeps its two keys and no new field; the only addition is the UI4a table key family (fffl-table-v1:)', () => {
+  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3, 'the two existing writes plus the UI4a table write (tableSave)');
+  assert.equal((js.match(/'fffl-/g) || []).length, 3, 'two quoted fffl- keys plus the UI4a fffl-table-v1: prefix');
   const keys = new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]));
   assert.deepStrictEqual([...keys].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);
 });

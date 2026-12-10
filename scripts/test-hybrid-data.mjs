@@ -441,9 +441,9 @@ check('Data layout (regression): the original two-column grid and its one-column
   const iOne = css.indexOf('@media(max-width:760px){#updates{grid-template-columns:minmax(0,1fr);gap:10px}}');
   assert.ok(iNew > 0 && iGrid > iNew && iPanel > iGrid && iOne > iPanel && iImpact > iOne, 'present, in this order, before FFFL-03c');
 });
-check('storage: hybrid-preview.js keeps exactly two writes and two keys', () => {
-  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 2);
-  assert.equal((js.match(/'fffl-/g) || []).length, 2);
+check('storage: hybrid-preview.js keeps its two keys and writes only them plus the UI4a table key family (fffl-table-v1:)', () => {
+  assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3);
+  assert.equal((js.match(/'fffl-/g) || []).length, 3);
   assert.deepStrictEqual([...new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]))].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);
 });
 check('CSS: the new block sits before the Live impact block, its comment names neither FFFL-03c nor FFFL-04b, every rule is scoped and none sets text-transform', () => {

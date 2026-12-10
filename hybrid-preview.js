@@ -24,7 +24,7 @@
    One shared input for every view (FFFL-03a choice A), built like app.js refresh(): data/season-2026.json validated by FFFL.validate, then
    FFFL_ESPN.apply with data/espn-current.json when it loads and applies; otherwise the snapshot alone; bundled data/embedded.js is the offline
    fallback. The original's fffl-published cache is neither read nor written. Home's starter projections therefore come from the overlay.
-   Storage (this page writes exactly these): its own key fffl-hybrid-preview-v1 (Home preferences), the Trends key fffl-trends-<season>
+   Storage (this page writes exactly these): its own key fffl-hybrid-preview-v1 (Home preferences), one key per data table in the family fffl-table-v1:<table id> (UI4a: {sort:{col,dir}}, written by the table component below), the Trends key fffl-trends-<season>
    (written only by odds-tracker.js; this file never touches it), and the `focus` field of the original app's fffl-portal-v1 (FFFL-03a choice B):
    when the user changes team, the current fffl-portal-v1 object is read, only `focus` is set, and it is written back (width, favorites and every
    other field are kept; an absent key becomes {"focus":...}; unparseable text is left alone). Picks and scenarios are never persisted.
@@ -82,6 +82,21 @@
   }
   function safeGet(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function safeSet(obj) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(obj)); } catch (e) { /* storage blocked: choice lasts this visit only */ } }
+  // Table component storage (UI4a): one key per table, fffl-table-v1:<table id>, value {sort:{col:<header text>, dir:'best'|'reverse'}}. Reading is safeGet(TABLE_PREFIX + id).
+  // A null sort removes the key. Every call is in try/catch: with storage blocked a table still sorts, for this visit only.
+  var TABLE_PREFIX = 'fffl-table-v1:';
+  function tableSave(id, sort) {
+    try {
+      if (sort) localStorage.setItem(TABLE_PREFIX + id, JSON.stringify({ sort: { col: sort.col, dir: sort.dir } }));
+      else localStorage.removeItem(TABLE_PREFIX + id);
+    } catch (e) { /* storage blocked: the sort lasts this visit only */ }
+  }
+  function tableKeys() {
+    var out = [], i, k;
+    try { for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (k && k.indexOf(TABLE_PREFIX) === 0) out.push(k); } } catch (e) { return []; }
+    return out;
+  }
+  function tableClearAll() { tableKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } }); }
   // Skip saving until the team is known, so a stored team is never overwritten with null.
   function savePrefs() { if (ui.team == null) return; safeSet({ team: ui.team, width: ui.width, phase: ui.userPhase ? ui.phase : null }); }
   // Shared team focus (choice B): read-merge-write of only the `focus` field of the original app's key. The merge itself is
@@ -1216,8 +1231,23 @@
     if (more) more.addEventListener('click', function () { openSheet(more, 'More', fillMore); });
   }
 
-  /* ---- Shared table helper (UI3, design 7): the base for Phase 4's table component ----
-     One helper and one class family serve every wide table; there is no per-table code. enhanceTables(root) finds each table inside a horizontally scrollable
+  /* ---- Shared table helper (UI3, design 7) and table component (UI4a): the base for Phase 4's table component ----
+     UI4a part (sorting, Reset, saved sort): enhanceTables also makes every header of a component table a button.tx-sort inside its th (the label moves into the button; a metric-help
+     "?" button stays beside it), shows the sort as aria-sort on the active th only (the arrow comes from CSS) and cycles three states per header: first click best first, second click
+     reversed, third click back to the table's default order (the order as rendered, remembered per row set in txIdx). Best first: team and other text A-Z (the sortTeamsAZ rule,
+     which ignores case and a leading "The"), rank/seed/place/pick/week/# columns lowest first, every other numeric column highest first; "—" and blank cells are always last and ties keep
+     the default order. Numbers are read from the cell text (%, pts, pp, +, − and -, records "7–6" by wins then fewer losses, grades "B 85.95" by the number, arrows, streaks W3/L2).
+     Rows whose cell count differs from the header are decorations of the default order and are hidden while a sort is on; a row class "cut" keeps its place and only its line is hidden
+     (.tx-sorted). Above each region the helper adds a toolbar (.tx-bar, a sibling before the region) holding "Reset table", shown only while the table differs from its default; the
+     toolbar is the place 4b adds its Columns button. The state of a table is {col, dir} under the table id (see txTableId), in memory and in fffl-table-v1:<id> (tableSave).
+     Re-applying: after every render the same pass sorts the new rows again; reordering rows is itself a childList mutation, so a pass touches the DOM only when the order, a
+     button, an attribute or the toolbar is actually different (a pass over a settled table changes nothing, hence no observer loop), and a Front Office dropdown is pushed at most
+     3 times in a row for one table. Two dropdown pairs are kept in step with their headers through TX_SYNC (the only per-table knowledge here).
+     Wide tables, rows and focus (UI4a): a column whose median cell text is over TX_LONG characters gets .tx-long on its cells and header and wraps in the CSS (txLong); a region that
+     scrolls sideways and has no Team column pins its first column with the Team-column classes plus .tx-pin-lead (txPin, measured with every pin removed); where a table has a Team column
+     and its renderer marks no row, the focus team's row gets .tx-focus by name (txFocus, also on the #team-focus change event); the CSS lets header labels wrap between words below
+     900px and keeps the rows of the Front Office grade tables to one height. All of it hangs on the same class family, so 4b (Columns menu, reordering) extends the same pass.
+     UI3 part: One helper and one class family serve every wide table; there is no per-table code. enhanceTables(root) finds each table inside a horizontally scrollable
      region (TX_REGIONS) and marks the region .tx-scroll. It pins the Team column (or the row-header column of a team table) with .tx-pin and .tx-pin-team, and
      a narrow rank or seed column directly before it with .tx-pin-rank (.tx-pin-first and .tx-pin-last mark the outer cells); the CSS makes them position:sticky.
      The left offset of the Team cells is the measured width of the rank column, kept in the inline left and in --tx-off on the table.
@@ -1234,11 +1264,11 @@
     region.classList.toggle('tx-can', can);
     region.classList.toggle('can-scroll-right', can && region.scrollLeft + region.clientWidth < region.scrollWidth - 1);
   }
-  function txPin(table) {
+  function txPin(table, region) {
     var head = table.tHead && table.tHead.rows && table.tHead.rows[0], heads = head ? Array.prototype.slice.call(head.cells) : [], n = heads.length;
     var team = -1, rank = -1, rows = [], first, i, w = 0;
     Array.prototype.forEach.call(table.querySelectorAll('.tx-pin'), function (c) {
-      c.classList.remove('tx-pin', 'tx-pin-team', 'tx-pin-rank', 'tx-pin-first', 'tx-pin-last');
+      c.classList.remove('tx-pin', 'tx-pin-team', 'tx-pin-lead', 'tx-pin-rank', 'tx-pin-first', 'tx-pin-last');
       c.style.left = '';
     });
     table.style.removeProperty('--tx-off');
@@ -1248,7 +1278,14 @@
       first = table.tBodies[0].rows[0].cells[0];
       if (first && first.tagName === 'TH' && first.getAttribute('scope') === 'row') team = 0;   // a team table whose first column names the teams without a Team header
     }
-    if (team < 0) return;
+    if (team < 0) {
+      // UI4a: no Team column. A region that scrolls sideways (measured here, with every pin removed above, so the answer does not depend on the pin) pins its first column with
+      // the Team-column classes (same sticky, solid background and 40% cap below 900px) plus .tx-pin-lead.
+      if (n > 1 && region && region.scrollWidth > region.clientWidth + 1) {
+        rows.forEach(function (r) { r.cells[0].classList.add('tx-pin', 'tx-pin-team', 'tx-pin-lead', 'tx-pin-first', 'tx-pin-last'); });
+      }
+      return;
+    }
     if (team > 0) {
       var body = rows.filter(function (r) { return r.parentNode !== table.tHead; });
       if (TX_RANK.test(txText(heads[team - 1])) || (body.length && body.every(function (r) { return TX_SHORT.test(txText(r.cells[team - 1])); }))) rank = team - 1;
@@ -1265,15 +1302,326 @@
       table.style.setProperty('--tx-off', w + 'px');
     }
   }
+  // ---- UI4a: sorting, Reset table, saved sort ----
+  // Dropdown sync (design 2): the only per-table knowledge of the component. For each table (by its id, see txTableId): field = the id of the select whose value names the measure, dir = the
+  // id of the Direction select (null: none), dflt = the module's own default value of the field select (front-office.js:6: sort 'lineupEfficiencyPct' and descending; draftSort 'pick'),
+  // cols = select value -> header text. Leaderboard (League comparison, #foleague): #foSort + #foDirection; "desc" (Highest first) is best first, "asc" is the reversed state. The
+  // Points scored and Acquisition utilization columns are inserted by front-office.js (keyCol) while their measure is chosen. Draft & keepers (#fodraft): #foDraftSort only (no direction
+  // select), so the reversed state of its columns sorts the rendered rows in place. A header click sets the select(s) and dispatches a bubbling change (front-office.js:267 then renders);
+  // a user change of a select is mirrored into the table state first (capture listener); any other column sorts in place and leaves the selects as they are.
+  var TX_SYNC = [
+    { id: 'foleague:League comparison', field: 'foSort', dir: 'foDirection', dflt: 'lineupEfficiencyPct', cols: {
+      lineupEfficiencyPct: 'Lineup efficiency', draftRoundPeerMeanDelta: 'Draft value vs. round peers', recoverablePoints: 'Recoverable', hindsightReversibleLosses: 'Reversible losses',
+      scheduleLuckWins: 'Schedule luck', acquisitionUtilizationPct: 'Acquisition utilization', points: 'Points scored' } },
+    { id: 'fodraft:Draft and keeper report', field: 'foDraftSort', dir: null, dflt: 'pick', cols: { pick: 'Pick', points: 'Starter pts', delta: 'Draft value vs. round peers' } }
+  ];
+  // Lowest first besides TX_RANK: pick, week, W<n> (a week's rank column) and a projected rank. Everything else numeric is highest first.
+  var TX_LOW = /^(pick|week|w\d+|(w\d+ )?projected rank)$/i;
+  var TX_BADGE = '.pv-chip, .wi-note-tag, .mh-info, [aria-hidden="true"]';   // chips, notes and help buttons are not part of a cell's value
+  var txMem = {}, txIdx = new WeakMap(), txTries = {}, txSyncing = false, txRestore = null, txRestoreTries = 0;
+  // Table id = view id + ':' + name. View id: the page id without "page-" for a .ported-view or .fo-view (scenario, standings, managers, updates, foleague ...), "home" for the Home
+  // view, "seeding" for the Seeding matrix and "trends" for the other Trends tables. Name: the region's aria-label, else the table caption, else the summary of the enclosing details,
+  // else "table-<n>" (n counts the unnamed tables of the view in page order); a second table with the same id gets " (2)". Whitespace is collapsed, 80 characters at most.
+  function txName(s) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, 80); }
+  function txViewId(table) {
+    var v = table.closest('.ported-view, .fo-view');
+    if (v && v.id) return v.id.replace(/^page-/, '');
+    if (table.closest('#home-view')) return 'home';
+    if (table.closest('#trends-page')) return table.closest('.odds-heat-scroll') ? 'seeding' : 'trends';
+    return 'page';
+  }
+  function txTableId(table, region, seen) {
+    var view = txViewId(table), name = txName(region.getAttribute && region.getAttribute('aria-label')), d, s, id;
+    if (!name && table.caption) name = txName(txText(table.caption));
+    if (!name) { d = table.closest('details'); s = d && d.querySelector('summary'); if (s) name = txName(txText(s)); }
+    if (!name) { seen['#' + view] = (seen['#' + view] || 0) + 1; name = 'table-' + seen['#' + view]; }
+    id = view + ':' + name;
+    seen[id] = (seen[id] || 0) + 1;
+    return seen[id] > 1 ? id + ' (' + seen[id] + ')' : id;
+  }
+  function txMapFor(id) { return TX_SYNC.filter(function (m) { return m.id === id; })[0] || null; }
+  function txGet(id) {
+    var s;
+    if (!Object.prototype.hasOwnProperty.call(txMem, id)) {
+      s = safeGet(TABLE_PREFIX + id);
+      txMem[id] = s && s.sort && typeof s.sort.col === 'string' && (s.sort.dir === 'best' || s.sort.dir === 'reverse') ? { col: s.sort.col, dir: s.sort.dir } : null;
+    }
+    return txMem[id];
+  }
+  function txSet(id, sort) { txMem[id] = sort || null; tableSave(id, sort || null); }
+  // A cell's value text: the text without chips, notes and help buttons.
+  function txVal(c) {
+    var k;
+    if (!c.querySelector || !c.querySelector(TX_BADGE)) return txText(c);
+    k = c.cloneNode(true);
+    Array.prototype.forEach.call(k.querySelectorAll(TX_BADGE), function (n) { n.parentNode.removeChild(n); });
+    return txText(k);
+  }
+  // null = blank ("—", "–", "-", "…", "N/A", empty); {v} = a number; {s} = text. hdr is the header text (a streak and a "weeks" range read differently).
+  function txParse(s, hdr) {
+    var m, v;
+    if (s === '' || /^(—|–|-|…|n\/a)$/i.test(s)) return null;
+    s = s.replace(/(\d),(?=\d{3}\b)/g, '$1');
+    if (/streak/i.test(hdr) && (m = /^([WLT])(\d+)$/.exec(s))) return { v: m[1] === 'W' ? +m[2] : m[1] === 'L' ? -m[2] : 0 };
+    if (!/weeks?|window/i.test(hdr) && (m = /^(\d+)\s*[–-]\s*(\d+)(?:\s*[–-]\s*\d+)?$/.exec(s))) return { v: m[1] * 1000 - m[2] };   // record: wins, then fewer losses
+    if ((m = /^[A-F][+−-]?\s+(\d+(?:\.\d+)?)/.exec(s))) return { v: +m[1] };   // a grade: "B 85.95" by the number
+    m = /^([<>≈~#↑↓▲▼]|W(?=\d))?\s*([+−-])?\s*(\d+(?:\.\d+)?|\.\d+)\s*(%|pp|pts?|points?|seeds?|wins?|losses|departures)?$/i.exec(s);
+    if (!m) return { s: s };
+    v = +m[3];
+    if (m[2] === '−' || m[2] === '-' || m[1] === '↓' || m[1] === '▼') v = -v;
+    if (m[1] === '<') v -= 1e-6; else if (m[1] === '>') v += 1e-6;
+    return { v: v };
+  }
+  // The shared A-Z order of team names (FFFL_ODDS_TRACKER.sortTeamsAZ: case ignored, a leading "The" ignored, then the id), with the same rule here if odds-tracker.js is absent.
+  function txAZ(list) {
+    var T = globalThis.FFFL_ODDS_TRACKER, key = function (t) { return String(t.name == null ? '' : t.name).trim().toLowerCase().replace(/^the\s+/, ''); };
+    if (T && typeof T.sortTeamsAZ === 'function') return T.sortTeamsAZ(list);
+    return list.slice().sort(function (a, b) { return key(a).localeCompare(key(b), 'en', { sensitivity: 'base' }) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+  }
+  // Column i of the data rows (in default order): {h, kind:'num'|'text', low, vals} with vals null for a blank cell.
+  function txCol(heads, i, data) {
+    var h = txVal(heads[i]), parsed = data.map(function (r) { return txParse(txVal(r.cells[i]), h); }), num = parsed.some(Boolean) && parsed.every(function (p) { return !p || p.v !== undefined; });
+    return { h: h, kind: num ? 'num' : 'text', low: TX_RANK.test(h) || TX_LOW.test(h),
+      vals: parsed.map(function (p) { return !p ? null : num ? p.v : p.s !== undefined ? p.s : String(p.v); }) };
+  }
+  // true when the first (best) state of the column runs upwards (A-Z, lowest first).
+  function txBestAsc(col) { return col.kind === 'num' ? col.low : true; }
+  // The data rows in the order of a state, blanks last, ties in default order (data is in default order, so the position k is the tie-break).
+  function txSorted(col, data, dir) {
+    var asc = txBestAsc(col) === (dir === 'best'), live = [], blank = [], by = {}, pad = function (k) { return String(100000 + k); };
+    data.forEach(function (r, k) { if (col.vals[k] == null) blank.push(r); else live.push({ r: r, k: k }); });
+    if (col.kind === 'num') {
+      live.sort(function (a, b) { return (asc ? col.vals[a.k] - col.vals[b.k] : col.vals[b.k] - col.vals[a.k]) || a.k - b.k; });
+    } else {
+      live.forEach(function (x) { by[pad(asc ? x.k : 99999 - x.k)] = x; });
+      live = txAZ(live.map(function (x) { return { name: col.vals[x.k], id: pad(asc ? x.k : 99999 - x.k) }; }));
+      if (!asc) live.reverse();
+      live = live.map(function (t) { return by[t.id]; });
+    }
+    return live.map(function (x) { return x.r; }).concat(blank);
+  }
+  function txSwap(a, b) {
+    var pa = a.parentNode, pb = b.parentNode, na = a.nextSibling, nb = b.nextSibling;
+    if (na === b) pa.insertBefore(b, a); else if (nb === a) pb.insertBefore(a, b); else { pb.insertBefore(a, nb); pa.insertBefore(b, na); }
+  }
+  function txButton(th) {
+    var b = th.querySelector('.tx-sort'), kids;
+    if (b) return b;
+    kids = Array.prototype.filter.call(th.childNodes, function (c) {
+      return !(c.nodeType === 1 && c.classList.contains('mh-info')) && !(c.nodeType === 3 && !c.textContent.trim());
+    });
+    b = el('button', 'tx-sort'); b.type = 'button';
+    th.insertBefore(b, kids[0] || th.firstChild);
+    kids.forEach(function (c) { b.appendChild(c); });
+    return b;
+  }
+  function txVisible(table) { return typeof table.getClientRects === 'function' && table.getClientRects().length > 0; }
+  // Dropdown helpers. The selects live in the table's page wrapper (.fo-view); the module re-renders on every change, so a select is found again after each dispatch.
+  function txSelect(table, id) { var v = id && table.closest('.fo-view'); return v ? v.querySelector('#' + id) : null; }
+  function txDdRead(table, map) {
+    var f = txSelect(table, map.field), d = txSelect(table, map.dir);
+    return f ? { field: f.value, desc: d ? d.value !== 'asc' : true } : null;
+  }
+  function txDdSort(map, dd) { return dd && map.cols[dd.field] ? { col: map.cols[dd.field], dir: dd.desc ? 'best' : 'reverse' } : null; }
+  // The select values a state asks for: null state = the module's default; a column outside the mapping = null (leave the selects as they are).
+  function txProject(map, sort) {
+    var f;
+    if (!sort) return { field: map.dflt, desc: true };
+    for (f in map.cols) if (map.cols[f] === sort.col) return { field: f, desc: map.dir ? sort.dir === 'best' : true };
+    return null;
+  }
+  // Sets the selects to want, one change event each (a bubbling change, as a user's choice). Returns true when at least one event was dispatched.
+  // The first change makes the module replace the view's content, so the stale table can no longer reach the second select: the page wrapper (.fo-view, or the document) is
+  // resolved once before the first dispatch and each select is looked up again by id inside it. Afterwards both selects are checked: a select that was not dispatched
+  // (it was not there yet) and is still off gets one more round; a select that was dispatched is never dispatched twice, so a module that ignores the change costs one event.
+  function txPush(table, map, want) {
+    var view = table.closest('.fo-view'), changed = false, round, pairs = [[map.field, want.field, false], [map.dir, want.desc ? 'desc' : 'asc', false]];
+    function find(id) { return id ? (view ? view.querySelector('#' + id) : $(id)) : null; }
+    function off() { return pairs.some(function (p) { var s = !p[2] && find(p[0]); return s && s.value !== p[1]; }); }
+    for (round = 0; round < 2 && off(); round++) {
+      pairs.forEach(function (p) {
+        var sel = p[2] ? null : find(p[0]);
+        if (!sel || sel.value === p[1]) return;
+        sel.value = p[1];
+        if (sel.value !== p[1]) return;   // no such option: give up rather than loop
+        p[2] = true;
+        txSyncing = true;
+        try { sel.dispatchEvent(new Event('change', { bubbles: true })); } finally { txSyncing = false; }
+        changed = true;
+      });
+    }
+    return changed;
+  }
+  function txBar(region, id, differs) {
+    var bar = region.previousElementSibling, b;
+    if (!bar || !bar.classList || !bar.classList.contains('tx-bar')) {
+      bar = el('div', 'tx-bar'); b = el('button', 'tx-reset', 'Reset table'); b.type = 'button';
+      add(bar, b);
+      region.parentNode.insertBefore(bar, region);
+    }
+    if (bar.getAttribute('data-tx-for') !== id) bar.setAttribute('data-tx-for', id);
+    b = bar.querySelector('.tx-reset');
+    if (b && b.hidden === differs) b.hidden = !differs;
+    b = !Array.prototype.some.call(bar.children, function (c) { return !c.hidden; });
+    if (bar.hidden !== b) bar.hidden = b;
+  }
+  // Long text (design 5): a column whose median cell text is longer than TX_LONG characters is prose (Grade basis, evidence, notes). Its cells and header get .tx-long, which the CSS lets
+  // wrap within 24-36ch instead of running on one line (front-office.css and .simple-table set white-space:nowrap on every cell). Grade marks (.fo-grade) count as short, whatever
+  // their disclosure text says. The class is only set or cleared when it differs, so a settled table is not touched.
+  var TX_LONG = 40;
+  function txLong(heads, data) {
+    heads.forEach(function (th, k) {
+      var lens = [], med, long;
+      data.forEach(function (r) {
+        var c = r.cells[k], t = c.textContent.trim();
+        if (t !== '' && !/^(—|–|-)$/.test(t)) lens.push(c.querySelector('.fo-grade') ? 0 : t.length);
+      });
+      lens.sort(function (a, b) { return a - b; });
+      med = lens.length ? lens[Math.floor(lens.length / 2)] : 0;
+      long = med > TX_LONG;
+      [th].concat(data.map(function (r) { return r.cells[k]; })).forEach(function (c) { if (c.classList.contains('tx-long') !== long) c.classList.toggle('tx-long', long); });
+    });
+  }
+  // Focus row (O1, design 7): the focus team's display name (the Team select's team list: st.standings, else the selected option of #team-focus).
+  function txFocusName() {
+    var t = typeof st !== 'undefined' && typeof ui !== 'undefined' && st.standings && ui.team != null ? st.standings.byId[ui.team] : null, sel, o;
+    if (t && t.name) return t.name;
+    sel = $('team-focus'); o = sel && sel.selectedOptions && sel.selectedOptions[0];
+    return o && !sel.disabled ? o.textContent : '';
+  }
+  // Names compare without case, spaces beyond one, a trailing "(focus)" or chip text (chips are dropped by txVal), so Seeding's CSS-uppercased names match as well.
+  function txNorm(s) { return String(s || '').replace(/\s+/g, ' ').replace(/\s*\(focus\)$/i, '').trim().toLowerCase(); }
+  // Where a table has a Team column (header "Team", else a row-header first column) and no row is marked focused or watched by its renderer, the focus team's row gets .tx-focus (the
+  // CSS gives it the look of tr.focused, pinned cell included). A table with its own marks is left alone and loses a mark the helper set before. It follows the Team focus: txSchedule
+  // runs on the #team-focus change event and after every render.
+  function txFocus(heads, data) {
+    var team = -1, i, name = txNorm(txFocusName()), own = false;
+    for (i = 0; i < heads.length; i++) if (/^team$/i.test(txText(heads[i]))) { team = i; break; }
+    if (team < 0 && data[0] && data[0].cells[0].tagName === 'TH' && data[0].cells[0].getAttribute('scope') === 'row') team = 0;
+    if (team < 0) return;
+    data.forEach(function (r) { if (r.classList.contains('focused') || r.classList.contains('watched')) own = true; });
+    data.forEach(function (r) {
+      var on = !own && name !== '' && txNorm(txVal(r.cells[team])) === name;
+      if (r.classList.contains('tx-focus') !== on) r.classList.toggle('tx-focus', on);
+    });
+  }
+  // One table of a region: header buttons, aria-sort, the saved or chosen sort, the toolbar. Skipped for anything that is not a real DOM table.
+  function txSort(table, region, seen) {
+    var head = table.tHead && table.tHead.rows && table.tHead.rows[0], heads, id, st, eff = null, map, dd = null, rows = [], data, cur, deco = [], cols = [], ci = -1, di = -1, ds, local, want, ps, desired, i, j, n, col;
+    if (typeof table.closest !== 'function' || !head || !table.tBodies) return;
+    heads = Array.prototype.slice.call(head.cells); n = heads.length;
+    if (!n || heads.some(function (h) { return h.colSpan > 1; })) return;
+    id = txTableId(table, region, seen);
+    if (table.getAttribute('data-tx-id') !== id) table.setAttribute('data-tx-id', id);
+    Array.prototype.forEach.call(table.tBodies, function (b) { Array.prototype.forEach.call(b.rows, function (r) { rows.push(r); }); });
+    j = 0;
+    rows.forEach(function (r) { if (txIdx.has(r)) j = Math.max(j, txIdx.get(r) + 1); });
+    rows.forEach(function (r) { if (!txIdx.has(r)) txIdx.set(r, j++); });
+    cur = rows.filter(function (r) { return r.cells.length === n; });
+    rows.forEach(function (r) { if (r.cells.length !== n) deco.push(r); });
+    data = cur.slice().sort(function (a, b) { return txIdx.get(a) - txIdx.get(b); });
+    heads.forEach(function (th, k) {
+      var ok = data.some(function (r) { return r.cells[k].textContent.trim() !== ''; }), h = txVal(th);
+      if (ok) txButton(th);
+      cols[k] = { h: h, ok: ok };
+    });
+    txLong(heads, data);
+    txFocus(heads, data);
+    st = txGet(id);
+    if (st) for (i = 0; i < n; i++) if (cols[i].ok && cols[i].h === st.col) { ci = i; eff = st; break; }   // a saved column that no longer exists is ignored
+    map = txMapFor(id);
+    if (map) dd = txDdRead(table, map);
+    // A saved measure whose column exists only while it is selected (Points scored, Acquisition utilization) is pushed to the selects although its column is not rendered yet;
+    // the pass after the module's render then finds the column and shows its arrow.
+    ps = eff || (map && st && txProject(map, st) ? st : null);
+    if (map && ps && (txTries[id] || 0) < 3 && txVisible(table) && (want = txProject(map, ps)) && txPush(table, map, want)) {
+      txTries[id] = (txTries[id] || 0) + 1;   // the module has re-rendered: the next pass finishes this table
+      txSchedule();
+      return;
+    }
+    if (!(map && ps && (txTries[id] || 0) >= 3)) txTries[id] = 0;
+    local = !!eff && !(map && txProject(map, eff) && (map.dir || eff.dir === 'best'));
+    ds = eff || (map ? txDdSort(map, dd) : null);
+    if (ds) for (i = 0; i < n; i++) if (cols[i].ok && cols[i].h === ds.col) { di = i; break; }
+    heads.forEach(function (th, k) {
+      var asc, v;
+      if (k === di) {
+        col = txCol(heads, k, data);
+        asc = txBestAsc(col) === (ds.dir === 'best');
+        v = asc ? 'ascending' : 'descending';
+        if (th.getAttribute('aria-sort') !== v) th.setAttribute('aria-sort', v);
+      } else if (th.hasAttribute('aria-sort')) th.removeAttribute('aria-sort');
+    });
+    desired = local ? txSorted(txCol(heads, ci, data), data, eff.dir) : data;
+    for (i = 0; i < cur.length; i++) {
+      if (cur[i] === desired[i]) continue;
+      j = cur.indexOf(desired[i], i);
+      txSwap(cur[i], cur[j]);
+      cur[j] = cur[i]; cur[i] = desired[i];
+    }
+    deco.forEach(function (r) { if (r.hidden !== local) r.hidden = local; });
+    if (table.classList.contains('tx-sorted') !== local) table.classList.toggle('tx-sorted', local);
+    txBar(region, id, !!eff);
+  }
+  // A header click: the next state of the cycle (none -> best -> reverse -> default), saved, pushed to the dropdowns of a mapped table; the pass does the rest.
+  function txClick(btn) {
+    var th = btn.closest('th'), table = th && th.closest('table'), id = table && table.getAttribute('data-tx-id'), col, cur, map, dd, next;
+    if (!id) return;
+    col = txVal(th); cur = txGet(id); map = txMapFor(id);
+    if (cur && cur.col !== col) cur = null;
+    if (!cur && !txGet(id) && map) { dd = txDdSort(map, txDdRead(table, map)); if (dd && dd.col === col) cur = dd; }   // the shown dropdown order counts as the current state
+    next = !cur ? { col: col, dir: 'best' } : cur.dir === 'best' ? { col: col, dir: 'reverse' } : null;
+    txSet(id, next); txTries[id] = 0;
+    txRestore = { id: id, col: col }; txRestoreTries = 0;
+    if (map && txProject(map, next)) txPush(table, map, txProject(map, next));
+    txSchedule();
+  }
+  function txResetTable(btn) {
+    var bar = btn.closest('.tx-bar'), region = bar && bar.nextElementSibling, table = region && region.querySelector('table'), id = bar && bar.getAttribute('data-tx-for'), map = id && txMapFor(id);
+    if (!id) return;
+    txSet(id, null); txTries[id] = 0;
+    if (map && table) txPush(table, map, txProject(map, null));
+    txSchedule();
+  }
+  // Data & Settings: "Reset all tables" clears every fffl-table-v1: key and resets the open tables (and the dropdowns of the two synced tables).
+  function txResetAll() {
+    tableClearAll(); txMem = {}; txTries = {};
+    Array.prototype.forEach.call(document.querySelectorAll('.tx-bar'), function (bar) {
+      var region = bar.nextElementSibling, table = region && region.querySelector('table'), map = txMapFor(bar.getAttribute('data-tx-for'));
+      if (map && table) txPush(table, map, txProject(map, null));
+    });
+    txSchedule();
+  }
+  function txAllBar() {
+    var page = $('page-updates'), u = $('updates'), bar, b;
+    if (!page || !u || page.querySelector('.tx-all-bar')) return;
+    bar = el('div', 'tx-all-bar'); b = el('button', 'tx-reset-all', 'Reset all tables'); b.type = 'button';
+    add(bar, b, el('span', 'pv-small', 'Restores the default order of every table and clears the saved table settings.'));
+    page.insertBefore(bar, u);
+  }
+  // After a pass: the Reset all control, and keyboard focus back on the header button that was pressed when a re-render replaced it.
+  function txFinish() {
+    var found = null;
+    if (typeof document.getElementById !== 'function') return;
+    txAllBar();
+    if (!txRestore) return;
+    Array.prototype.forEach.call(document.querySelectorAll('table[data-tx-id]'), function (t) {
+      if (found || t.getAttribute('data-tx-id') !== txRestore.id) return;
+      Array.prototype.forEach.call(t.querySelectorAll('.tx-sort'), function (b) { if (!found && txVal(b.parentNode) === txRestore.col) found = b; });
+    });
+    if (found && (!document.activeElement || document.activeElement === document.body)) found.focus({ preventScroll: true });
+    if (found || ++txRestoreTries > 3) txRestore = null;
+  }
   function enhanceTables(root) {
-    var host = root || document;
+    var host = root || document, seen = {};
     if (!host || typeof host.querySelectorAll !== 'function') return;
     Array.prototype.forEach.call(host.querySelectorAll(TX_REGIONS), function (region) {
       if (!region.classList || typeof region.querySelectorAll !== 'function') return;
       region.classList.add('tx-scroll');
-      Array.prototype.forEach.call(region.querySelectorAll('table'), txPin);
+      Array.prototype.forEach.call(region.querySelectorAll('table'), function (t) { txSort(t, region, seen); txPin(t, region); });
       txState(region);
     });
+    txFinish();
   }
   function txSchedule() {
     if (txQueued) return;
@@ -1290,6 +1638,25 @@
     }
     window.addEventListener('resize', txSchedule);
     window.addEventListener('load', txSchedule);
+    // UI4a: header buttons, Reset table and Reset all tables (delegated, so a re-render needs no new listener).
+    document.addEventListener('click', function (e) {
+      var b = e.target && typeof e.target.closest === 'function' ? e.target.closest('.tx-sort, .tx-reset, .tx-reset-all') : null;
+      if (!b) return;
+      if (b.classList.contains('tx-sort')) txClick(b); else if (b.classList.contains('tx-reset')) txResetTable(b); else txResetAll();
+    });
+    // A Team focus change re-marks the focus rows of tables the change does not re-render (Seeding, Trends); this runs after the Team select's own handler (changeTeam) has set ui.team.
+    document.addEventListener('change', function (e) { if (e.target && e.target.id === 'team-focus') txSchedule(); });
+    // A user's choice in one of the synced dropdowns becomes the state of its table (capture: before front-office.js re-renders); the helper's own changes are skipped.
+    document.addEventListener('change', function (e) {
+      var t = e.target, m = t && !txSyncing && t.id && typeof t.closest === 'function' ? TX_SYNC.filter(function (x) { return x.field === t.id || x.dir === t.id; })[0] : null, v, f, d, ds;
+      if (!m) return;
+      v = t.closest('.fo-view'); f = v && v.querySelector('#' + m.field); d = v && m.dir ? v.querySelector('#' + m.dir) : null;
+      if (!f) return;
+      ds = txDdSort(m, { field: f.value, desc: d ? d.value !== 'asc' : true });
+      txSet(m.id, ds && !(f.value === m.dflt && (!d || d.value === 'desc')) ? ds : null);
+      txTries[m.id] = 0;
+      txSchedule();
+    }, true);
     document.addEventListener('scroll', function (e) {
       var t = e.target;
       if (t && t.classList && t.classList.contains('tx-scroll')) txState(t);
