@@ -201,6 +201,7 @@
     sel.textContent = '';
     teamsAZ(st.season.teams).forEach(function (t) { var o = el('option', null, t.name); o.value = t.id; add(sel, o); });
     sel.value = ui.team;
+    renderTeamButton();
   }
   function afterSwitch(prev) {
     var T = globalThis.FFFL_ODDS_TRACKER;
@@ -314,6 +315,7 @@
     if (!s) {
       add(box, seg('st-miss', '✕ Data unavailable: the published snapshot could not be loaded and no bundled offline copy was found.'));
       btn.hidden = true; setDetails(false);
+      renderPhoneStatus();
       return;
     }
     btn.hidden = false;
@@ -344,6 +346,7 @@
       stale.forEach(function (m) { add(warns, el('li', 'st-stale', '⚠ Stale projections: ' + m)); });
       add(panel, warns);
     }
+    renderPhoneStatus();   // Phase 3: the phone status line under the page title is a copy of this line and of the Details panel
   }
   // Details disclosure: the button toggles the panel (aria-expanded); Escape inside it closes it and returns focus to the button.
   function wireDetails() {
@@ -653,6 +656,8 @@
     document.querySelectorAll('.teams-subnav a[data-view]').forEach(function (n) {
       if (n.dataset.view === v) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');
     });
+    syncPhoneChrome(v);   // Phase 3: the current tab of the tab bar, the Front Office picker and the place of the phone status line
+    txSchedule();         // Phase 3: a view that was hidden has no widths until now, so its tables are measured again
     skip.textContent = page.skip;
     skip.setAttribute('href', '#' + page.target);
     document.title = page.title;
@@ -928,6 +933,7 @@
     ui.team = id;
     savePrefs(); writePortalFocus(id);
     $('team-focus').value = id;
+    renderTeamButton();
     renderPhase();
     if (ported) ported.focusChanged(id);
     if (league) league.focusChanged(id);
@@ -941,7 +947,357 @@
     sel.disabled = false;
     sel.value = ui.team;
     sel.addEventListener('change', function () { changeTeam(sel.value); });
+    renderTeamButton();
   }
+  // ---- Phase 3: phone navigation (below 900px) -------------------------------------------------------------------------------------------------------
+  // Added on top of the Phase 2 markup, which stays in the page. Header: the team button opens the Team sheet. Tab bar: static markup in index.html (Home, Playoffs, What-If, League,
+  // More); its current tab follows the route in showView (syncPhoneChrome). Switchers: the chips and the Home phase tabs get a short label next to the full one (the full label is the
+  // accessible name; hybrid-preview.css shows one of the two) and Front Office gets a page picker button (its chips stay in the page, hidden on phones). Status: one line under the
+  // page title, a copy of the status line with its own Details button and a copy of the Details panel. Sheets: Team, More and Pages share one dialog (openSheet, closeSheet).
+  // hybrid-preview.css shows all of it below 900px only; at 900px and wider the page is the Phase 2 page.
+  var SHORT_LABELS = {
+    'sub-overview': 'Picture', 'sub-trends': 'Trends', 'sub-seeding': 'Seeding', 'sub-impact': 'Live',
+    'sub-team': 'Outlook', 'sub-schedule': 'Schedule', 'sub-rooting': 'Rooting',
+    'sub-standings': 'Standings', 'sub-rankings': 'Rankings', 'sub-results': 'Results', 'sub-managers': 'Managers',
+    'tab-playoffs': 'Race', 'tab-season': 'Season', 'tab-draft': 'Draft', 'tab-review': 'Review'
+  };
+  var sh = { root: null, panel: null, title: null, list: null, done: null, opener: null };   // the one sheet; opener is set while it is open
+  var ps = null;                                                                               // the phone status line: { box, line, btn, panel }
+
+  // Team button: the focus team's name (ellipsis in CSS), accessible name "Team focus: <team>".
+  function renderTeamButton() {
+    var b = $('team-btn'), n = $('team-btn-name'), t = st.standings && ui.team != null ? st.standings.byId[ui.team] : null;
+    if (!b || !n) return;
+    n.textContent = t ? t.name : ui.loading ? 'Loading teams…' : 'Unavailable';
+    b.setAttribute('aria-label', 'Team focus: ' + (t ? t.name : n.textContent));
+    b.disabled = !t;
+  }
+
+  // The shared sheet. One dialog element serves Team, More and Pages: role dialog, aria-modal, labelled by its title, Done button, scrim. While it is open the page scroll is locked
+  // (class sheet-open on the html element), Tab and Shift+Tab stay inside, Escape, Done and a tap on the scrim close it and focus returns to the opener (which has aria-haspopup and
+  // aria-expanded). Only one sheet is open at a time: opening one closes any other.
+  function sheetFocusables() {
+    return Array.prototype.slice.call(sh.panel.querySelectorAll('a[href], button:not(:disabled)'));
+  }
+  function openSheet(opener, titleText, fill) {
+    if (!sh.root || !opener) return;
+    if (sh.opener) closeSheet(false);
+    sh.title.textContent = titleText;
+    sh.list.textContent = '';
+    fill(sh.list);
+    sh.opener = opener;
+    opener.setAttribute('aria-expanded', 'true');
+    sh.root.hidden = false;
+    document.documentElement.classList.add('sheet-open');
+    sh.panel.scrollTop = 0;
+    (sh.list.querySelector('[aria-current]') || sh.list.querySelector('a[href], button') || sh.done).focus();
+  }
+  function closeSheet(restoreFocus) {
+    var opener = sh.opener;
+    if (!opener) return;
+    sh.opener = null;
+    sh.root.hidden = true;
+    document.documentElement.classList.remove('sheet-open');
+    opener.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) opener.focus();
+  }
+  function buildSheet() {
+    var root = el('div', 'sheet-root'), scrim = el('div', 'sheet-scrim'), panel = el('div', 'sheet'), handle = el('div', 'sheet-handle'), head = el('div', 'sheet-head'),
+      title = el('h2', 'sheet-title'), done = el('button', 'sheet-done', 'Done'), list = el('div', 'sheet-list');
+    root.hidden = true;
+    handle.setAttribute('aria-hidden', 'true');
+    title.id = 'sheet-title';
+    done.type = 'button';
+    panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-labelledby', 'sheet-title'); panel.tabIndex = -1;
+    add(head, title, done);
+    add(panel, handle, head, list);
+    add(root, scrim, panel);
+    add(document.body, root);
+    sh.root = root; sh.panel = panel; sh.title = title; sh.list = list; sh.done = done;
+    scrim.addEventListener('click', function () { closeSheet(true); });
+    done.addEventListener('click', function () { closeSheet(true); });
+    document.addEventListener('keydown', function (e) {
+      if (!sh.opener) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeSheet(true); return; }
+      if (e.key !== 'Tab') return;
+      var f = sheetFocusables(), first = f[0], last = f[f.length - 1], active = document.activeElement;
+      if (!sh.panel.contains(active)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && active === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus(); }
+    });
+    document.addEventListener('focusin', function (e) {
+      if (sh.opener && !sh.panel.contains(e.target)) sh.done.focus();   // focus that lands outside the open sheet is brought back in
+    });
+    window.addEventListener('hashchange', function () { closeSheet(false); });   // browser Back or Forward while a sheet is open
+    if (window.matchMedia) {
+      var wide = window.matchMedia('(min-width:900px)'), onWide = function () { if (wide.matches) closeSheet(false); };
+      if (wide.addEventListener) wide.addEventListener('change', onWide); else if (wide.addListener) wide.addListener(onWide);
+    }
+  }
+  // Rows. A link row closes the sheet and lets the browser follow the link; a button row runs its action. The current row has aria-current and a check mark.
+  function sheetRow(tag, label, note, current) {
+    var r = el(tag, 'sheet-row'), t = el('span', 'sheet-text');
+    if (tag === 'button') r.type = 'button';
+    add(t, el('span', 'sheet-label', label));
+    if (note) add(t, el('span', 'sheet-note', note));
+    add(r, t);
+    if (current) {
+      var m = el('span', 'sheet-mark', '✓');
+      m.setAttribute('aria-hidden', 'true');
+      r.setAttribute('aria-current', tag === 'a' ? 'page' : 'true');
+      add(r, m);
+    }
+    return r;
+  }
+  function sheetLink(label, note, href, current) {
+    var r = sheetRow('a', label, note, current);
+    r.href = href;
+    r.addEventListener('click', function () { closeSheet(true); });
+    return r;
+  }
+  // Team sheet: the teams A to Z (the one shared sortTeamsAZ), the focus team marked. A choice goes through the same path as the Team focus select: the value is set and its
+  // change event runs changeTeam, so every view follows.
+  function fillTeams(list) {
+    if (!st.season) return;
+    var teams = teamsAZ(st.season.teams);
+    teams.forEach(function (t) {
+      var r = sheetRow('button', t.name, '', t.id === ui.team);
+      r.addEventListener('click', function () {
+        var sel = $('team-focus');
+        if (sel && t.id !== ui.team) { sel.value = t.id; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        closeSheet(true);
+      });
+      add(list, r);
+    });
+  }
+  // More sheet: Teams, Front Office, Data, Refresh data (runs the Refresh button of the Phase 2 header, hidden on phones) and the original app.
+  function fillMore(list) {
+    var v = ui.view, ts = st.espn ? Date.parse(st.espn.collectedAt) : NaN;
+    var when = !st.season ? 'No data loaded yet' : Number.isFinite(ts) ? 'Last updated ' + fmtShort(ts) : 'Last updated time unavailable';
+    var rf = sheetRow('button', 'Refresh data', when, false);
+    rf.addEventListener('click', function () {
+      var b = $('refresh');
+      closeSheet(true);
+      if (b) b.click();
+    });
+    add(list,
+      sheetLink('Teams', 'Team outlook · Schedule & paths · Rooting guide', L.team, v === 'team' || v === 'schedule' || v === 'rooting'),
+      sheetLink('Front Office', 'Report card · Leaderboard · Draft & keepers · 5 more', L.office, FRONT.indexOf(v) >= 0),
+      sheetLink('Data', 'Data & Settings', L.data, v === 'updates'),
+      rf,
+      sheetLink('Original app', 'Until it is retired', L.home, false));
+  }
+  // Pages sheet (Front Office): the eight pages with the one-line descriptions of the page headers; the links are the same-document #<id> links of the chips.
+  function fillPages(list) {
+    FRONT.forEach(function (id) {
+      var pg = $('page-' + id), ttl = pg && pg.querySelector('.pv-title'), desc = pg && pg.querySelector('.page-desc');
+      add(list, sheetLink(ttl ? ttl.textContent : id, desc ? desc.textContent : '', '#' + id, ui.view === id));
+    });
+  }
+
+  // Switchers: both labels in the page, one shown by CSS (the short one below 900px). The full label stays the accessible name, so every destination keeps one link and one name.
+  function buildSwitchers() {
+    Object.keys(SHORT_LABELS).forEach(function (id) {
+      var n = $(id), full = n && n.textContent;
+      if (!n || n.querySelector('.lbl-full')) return;
+      n.setAttribute('aria-label', full);
+      n.textContent = '';
+      add(n, el('span', 'lbl-full', full), el('span', 'lbl-short', SHORT_LABELS[id]));
+    });
+  }
+  // Front Office picker: the button "<page> · N of 8 ▾" above the chips, which phones do not show (the chips stay in the page for the week buttons that click #subnav links).
+  function buildFoPicker() {
+    var page = $('fo-page'), nav = $('subnav');
+    if (!page || !nav) return;
+    var wrap = el('div', 'fo-picker-wrap'), b = el('button', 'fo-picker');
+    b.type = 'button'; b.id = 'fo-picker';
+    b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
+    add(b, el('span', 'fo-picker-name'), el('span', 'fo-picker-meta'), el('span', 'fo-picker-caret', '▾'));
+    b.lastChild.setAttribute('aria-hidden', 'true');
+    add(wrap, b);
+    page.insertBefore(wrap, nav);
+    b.addEventListener('click', function () { openSheet(b, 'Front Office pages', fillPages); });
+  }
+  function syncFoPicker(v) {
+    var i = FRONT.indexOf(v), b = $('fo-picker'), ttl = i >= 0 && document.querySelector('#page-' + v + ' .pv-title');
+    if (!b || i < 0 || !ttl) return;
+    var count = (i + 1) + ' of ' + FRONT.length;
+    b.querySelector('.fo-picker-name').textContent = ttl.textContent;
+    b.querySelector('.fo-picker-meta').textContent = ' · ' + count;
+    b.setAttribute('aria-label', ttl.textContent + ' · ' + count + '. Choose a Front Office page');
+  }
+
+  // Phone status line: built from the same data as the status bar (a copy of #freshness and of #status-details after every renderFreshness), so the wording, the markers and the
+  // time format are the same. The Details button opens the copy of the Details panel in place, one tap from the line.
+  function setPhoneDetails(open) {
+    if (!ps) return;
+    ps.panel.hidden = !open;
+    ps.btn.setAttribute('aria-expanded', String(open));
+    ps.btn.querySelector('.st-arrow').textContent = open ? '▾' : '▸';
+  }
+  function copyChildren(from, to) {
+    to.textContent = '';
+    Array.prototype.forEach.call(from.childNodes, function (n) { to.appendChild(n.cloneNode(true)); });
+  }
+  function buildPhoneStatus() {
+    var box = el('div', 'phone-status'), row = el('div', 'ps-row'), line = el('div', 'ps-line'), btn = el('button', 'ps-details'), arrow = el('span', 'st-arrow', '▸'), panel = el('div', 'ps-panel');
+    box.id = 'phone-status';
+    line.setAttribute('role', 'status'); line.setAttribute('aria-live', 'polite');
+    btn.type = 'button'; btn.id = 'phone-details-btn'; btn.hidden = true;
+    btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'phone-details');
+    arrow.setAttribute('aria-hidden', 'true');
+    add(btn, 'Details ', arrow);
+    panel.id = 'phone-details'; panel.hidden = true;
+    add(row, line, btn);
+    add(box, row, panel);
+    ps = { box: box, line: line, btn: btn, panel: panel };
+    btn.addEventListener('click', function () { setPhoneDetails(panel.hidden); });
+    [btn, panel].forEach(function (n) {
+      n.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape' || panel.hidden) return;
+        setPhoneDetails(false); btn.focus();
+      });
+    });
+    renderPhoneStatus();
+  }
+  function renderPhoneStatus() {
+    var src = $('freshness'), det = $('status-details'), db = $('status-details-btn');
+    if (!ps || !src || !det) return;
+    copyChildren(src, ps.line);
+    copyChildren(det, ps.panel);
+    ps.btn.hidden = !!(db && db.hidden);
+    ps.box.classList.toggle('ps-wrap', ps.btn.hidden);   // no Details (no data): the wording has nowhere else to appear, so the line wraps and shows it whole
+    // The line is one line with an ellipsis, so a warning in it must not be cut off: the warning symbols found in the copy (stale, missing) go once each, in line order,
+    // on the Details button as an aria-hidden marker (the line and the panel carry the wording). A re-render replaces the marker; no warning means no marker.
+    var old = ps.btn.querySelector('.ps-mark'), found = [], mark;
+    if (old) old.parentNode.removeChild(old);
+    Array.prototype.forEach.call(ps.line.querySelectorAll('.st-stale, .st-miss'), function (n) {
+      var c = n.classList.contains('st-stale') ? 'st-stale' : 'st-miss';
+      if (found.indexOf(c) < 0) found.push(c);
+    });
+    if (found.length) {
+      mark = el('span', 'ps-mark');
+      mark.setAttribute('aria-hidden', 'true');
+      found.forEach(function (c) { add(mark, el('span', c, c === 'st-stale' ? '⚠' : '✕')); });
+      ps.btn.insertBefore(mark, ps.btn.firstChild);
+    }
+    if (ps.btn.hidden) setPhoneDetails(false);
+  }
+  // The line sits under the title of the page that shows (Home: under the phase tabs, above the hero) and moves with the route.
+  function placePhoneStatus(v) {
+    if (!ps) return;
+    var host, before = null, pb, pg;
+    if (v === 'home') {
+      pb = document.querySelector('#home-view .phase-bar');
+      if (!pb) return;
+      host = pb.parentNode; before = pb.nextSibling;
+    } else {
+      pg = v === 'trends' || v === 'seeding' ? $('trends-page') : $('page-' + v);
+      host = pg && pg.querySelector('.page-head-text');
+    }
+    if (host) host.insertBefore(ps.box, before);
+  }
+  // Called by showView: the tab bar's current tab (same data-views rule as the top nav), the Front Office picker label and the place of the status line.
+  function syncPhoneChrome(v) {
+    document.querySelectorAll('.tabbar [data-views]').forEach(function (n) {
+      if (n.dataset.views.split(' ').indexOf(v) >= 0) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');
+    });
+    syncFoPicker(v);
+    placePhoneStatus(v);
+  }
+  function wirePhone() {
+    document.body.classList.add('phone-js');   // below 900px the Front Office chips are replaced by the picker only when this script runs
+    buildSwitchers();
+    buildFoPicker();
+    buildPhoneStatus();
+    buildSheet();
+    var tb = $('team-btn'), more = $('tb-more');
+    if (tb) tb.addEventListener('click', function () { openSheet(tb, 'Team focus', fillTeams); });
+    if (more) more.addEventListener('click', function () { openSheet(more, 'More', fillMore); });
+  }
+
+  /* ---- Shared table helper (UI3, design 7): the base for Phase 4's table component ----
+     One helper and one class family serve every wide table; there is no per-table code. enhanceTables(root) finds each table inside a horizontally scrollable
+     region (TX_REGIONS) and marks the region .tx-scroll. It pins the Team column (or the row-header column of a team table) with .tx-pin and .tx-pin-team, and
+     a narrow rank or seed column directly before it with .tx-pin-rank (.tx-pin-first and .tx-pin-last mark the outer cells); the CSS makes them position:sticky.
+     The left offset of the Team cells is the measured width of the rank column, kept in the inline left and in --tx-off on the table.
+     It keeps two state classes on the region: .tx-can while the region can scroll sideways (pinned cells then get a solid background) and .can-scroll-right
+     while more is hidden on the right (the right-edge fade). It only adds classes, one inline left and one custom property, never markup, and it is safe to run
+     after any render. It runs from a MutationObserver on the page containers (all renders, including the async ones), from showView, on resize and when a
+     region scrolls, throttled to one pass per animation frame. */
+  var TX_REGIONS = '.table-region, .fo-scroll, .odds-heat-scroll, #trends-view .table';
+  var TX_RANK = /^(rank|seed|seed \/ place|seed today|place|#)$/i, TX_SHORT = /^#?\d{1,3}$/;
+  var txQueued = false;
+  function txText(c) { return String(c && c.textContent != null ? c.textContent : '').replace(/\s+/g, ' ').trim(); }
+  function txState(region) {
+    var can = region.scrollWidth > region.clientWidth + 1;
+    region.classList.toggle('tx-can', can);
+    region.classList.toggle('can-scroll-right', can && region.scrollLeft + region.clientWidth < region.scrollWidth - 1);
+  }
+  function txPin(table) {
+    var head = table.tHead && table.tHead.rows && table.tHead.rows[0], heads = head ? Array.prototype.slice.call(head.cells) : [], n = heads.length;
+    var team = -1, rank = -1, rows = [], first, i, w = 0;
+    Array.prototype.forEach.call(table.querySelectorAll('.tx-pin'), function (c) {
+      c.classList.remove('tx-pin', 'tx-pin-team', 'tx-pin-rank', 'tx-pin-first', 'tx-pin-last');
+      c.style.left = '';
+    });
+    table.style.removeProperty('--tx-off');
+    Array.prototype.forEach.call(table.rows || [], function (r) { if (r.cells && r.cells.length === n) rows.push(r); });
+    for (i = 0; i < n; i++) if (/^team$/i.test(txText(heads[i]))) { team = i; break; }
+    if (team < 0 && n && table.tBodies && table.tBodies[0] && table.tBodies[0].rows[0]) {
+      first = table.tBodies[0].rows[0].cells[0];
+      if (first && first.tagName === 'TH' && first.getAttribute('scope') === 'row') team = 0;   // a team table whose first column names the teams without a Team header
+    }
+    if (team < 0) return;
+    if (team > 0) {
+      var body = rows.filter(function (r) { return r.parentNode !== table.tHead; });
+      if (TX_RANK.test(txText(heads[team - 1])) || (body.length && body.every(function (r) { return TX_SHORT.test(txText(r.cells[team - 1])); }))) rank = team - 1;
+    }
+    rows.forEach(function (r) {
+      var t = r.cells[team], k = rank >= 0 ? r.cells[rank] : null;
+      if (k) k.classList.add('tx-pin', 'tx-pin-rank', 'tx-pin-first');
+      t.classList.add('tx-pin', 'tx-pin-team', 'tx-pin-last');
+      if (!k) t.classList.add('tx-pin-first');
+    });
+    if (rank >= 0 && table.offsetWidth > 0) {
+      w = Math.ceil(heads[rank].getBoundingClientRect().width);
+      rows.forEach(function (r) { r.cells[team].style.left = w + 'px'; });
+      table.style.setProperty('--tx-off', w + 'px');
+    }
+  }
+  function enhanceTables(root) {
+    var host = root || document;
+    if (!host || typeof host.querySelectorAll !== 'function') return;
+    Array.prototype.forEach.call(host.querySelectorAll(TX_REGIONS), function (region) {
+      if (!region.classList || typeof region.querySelectorAll !== 'function') return;
+      region.classList.add('tx-scroll');
+      Array.prototype.forEach.call(region.querySelectorAll('table'), txPin);
+      txState(region);
+    });
+  }
+  function txSchedule() {
+    if (txQueued) return;
+    txQueued = true;
+    var run = function () { txQueued = false; enhanceTables(document); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run); else setTimeout(run, 0);
+  }
+  function wireTables() {
+    if (typeof MutationObserver === 'function') {
+      ['home-view', 'ported-page', 'fo-page', 'trends-page'].forEach(function (id) {
+        var host = $(id);
+        if (host) new MutationObserver(txSchedule).observe(host, { childList: true, subtree: true });
+      });
+    }
+    window.addEventListener('resize', txSchedule);
+    window.addEventListener('load', txSchedule);
+    document.addEventListener('scroll', function (e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('tx-scroll')) txState(t);
+    }, true);
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(txSchedule);
+    txSchedule();
+  }
+
   function init() {
     wireDisplay();
     wireDetails();
@@ -951,6 +1307,8 @@
     wireNav();
     wireRefresh();
     wireMetricClasses();
+    wirePhone();
+    wireTables();
     trendsMessage('Loading the published snapshot…');
     showView(viewFromHash());
     var mine = safeGet(PREFS_KEY) || {}, orig = safeGet(ORIGINAL_PREFS_KEY) || {};
@@ -963,6 +1321,7 @@
       if (!st.season) {
         var sel = $('team-focus'), o = el('option', null, 'Unavailable');
         sel.textContent = ''; add(sel, o); sel.disabled = true;
+        renderTeamButton();
       } else {
         var ids = st.season.teams.map(function (t) { return t.id; });
         // The original's saved focus wins over this page's own copy: the original may have changed it since (changeTeam keeps both in step).
@@ -983,7 +1342,7 @@
       mountManagers();
       mountImpact();
       mountData();
-    }).catch(function () { ui.loading = false; renderFreshness(); renderPhase(); mountTrends(); mountFront(); mountPorted(); mountLeague(); mountManagers(); mountImpact(); mountData(); });
+    }).catch(function () { ui.loading = false; renderFreshness(); renderTeamButton(); renderPhase(); mountTrends(); mountFront(); mountPorted(); mountLeague(); mountManagers(); mountImpact(); mountData(); });
   }
   init();
 

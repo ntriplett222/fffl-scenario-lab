@@ -33,7 +33,7 @@
   const TEXT = Object.freeze({
     fieldTitle: 'Projected playoff picture',
     fieldSub: 'Each team gets one place. Seed odds show how often that team finished there. The top seven qualify.',
-    fieldHeads: Object.freeze(['Seed / place', 'Team', 'Current', 'Chance of this seed', 'Playoffs', 'ESPN']),
+    fieldHeads: Object.freeze(['Seed / place', 'Team', 'Playoffs', 'Current', 'Chance of this seed', 'ESPN']),
     expectedSummary: 'Expected-score standings & records',
     expectedNote: 'If each remaining game finishes at its expected score, these are the resulting standings and records.',
     expectedHeads: Object.freeze(['Place', 'Team', 'Forecast record']),
@@ -213,9 +213,9 @@
     // ---- Playoff picture ----
     function overviewHtml(m) {
       const om = overviewModel(m), cut = ' Rows from seed 8 down are outside the playoff field.';
-      const field = table('Projected playoff picture: current record, chance of this seed, playoff odds and ESPN odds for each team.' + cut, TEXT.fieldHeads, om.field.map(r =>
-        `<tr class="${r.cut ? 'cut' : ''}"><td class="pos">${r.seed}</td><td>${link(r.id)} ${r.division ? '<span class="pv-chip">Division</span>' : ''}</td><td>${esc(r.record)}</td>` +
-        `<td>${px(r.chance)}</td><td class="pv-odds">${px(r.play)}</td><td>${esc(r.espn)}</td></tr>`), 'Projected playoff picture');
+      const field = table('Projected playoff picture: playoff odds, current record, chance of this seed and ESPN odds for each team.' + cut, TEXT.fieldHeads, om.field.map(r =>
+        `<tr class="${r.cut ? 'cut' : ''}"><td class="pos">${r.seed}</td><td>${link(r.id)} ${r.division ? '<span class="pv-chip">Division</span>' : ''}</td><td class="pv-odds">${px(r.play)}</td>` +
+        `<td>${esc(r.record)}</td><td>${px(r.chance)}</td><td>${esc(r.espn)}</td></tr>`), 'Projected playoff picture');
       const expected = table('Expected-score standings and forecast records.', TEXT.expectedHeads, om.expected.map(r =>
         `<tr><td>${esc(r.place)}</td><td>${link(r.id)}</td><td>${esc(r.record)}</td></tr>`), 'Expected-score standings');
       const b = om.bracket;
