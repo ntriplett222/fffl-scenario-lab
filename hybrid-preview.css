@@ -337,6 +337,106 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   .header-tools{justify-content:flex-start;padding:6px 0}
 }
 
+/* ===== Phase 3 phone navigation (below 900px)
+   The header is one 52px row (logo, team button, help button), the tab bar sits at the bottom, the chips and the Home phase tabs become segmented controls with short labels, Front Office
+   gets a page picker, one status line sits under the page title and Team, More and Pages open as bottom sheets. Display, Refresh, the Menu button, the Phase 2 nav and the desktop status
+   bar are hidden on phones. 900px and wider is the Phase 2 page: every phone element is hidden by the base rules first and shown inside the media block only. Placed before the later scoped blocks on purpose. */
+.team-btn,.tabbar,.fo-picker-wrap,.phone-status{display:none}
+.lbl-short{display:none}
+.team-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.sheet-root{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end}
+.sheet-scrim{position:absolute;inset:0;background:rgba(2,8,12,.6)}
+.sheet{position:relative;width:100%;max-height:85vh;max-height:85dvh;overflow-y:auto;overscroll-behavior:contain;padding:8px 14px calc(20px + env(safe-area-inset-bottom,0px));background:#10232e;border-top:1px solid #34505b;border-radius:16px 16px 0 0}
+.sheet:focus{outline:none}
+.sheet-handle{width:40px;height:4px;margin:0 auto 8px;border-radius:2px;background:#34505b}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+.sheet .sheet-title{margin:0;font-size:17px;font-weight:750;line-height:1.3}
+.sheet .sheet-done{min-height:44px;padding:0 4px;background:none;border:0;border-radius:0;color:var(--teal);font-size:14px;font-weight:650}
+.sheet-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:46px;padding:6px 2px;background:none;border:0;border-bottom:1px solid #22404a;border-radius:0;color:var(--text);text-align:left;text-decoration:none;cursor:pointer}
+.sheet-row:last-child{border-bottom:0}
+.sheet-text{display:flex;flex-direction:column;min-width:0}
+.sheet-label{font-size:15px;line-height:1.35}
+.sheet-note{font-size:12.5px;line-height:1.35;color:var(--muted)}
+.sheet-row[aria-current] .sheet-label{color:var(--gold);font-weight:750}
+.sheet-mark{flex:none;color:var(--gold);font-weight:800}
+html.sheet-open,html.sheet-open body{overflow:hidden}
+@media(max-width:899px){
+  .score-header{display:flex;align-items:center;gap:8px;height:52px;min-height:52px;padding:0 max(8px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:linear-gradient(115deg,#0a3038 0,#0a3038 34%,#081b25 34.2%,#081b25 100%)}
+  .score-header .shell-nav,.score-header .nav-toggle,.score-header .display-wrap,.score-header #refresh{display:none!important}
+  .brand{flex:none}
+  .score-header .stadium-logo{width:auto;height:32px;max-width:none;max-height:32px}
+  .score-header .team-btn{display:inline-flex;align-items:center;flex:0 1 auto;gap:7px;min-width:0;max-width:170px;height:36px;margin-left:auto;padding:0 10px;background:#10232e;border:1px solid #34505b;border-radius:18px;color:var(--text);font-size:13.5px;font-weight:650}
+  .team-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .team-caret{flex:none;color:var(--muted)}
+  .header-tools{flex:none;flex-wrap:nowrap;gap:0;padding:0}
+  .score-header .header-tools .help-btn{width:44px;height:44px;padding:0;background:none;border:0;border-radius:0;color:var(--gold);font-size:18px;font-weight:800}
+  .context{display:none}
+  .hybrid-shell{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;height:calc(68px + env(safe-area-inset-bottom,0px));padding:4px max(4px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left));background:#081b25;border-top:1px solid #3f7e7c}
+  .tabbar .tab{display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:0;background:none;border:0;border-top:3px solid transparent;border-radius:0;color:var(--muted);font-size:11.5px;font-weight:700;line-height:1.1;text-decoration:none}
+  .tabbar .tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar .tab[aria-current=page]{color:var(--gold);border-top-color:var(--gold)}
+  .tabbar button.tab:not(:disabled):hover{border-color:transparent}
+  .tabbar button.tab[aria-current=page]:not(:disabled):hover{border-top-color:var(--gold)}
+  .tabbar .tab:focus-visible{outline-offset:-4px}
+  .lbl-full{display:none}
+  .lbl-short{display:inline}
+  .phase-bar{margin:8px 0 10px}
+  #phase-tabs{flex-wrap:nowrap;gap:3px;padding:3px;background:#0c1d28;border:1px solid #34505b;border-radius:10px}
+  #phase-tabs button[role=tab]{flex:1 1 0;min-width:0;height:36px;padding:0 2px;background:transparent;border:0;border-radius:7px;font-size:13.5px;font-weight:650}
+  #phase-tabs button[aria-selected=true]{background:rgba(244,204,104,.16);color:var(--gold)}
+  .teams-subnav:not(#subnav){display:flex;flex-wrap:nowrap;gap:3px;margin:8px 0 10px;padding:3px;background:#0c1d28;border:1px solid #34505b;border-radius:10px}
+  .teams-subnav:not(#subnav) .button{flex:1 1 0;justify-content:center;min-width:0;height:36px;padding:0 2px;border:0;border-radius:7px;font-size:13.5px;font-weight:650;text-align:center}
+  .teams-subnav:not(#subnav) .button[aria-current=page]{background:rgba(244,204,104,.16);color:var(--gold)}
+  body.phone-js #subnav{display:none}
+  .fo-picker-wrap{display:block;margin:8px 0 10px}
+  .fo-picker{display:flex;align-items:center;gap:6px;width:100%;height:42px;padding:0 14px;background:#0c1d28;border:1px solid #34505b;border-radius:10px;color:var(--text);font-size:15px;font-weight:700;text-align:left}
+  .fo-picker-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fo-picker-meta{flex:none;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+  .fo-picker-caret{flex:none;margin-left:auto;color:var(--muted);font-size:13px}
+  .page-head{display:block;margin:0 0 12px}
+  .page-head .pv-title{font-size:25px;font-weight:800;line-height:1.15}
+  .page-desc{font-size:14px;color:var(--muted)}
+  .page-head-links{justify-content:flex-start;padding-top:4px}
+  .phone-status{display:block;margin:6px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .ps-row{display:flex;align-items:baseline;gap:6px}
+  .ps-line{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone-status.ps-wrap .ps-line{white-space:normal;overflow:visible;text-overflow:clip}
+  .ps-line strong{color:var(--text);font-weight:700}
+  .ps-details{flex:none;min-height:32px;padding:0 2px;background:none;border:0;border-radius:6px;color:var(--teal);font-size:12.5px;font-weight:600}
+  .ps-mark{margin-right:3px}
+  .ps-mark span+span{margin-left:2px}
+  .ps-panel{margin-top:6px;padding:8px 10px;background:#0c1d28;border:1px solid #22404a;border-radius:8px;font-size:13px}
+}
+
+/* ===== UI3 · shared table helper (enhanceTables in hybrid-preview.js; the base for Phase 4's table component) =====
+   One class family for every wide table: the region is .tx-scroll, the pinned cells are .tx-pin (.tx-pin-team, .tx-pin-rank, .tx-pin-first, .tx-pin-last), and the
+   region state is .tx-can (it can scroll sideways: pinned cells get a solid background) and .can-scroll-right (more is hidden on the right: the edge fade).
+   Sticky and the state colours apply at every width; the width cap and the wrapping of the pinned Team column apply below 900px, where the regions scroll. */
+.tx-scroll{isolation:isolate}
+.tx-scroll .tx-pin{position:sticky;left:0;z-index:1}
+.tx-scroll thead .tx-pin{z-index:2}
+.tx-scroll .tx-pin-team{left:var(--tx-off,0px)}
+.tx-can tbody .tx-pin{background:var(--tx-bg,#10232e)}
+.tx-can thead .tx-pin{background:var(--tx-bg-head,#18333f)}
+.fo-scroll.tx-can thead .tx-pin{background:#102833}
+.odds-heat-scroll.tx-can .tx-pin{background:#111f2d}
+.tx-can .tx-pin-last{box-shadow:1px 0 0 #37515a}
+.tx-can tbody tr.focused .tx-pin,.tx-can tbody tr.watched .tx-pin{background:#173943}
+.tx-can tr.focused .tx-pin-first,.tx-can tr.watched .tx-pin-first{box-shadow:inset 3px 0 0 var(--gold)}
+.tx-can tr.focused .tx-pin-first.tx-pin-last,.tx-can tr.watched .tx-pin-first.tx-pin-last{box-shadow:inset 3px 0 0 var(--gold),1px 0 0 #37515a}
+.tx-scroll.can-scroll-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.tx-scroll.can-scroll-right:focus-visible{outline-offset:-3px}
+@media(max-width:899px){
+  /* Both pinned columns get a fixed border-box width, so automatic table layout can neither squeeze them to one letter nor spread extra table width over them.
+     Team = 40% of the screen minus the rank column (--tx-off, measured from the rank header, which is now the fixed 56px), so rank + Team add up to 40vw.
+     Words wrap at spaces first; only a single word longer than the cell breaks inside the word. The rank column breaks between words only. */
+  .tx-scroll .tx-pin-team{box-sizing:border-box;width:calc(min(40vw,260px) - var(--tx-off,0px))!important;min-width:calc(min(40vw,260px) - var(--tx-off,0px))!important;max-width:calc(min(40vw,260px) - var(--tx-off,0px))!important;white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;line-height:1.25;font-size:13px;padding-inline:5px}
+  .tx-scroll .tx-pin-rank{box-sizing:border-box;width:56px!important;min-width:56px!important;max-width:56px!important;white-space:normal!important;overflow-wrap:normal;word-break:normal;padding-inline:4px;line-height:1.2}
+}
+/* Home Quick odds: below 420px the decorative bar goes and the percentage stays, so Team, Make playoffs and Bye fit at 390px without sideways scrolling */
+@media(max-width:420px){[aria-label="Quick playoff odds"] .bar{display:none}}
+
 /* ===== FFFL-04b · Managers (hybrid-managers.js) =====
    Scoped to #page-managers (inside #ported-page) or to new mg-* class names, so Home, Trends and the other views do not shift. The table keeps its natural width
    and scrolls inside its .table-region; the comparison cards sit side by side while there is room (auto-fit) and stack at 599px and below. */
