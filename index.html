@@ -5,7 +5,7 @@
   FFFL-03a adds What-If and the team views (Team outlook, Schedule & paths, Rooting guide), and fixes the cross-route contract.
   FFFL-03b adds the Playoff picture, Standings, Power rankings and Results (hybrid-league.js).
   FFFL-04a mounts the eight Front Office views (#frontoffice, #foleague, #fodraft, #fomoves, #folineups, #foluck, #foopportunity, #foawards) with the
-  unchanged front-office.js (glue in hybrid-frontoffice.js) and loads the unchanged metric-help.js.
+  front-office.js (small shared Phase 1 edits; glue in hybrid-frontoffice.js) and loads the unchanged metric-help.js.
   Frozen upstream revision: 3f609032ff1b680e477329db9b794abb14df4b79
   Works from file:// (falls back to data/embedded.js) or via `python -m http.server` in app/.
   FFFL-04b adds Managers (#managers, hybrid-managers.js): a searchable, sortable 12-team comparison with side-by-side cards. It is preview-only (the
@@ -103,6 +103,7 @@
   <!-- Playoff Trends and Seeding. Seeding is the same mounted tracker in its seeding mode (app.js:32): hybrid-preview.js calls setMode and activate on every entry.
        #trends-view is the tracker's container: it rewrites everything inside it, so the links sit outside it. The original-app link follows the mode. -->
   <section id="trends-page" class="hidden" tabindex="-1" aria-label="Playoff Trends content">
+    <h1 class="pv-title" id="trends-title">Playoff Trends</h1>
     <div class="action-row trends-links">
       <a class="button" id="trends-link-odds" href="classic.html#odds">Open Playoff Trends in the original app</a>
       <a class="button hidden" id="trends-link-seeding" href="classic.html#seeding">Open Seeding in the original app</a>
@@ -232,7 +233,7 @@
       <a class="button" id="sub-folineups" data-view="folineups" href="#folineups">Lineups</a>
       <a class="button" id="sub-foluck" data-view="foluck" href="#foluck">Schedule luck</a>
       <a class="button" id="sub-foopportunity" data-view="foopportunity" href="#foopportunity">Skill &amp; opportunity</a>
-      <a class="button" id="sub-foawards" data-view="foawards" href="#foawards">League Awards</a>
+      <a class="button" id="sub-foawards" data-view="foawards" href="#foawards">League awards</a>
     </nav>
     <div id="page-frontoffice" class="fo-view hidden">
       <div class="action-row view-links">
@@ -285,7 +286,7 @@
     </div>
     <div id="page-foawards" class="fo-view hidden">
       <div class="action-row view-links">
-        <a class="button" href="classic.html#foawards">Open League Awards in the original app</a>
+        <a class="button" href="classic.html#foawards">Open League awards in the original app</a>
         <a class="button" href="index.html#home">Back to Home</a>
       </div>
       <div id="foawards" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
@@ -298,9 +299,9 @@
 <!-- Shared calculation modules, unchanged: engine.js sets FFFL (validate, forecast, deterministic, ...), espn-overlay.js sets FFFL_ESPN. -->
 <script src="engine.js"></script>
 <script src="espn-overlay.js"></script>
-<!-- Front Office module (FFFL-04a), unchanged: sets FFFL_FRONT_OFFICE (open, overviewGrades); it renders into the containers named by the route ids. -->
+<!-- Front Office module (FFFL-04a), with small shared Phase 1 edits: sets FFFL_FRONT_OFFICE (open, overviewGrades); it renders into the containers named by the route ids. -->
 <script src="front-office.js"></script>
-<!-- Existing Trends module, unchanged logic: odds-history.js sets FFFL_ODDS, odds-tracker.js sets FFFL_ODDS_TRACKER. -->
+<!-- Existing Trends module (odds-tracker.js has small shared Phase 1 edits, incl. sortTeamsAZ): odds-history.js sets FFFL_ODDS, odds-tracker.js sets FFFL_ODDS_TRACKER. -->
 <script src="odds-history.js"></script>
 <script src="odds-tracker.js"></script>
 <!-- What-If and team views (FFFL-03a): pure part exports FFFL_HYBRID_SCENARIO; the UI part mounts only when hybrid-preview.js asks. -->

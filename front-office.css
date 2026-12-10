@@ -30,6 +30,12 @@ button, select, input, textarea, svg text {font-family:var(--ui-font)}
   font-size:var(--ui-heading);font-style:normal;font-weight:750;line-height:1.28;letter-spacing:normal;
 }
 .view .panel h3, .fo-award h3 {font-size:1.0625rem;line-height:1.35}
+/* UI1 1.5: award titles wrap inside their card (the "?" help button stays inline after the text). */
+.fo-award h3 {white-space:normal;overflow-wrap:anywhere;min-width:0}
+/* UI1 1.9: the focus team's leaderboard rows and award cards (same look as the Managers and Seeding highlights). */
+.fo-table tr.focused td {background:#173943}
+.fo-table tr.focused td:first-child {box-shadow:inset 3px 0 0 #f4c65e}
+.fo-award.focused {background:#173943;box-shadow:inset 3px 0 0 #f4c65e}
 .portal-welcome h1, .fo-banner h1, .machine-header h2 {
   font-size:clamp(1.5rem,1.15rem + 1vw,2rem);font-style:normal;line-height:1.2
 }

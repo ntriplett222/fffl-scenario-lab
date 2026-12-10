@@ -44,7 +44,7 @@
     standingsTitle: 'Current standings',
     standingsSub: 'Division winners take seeds 1–2; all ties by total points for.',
     standingsHeads: Object.freeze(['Seed today', 'Team', 'Record', 'PF', 'PA']),
-    gradesLink: 'Manager grades: Front Office → Leaderboard',          // choice B: the grade table waits for FFFL-04
+    gradesLink: 'Leaderboard',          // choice B: the grade table waits for FFFL-04
     gradesHref: 'index.html#foleague',
     rankingsTitle: 'CFP-style power rankings',
     historyTitle: 'Ranking history',
@@ -198,6 +198,18 @@
       C[view].replaceChildren(s);
     }
 
+    // UI1 1.9: class "focused" on every table row and card (.pv-match, .pv-metric) that holds a team button for the focus team. Views are cached, so the classes are
+    // toggled in the existing DOM (no rebuild); called after every render, after the async weekly comparison loads, and from focusChanged.
+    function mark(id) {
+      const f = id !== undefined ? id : opts.getFocus ? opts.getFocus() : S.focus;
+      VIEWS.forEach(v => {
+        if (!C[v] || typeof C[v].querySelectorAll !== 'function') return;   // a container without a DOM (Node tests with fake containers) has nothing to mark
+        C[v].querySelectorAll('tr, .pv-match, .pv-metric').forEach(x => {
+          x.classList.toggle('focused', f != null && Array.from(x.querySelectorAll('button[data-team]')).some(b => b.dataset.team === f));
+        });
+      });
+    }
+
     // ---- Playoff picture ----
     function overviewHtml(m) {
       const om = overviewModel(m), cut = ' Rows from seed 8 down are outside the playoff field.';
@@ -216,14 +228,14 @@
         panel(TEXT.bracketTitle, bracket) + panel(TEXT.watchTitle, watch, TEXT.watchSub);
     }
     function openOverview(input) {
-      if (H.hasBaseline(input)) { C.overview.innerHTML = overviewHtml(H.sharedBaseline(input)); S.done.overview = true; return; }
+      if (H.hasBaseline(input)) { C.overview.innerHTML = overviewHtml(H.sharedBaseline(input)); S.done.overview = true; mark(); return; }
       if (S.computing || S.failed) return;
       S.computing = true;
       message('overview', TEXT.computing);
       setTimeout(() => {
         const cur = opts.getInput();
         if (cur && cur !== input) { S.computing = false; S.data = cur.data; S.src = cur; openOverview(cur); return; }   // the snapshot changed while waiting: build for the new one
-        try { C.overview.innerHTML = overviewHtml(H.sharedBaseline(input)); S.done.overview = true; }
+        try { C.overview.innerHTML = overviewHtml(H.sharedBaseline(input)); S.done.overview = true; mark(); }
         catch (err) { S.failed = true; message('overview', 'The forecast could not be computed: ' + (err && err.message ? err.message : 'unknown error') + '. Open the view in the original app instead.'); }
         S.computing = false;
       }, 30);
@@ -258,7 +270,7 @@
       loadPrior(d, rm.ranking, (url, o) => fetch(url, o)).then(res => {
         const cur = opts.getInput();
         if (!cur || cur.data !== d || $('lgPrior') !== el) return;
-        if (res.state === 'ok') el.innerHTML = priorHtml(res.model); else el.textContent = res.text;
+        if (res.state === 'ok') { el.innerHTML = priorHtml(res.model); mark(); } else el.textContent = res.text;
       });
     }
 
@@ -275,6 +287,7 @@
       el.innerHTML = (o.notPlayed ? `<p class="pv-notplayed">${esc(TEXT.notPlayed)}</p>` : '') +
         `<div class="pv-games">${o.games.map(g => `<div class="pv-match"><div class="pv-line"><strong>${link(g.a)}</strong><span class="pv-score">${esc(String(g.scoreA))}</span></div>` +
           `<div class="pv-line"><strong>${link(g.b)}</strong><span class="pv-score">${esc(String(g.scoreB))}</span></div></div>`).join('')}</div>`;
+      mark();
     }
 
     // ---- events (app.js:67-68) ----
@@ -295,7 +308,7 @@
       // A different input object than the one the views were built from (a new snapshot was loaded): drop what was built, so each view builds again from the new one.
       const now = opts.getInput();
       if (now && S.src && S.src !== now) { S.done = {}; S.failed = false; S.noInput = false; S.src = null; }
-      if (!VIEWS.includes(view) || S.done[view]) return;
+      if (!VIEWS.includes(view) || S.done[view]) { if (S.done[view]) mark(); return; }   // a cached view: bring its highlight up to date
       const input = now;
       if (!input) {
         if (!S.noInput) { S.noInput = true; VIEWS.forEach(v => message(v, 'The league views need the published snapshot, and none could be loaded. Open the view in the original app instead.')); }
@@ -307,14 +320,14 @@
         if (view === 'standings') renderStandings();
         else if (view === 'rankings') renderRankings();
         else renderResults();
-        S.done[view] = true;
+        S.done[view] = true; mark();
       } catch (err) {
         S.done[view] = true;
         message(view, 'This view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Open the view in the original app instead.');
       }
     }
-    // The league views do not depend on the team focus (the original highlights nothing); the id is kept for symmetry with hybrid-scenario.js.
-    function focusChanged(id) { S.focus = id; }
+    // UI1 1.9: the league views follow the team focus with the class "focused" only (no text change); the cached DOM is updated in place.
+    function focusChanged(id) { S.focus = id; mark(id); }
     return { open, focusChanged, isReady: view => !!S.done[view] };
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
