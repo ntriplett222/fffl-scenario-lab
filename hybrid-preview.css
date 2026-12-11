@@ -343,6 +343,35 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
   .header-tools{justify-content:flex-start;padding:6px 0}
 }
 
+/* ===== UI6 Display control (Width Standard, Wide, Full; Size 90 to 200 percent or Auto)
+   hybrid-preview.js sets --ui-zoom (shell) and --ui-zoom-head (header) on body, and the classes standard and full. Zoom applies at 900px and wider only. Percentages resolve against the window,
+   so the shell width min(100% - 40px, --max) is the window width divided by the size in the shell's own units: no page-level horizontal scroll. Full has no width limit. */
+body.full{--max:100000px}
+.display-pop{display:grid;gap:14px}
+.display-seg button+button{margin-left:-1px}
+.display-size{display:grid;grid-template-columns:38px minmax(0,1fr) 38px auto;gap:6px;align-items:center}
+.display-size button,.display-reset{height:34px;padding:0 10px;background:#112630;border:1px solid #34505b;border-radius:6px;font-size:13.5px;font-weight:600}
+.display-size-value{text-align:center;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
+.display-size button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:rgba(244,204,104,.14)}
+.display-reset{justify-self:start;padding:0 14px}
+@media(min-width:900px){
+  html{overflow-x:clip}
+  .score-header{zoom:var(--ui-zoom-head,1)}
+  .hybrid-shell{zoom:var(--ui-zoom,1);max-width:calc(100% - 40px)}
+  /* dialogs: the Trends Expand chart lives inside the shell and the Stats guide on body; both are zoomed and sized by the window divided by the size */
+  .hybrid-shell #trends-view .trend-fullscreen-dialog{width:calc(94vw / var(--ui-zoom,1));max-width:calc(94vw / var(--ui-zoom,1));height:calc(92dvh / var(--ui-zoom,1));max-height:calc(92dvh / var(--ui-zoom,1))}
+  dialog.mh-dialog{zoom:var(--ui-zoom,1);max-height:calc(85dvh / var(--ui-zoom,1))}
+  /* Full: Home's card rows (.dashboard and .secondary, which also carry .phase-grid) add columns; 600px is about the width of a card at Wide (the two-card rows are about 720px each, the lead row about 900px / 520px) */
+  body.full .phase-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(600px / var(--ui-zoom,1))),1fr))}
+  /* sizes that follow the window, not the zoomed px: the Home readout (at 100% exactly clamp(48px,6vw,70px) for every window from 900px, since 6vw is then 54px or more; zoomed it may go below 48px so that a long word fits the card,
+     with overflow-wrap as the last resort) and the Columns popover (never taller than 70% of the window, it scrolls inside itself; its position rule is the base one) */
+  .hybrid-shell .readout{font-size:clamp(min(48px,calc(6vw / var(--ui-zoom,1))),calc(6vw / var(--ui-zoom,1)),70px);overflow-wrap:anywhere}
+  .hybrid-shell .tx-pop{width:min(24rem,calc((100vw - 24px) / var(--ui-zoom,1)));max-height:min(calc(70vh / var(--ui-zoom,1)),30rem)}
+}
+@media(min-width:1151px){
+  body.full .fo-awards{grid-template-columns:repeat(auto-fill,minmax(min(calc(245px / var(--ui-zoom,1)),100%),1fr))}
+}
+
 /* ===== Phase 3 phone navigation (below 900px)
    The header is one 52px row (logo, team button, help button), the tab bar sits at the bottom, the chips and the Home phase tabs become segmented controls with short labels, Front Office
    gets a page picker, one status line sits under the page title and Team, More and Pages open as bottom sheets. Display, Refresh, the Menu button, the Phase 2 nav and the desktop status

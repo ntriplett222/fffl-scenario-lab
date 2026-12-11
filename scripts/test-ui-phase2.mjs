@@ -189,23 +189,24 @@ check('Display: the button has aria-haspopup, aria-expanded and aria-controls; t
   assert.equal(b['aria-haspopup'], 'true');
   assert.equal(b['aria-expanded'], 'false');
   assert.equal(b['aria-controls'], 'display-pop');
-  assert.ok(html.includes('aria-controls="display-pop">Display · Wide</button>'), 'default label');
+  assert.ok(html.includes('aria-controls="display-pop">Display · Wide · 100%</button>'), 'default label (UI6: width and size)');
   const popTag = html.match(/<div id="display-pop"[^>]*>/)[0];
   assert.ok(/role="group"/.test(popTag) && /\shidden[\s>]/.test(popTag));
   const pop = section(html, '<div id="display-pop"', '<button type="button" id="refresh"');
   const seg = [...pop.matchAll(/<button [^>]*>([^<]*)<\/button>/g)].map(m => ({ a: attrs(m[0]), t: m[1] }));
-  assert.deepEqual(seg.map(s => [s.a['data-width'], s.t]), [['standard', 'Standard'], ['wide', 'Wide']]);
-  for (const s of seg) assert.ok(s.a['aria-pressed'] === 'true' || s.a['aria-pressed'] === 'false');
-  assert.equal(body.match(/data-width=/g).length, 2, 'no other width control (the old toggle is gone)');
+  const wseg = seg.filter(s => s.a['data-width']);   // UI6: the popover also holds the Size buttons and Reset
+  assert.deepEqual(wseg.map(s => [s.a['data-width'], s.t]), [['standard', 'Standard'], ['wide', 'Wide'], ['full', 'Full']]);
+  for (const s of wseg) assert.ok(s.a['aria-pressed'] === 'true' || s.a['aria-pressed'] === 'false');
+  assert.equal(body.match(/data-width=/g).length, 3, 'no other width control (the old toggle is gone)');
   assert.ok(!body.includes('width-toggle') && !css.includes('.width-toggle'));
 });
 check('Display: the label is built from the width, the buttons set the same width setting, Escape and outside click close it with focus back; no new storage key', () => {
-  assert.ok(js.includes("db.textContent = 'Display · ' + (ui.width === 'standard' ? 'Standard' : 'Wide');"));
+  assert.ok(js.includes("db.textContent = 'Display · ' + WIDTHS[ui.width] + ' · ' + (ui.size === 'auto' ? 'Auto ' + shown + '%' : shown + '%');"));
   assert.ok(js.includes("document.querySelectorAll('#display-pop [data-width]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.width === ui.width)); });"));
   assert.ok(js.includes("b.addEventListener('click', function () { setWidth(b.dataset.width, true); })"));
   assert.ok(js.includes("if (e.key === 'Escape' && !pop.hidden) setOpen(false, true);") && js.includes('if (!open && focusBack) btn.focus();'));
   assert.ok(js.includes('if (pop.hidden || pop.contains(e.target) || btn.contains(e.target)) return;'), 'outside click');
-  assert.ok(js.includes('safeSet({ team: ui.team, width: ui.width, phase: ui.userPhase ? ui.phase : null })'), 'same stored fields');
+  assert.ok(js.includes('safeSet({ team: ui.team, width: ui.width, size: ui.size, phase: ui.userPhase ? ui.phase : null })'), 'the stored fields (UI6 adds size)');
   assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3, 'the two existing writes plus the UI4a table write (tableSave)');
   assert.equal((js.match(/'fffl-/g) || []).length, 3, 'two quoted fffl- keys plus the UI4a fffl-table-v1: prefix');
   assert.deepEqual([...new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]))].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);

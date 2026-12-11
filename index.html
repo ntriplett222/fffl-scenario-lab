@@ -47,13 +47,26 @@
          existing Stats guide by activating the launcher metric-help.js adds (hidden on this page by hybrid-preview.css). -->
     <div class="header-tools">
       <div class="display-wrap">
-        <button type="button" id="display-btn" class="tool-btn" aria-haspopup="true" aria-expanded="false" aria-controls="display-pop">Display · Wide</button>
-        <div id="display-pop" class="display-pop" role="group" aria-labelledby="display-title" hidden>
-          <p id="display-title" class="display-title">Width</p>
-          <div class="display-seg">
-            <button type="button" data-width="standard" aria-pressed="false">Standard</button>
-            <button type="button" data-width="wide" aria-pressed="true">Wide</button>
+        <button type="button" id="display-btn" class="tool-btn" aria-haspopup="true" aria-expanded="false" aria-controls="display-pop">Display · Wide · 100%</button>
+        <div id="display-pop" class="display-pop" role="group" aria-label="Display" hidden>
+          <div class="display-group" role="group" aria-labelledby="display-title">
+            <p id="display-title" class="display-title">Width</p>
+            <div class="display-seg">
+              <button type="button" data-width="standard" aria-pressed="false">Standard</button>
+              <button type="button" data-width="wide" aria-pressed="true">Wide</button>
+              <button type="button" data-width="full" aria-pressed="false">Full</button>
+            </div>
           </div>
+          <div class="display-group" role="group" aria-labelledby="display-size-title">
+            <p id="display-size-title" class="display-title">Size</p>
+            <div class="display-size">
+              <button type="button" id="size-down" data-size-step="-1" aria-label="Decrease size">−</button>
+              <span id="size-value" class="display-size-value" role="status">100%</span>
+              <button type="button" id="size-up" data-size-step="1" aria-label="Increase size">+</button>
+              <button type="button" id="size-auto" data-size="auto" aria-pressed="false">Auto</button>
+            </div>
+          </div>
+          <button type="button" id="display-reset" class="display-reset" title="Wide, 100%">Reset</button>
         </div>
       </div>
       <button type="button" id="refresh" title="Refresh published data">Refresh</button>
