@@ -872,7 +872,7 @@ check('one shared helper and one class family: enhanceTables is defined once; th
 });
 check('classic.html and every frozen file are byte-identical to the baseline (sha256 from runs/FFFL-UI4b/evidence/Z1-baseline-frozen-sha256-1.txt)', () => {
   const H = {
-    'index.html': 'c581d27b0fb3950611ad7b17e72b0b83d0b516679def679175923764064716bf', 'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',
+    /* UI6 changes the Display popover in index.html on purpose: its pin (c581d27b...) is dropped here; test-ui-phase6.mjs covers the file */ 'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',
     'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
     /* UI5 amendment 2 adds three aliases to metric-help.js: its pin (65163495...) is dropped here; test-ui-phase5.mjs covers the file */ 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
     'front-office.js': 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',

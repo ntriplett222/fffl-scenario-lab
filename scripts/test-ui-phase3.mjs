@@ -865,7 +865,7 @@ check('D1 phone tables CSS: the pinned Team cell has width, min-width and max-wi
   assert.equal(w + (cap - w), cap, 'rank + Team = 40% of 390');
   assert.ok(cap - w >= 100, 'Team keeps about 100px (' + (cap - w) + ') with a rank column');
   assert.ok(css.startsWith('*{box-sizing:border-box}') || /(^|\n)\*\{box-sizing:border-box\}/.test(css), 'global box-sizing: border-box, so the widths above are border-box totals');
-  assert.ok(TX_ALL.includes('Math.ceil(heads[rank].getBoundingClientRect().width)') && TX_ALL.includes("style.setProperty('--tx-off', w + 'px')"), '--tx-off is the measured width of the rank header (now the fixed width)');
+  assert.ok(TX_ALL.includes('Math.ceil(heads[rank].getBoundingClientRect().width / z)') && TX_ALL.includes("style.setProperty('--tx-off', w + 'px')"), '--tx-off is the measured width of the rank header (now the fixed width) in the table\'s own CSS px (UI6: divided by the header\'s zoom z)');
 });
 check('D2 Seeding and other regions that widen their table: the Team width is the cap itself in every table (width, min-width and max-width, all !important), so extra table width cannot make it wider than 40% of 390 px = 156px', () => {
   const t = decls(rules(phoneTx, '.tx-scroll .tx-pin-team')[0]);

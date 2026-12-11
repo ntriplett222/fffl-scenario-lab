@@ -275,7 +275,7 @@ check('no new storage or key in hybrid-scenario.js, and one class for every new 
 });
 check('app.js, classic.html and every other frozen file are byte-identical to the baseline (sha256 from runs/FFFL-UI5/evidence/S1-baseline-frozen-sha256-1.txt)', () => {
   const H = {
-    'index.html': 'c581d27b0fb3950611ad7b17e72b0b83d0b516679def679175923764064716bf', 'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',
+    /* UI6 changes the Display popover in index.html on purpose: its pin (c581d27b...) is dropped here; test-ui-phase6.mjs covers the file */ 'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',
     'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
     /* metric-help.js is not listed: amendment 2 adds three aliases, checked on its own below */ 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
     'front-office.js': 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
@@ -288,7 +288,7 @@ check('app.js, classic.html and every other frozen file are byte-identical to th
   const OPTIONAL = { 'README.md': '9bdb974d7d8244227a30deef8326e45552bb0c61af07e1fd1262c27809d86d04' };
   for (const [f, h] of Object.entries(H)) assert.equal(sha256(readBuf(f)), h, f);
   for (const [f, h] of Object.entries(OPTIONAL)) if (fs.existsSync(path.join(app, f))) assert.equal(sha256(readBuf(f)), h, f);
-  assert.equal(Object.keys(H).length, 16);
+  assert.equal(Object.keys(H).length, 15);   // UI6: index.html is no longer pinned
   assert.notEqual(sha256(readBuf('hybrid-scenario.js')), '861838b232d790a66680142148b12eda7fc414be39ecf9d7e9db2879ad155e97', 'hybrid-scenario.js is the file Phase 5 changes');
 });
 check('no new runtime file: the hybrid scripts are the same seven', () => {
@@ -309,14 +309,14 @@ check('status line wording as text: 0 picks "Simulated baseline (no picks yet)" 
 // ---------------------------------------------------------------- hybrid-preview.js: the one TX_RANK change (amendment 1), on the real helper in a vm
 const RANK_NEW = '/^(rank|seed|sim\\. seed|seed \\/ place|seed today|place|#)$/i', RANK_OLD = '/^(rank|seed|seed \\/ place|seed today|place|#)$/i';
 const OLD_RANK = /^(rank|seed|seed \/ place|seed today|place|#)$/i;   // the regular expression before Phase 5
-check('hybrid-preview.js differs from the baseline (sha256 6fa306c9... in S1) only in the TX_RANK line: the new expression once, the old one gone, 11 characters longer, and putting the old text back gives the baseline hash', () => {
+check('hybrid-preview.js has the new TX_RANK line: the new expression once, the old one gone, and 11 characters longer than the old expression (UI6 changed the Display code, so the whole-file baseline hash is no longer compared)', () => {
   const js = read('hybrid-preview.js');
   assert.equal(count(js, 'var TX_RANK = ' + RANK_NEW + ', TX_SHORT = /^#?\\d{1,3}$/;'), 1, 'the new line, once');
   assert.equal(count(js, RANK_OLD), 0, 'the old expression is gone');
   const reverted = js.split(RANK_NEW).join(RANK_OLD);
   assert.equal(js.length - reverted.length, 'sim\\. seed|'.length);
   assert.equal('sim\\. seed|'.length, 11);
-  assert.equal(sha256(Buffer.from(reverted, 'utf8')), '6fa306c925dea7bd155c635d781ca44baa7a2305d87d1b8261566a8254bd9e11');
+  // UI6 changes the Display code in hybrid-preview.js on purpose: the whole-file baseline hash (6fa306c9...) no longer holds; test-ui-phase6.mjs covers the Display code.
 });
 
 // The fake DOM and the rig below follow test-ui-phase4a.mjs (the same real helper code in a vm); only what these checks use is kept.

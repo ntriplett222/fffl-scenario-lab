@@ -47,7 +47,7 @@
     data: 'index.html#updates'   // FFFL-03d: Data & Settings is a preview view
   };
   var st = { season: null, input: null, source: 'unavailable', espn: null, odds: null, fo: null, standings: null };
-  var ui = { phase: 'playoffs', team: null, width: 'wide', userPhase: false, suggested: ['playoffs', ''], view: 'home' };
+  var ui = { phase: 'playoffs', team: null, width: 'wide', size: 100, userPhase: false, suggested: ['playoffs', ''], view: 'home' };
   var trendsMounted = false, ported = null, league = null, front = null, managers = null, impact = null, dataView = null;
 
   function $(id) { return document.getElementById(id); }
@@ -99,7 +99,7 @@
   }
   function tableClearAll() { tableKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } }); }
   // Skip saving until the team is known, so a stored team is never overwritten with null.
-  function savePrefs() { if (ui.team == null) return; safeSet({ team: ui.team, width: ui.width, phase: ui.userPhase ? ui.phase : null }); }
+  function savePrefs() { if (ui.team == null) return; safeSet({ team: ui.team, width: ui.width, size: ui.size, phase: ui.userPhase ? ui.phase : null }); }
   // Shared team focus (choice B): read-merge-write of only the `focus` field of the original app's key. The merge itself is
   // FFFL_HYBRID_SCENARIO.mergeFocus (unit-tested in scripts/test-hybrid-scenario.mjs); it returns null for unparseable text, which is left alone.
   function writePortalFocus(id) {
@@ -901,19 +901,74 @@
   }
 
   // ---- controls -----------------------------------------------------------------
-  function setWidth(w, save) {
-    ui.width = w === 'standard' ? 'standard' : 'wide';
-    document.body.classList.toggle('standard', ui.width === 'standard');
+  // Display control (UI6). Width: Standard, Wide or Full (body classes standard and full; Wide is the default). Size: 90 to 200 percent in steps of 10, or Auto. The size is applied as CSS
+  // zoom on the header and the page shell through the custom properties --ui-zoom (shell) and --ui-zoom-head (header), only at 900px and wider; below that the effective size is 100 percent
+  // and the stored choice is kept. Auto = clamp(100, 200, round to the nearest 5 of window width / 21.94). Stored in the page's own preferences key as width and size (see savePrefs).
+  var WIDTHS = { standard: 'Standard', wide: 'Wide', full: 'Full' };
+  var SIZE_MIN = 90, SIZE_MAX = 200, SIZE_STEP = 10;
+  function validWidth(w) { return typeof w === 'string' && Object.prototype.hasOwnProperty.call(WIDTHS, w) ? w : null; }
+  function validSize(s) { return (s === 'auto' || (typeof s === 'number' && s >= SIZE_MIN && s <= SIZE_MAX && (s - SIZE_MIN) % SIZE_STEP === 0)) ? s : null; }
+  function autoSize(w) {
+    if (!(w > 0)) return 100;
+    return Math.max(100, Math.min(200, Math.round(w / 21.94 / 5) * 5));
+  }
+  function isDesktop() { return !!(window.matchMedia && window.matchMedia('(min-width:900px)').matches); }
+  function winWidth() { return typeof window.innerWidth === 'number' ? window.innerWidth : 0; }
+  // The size the control shows: the stored choice, or the Auto value for this window.
+  function shownSize() { return ui.size === 'auto' ? autoSize(winWidth()) : ui.size; }
+  // The size actually applied: 100 below 900px.
+  function effectiveSize() { return isDesktop() ? shownSize() : 100; }
+  // The next step from a size that may be an Auto value (a multiple of 5): + goes to the next multiple of 10 above, - to the next one below, kept within 90 to 200.
+  function stepSize(cur, dir) {
+    var n = dir > 0 ? (Math.floor(cur / SIZE_STEP) + 1) * SIZE_STEP : (Math.ceil(cur / SIZE_STEP) - 1) * SIZE_STEP;
+    return Math.max(SIZE_MIN, Math.min(SIZE_MAX, n));
+  }
+  // The header keeps its one row: its zoom is the size, but never more than window width / 1280 (inline nav) or / 700 (menu mode below 1280px).
+  function headZoom(eff) {
+    var w = winWidth();
+    return w > 0 ? Math.min(eff, 100 * w / (w >= 1280 ? 1280 : 700)) : eff;
+  }
+  function setStep(btn, other, off) {
+    if (!btn) return;
+    if (off && other && !other.disabled && document.activeElement === btn) other.focus();
+    btn.disabled = off;
+  }
+  function applyDisplay() {
+    var eff = effectiveSize(), shown = shownSize(), body = document.body, bs = body.style;
+    body.classList.toggle('standard', ui.width === 'standard');
+    body.classList.toggle('full', ui.width === 'full');
+    if (bs && bs.setProperty) { bs.setProperty('--ui-zoom', String(eff / 100)); bs.setProperty('--ui-zoom-head', String(headZoom(eff) / 100)); }
     document.querySelectorAll('#display-pop [data-width]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.width === ui.width)); });
-    var db = $('display-btn');
-    if (db) db.textContent = 'Display · ' + (ui.width === 'standard' ? 'Standard' : 'Wide');
+    var auto = $('size-auto'), val = $('size-value'), db = $('display-btn');
+    if (auto) auto.setAttribute('aria-pressed', String(ui.size === 'auto'));
+    if (val && val.textContent !== shown + '%') val.textContent = shown + '%';   // only when it changes, so the status region is not announced again on every resize
+    setStep($('size-down'), $('size-up'), shown <= SIZE_MIN);
+    setStep($('size-up'), $('size-down'), shown >= SIZE_MAX);
+    if (db) db.textContent = 'Display · ' + WIDTHS[ui.width] + ' · ' + (ui.size === 'auto' ? 'Auto ' + shown + '%' : shown + '%');
+    txSchedule();   // a new size or width changes the table widths: one table pass (offsets, tx-can), throttled like every other pass
+  }
+  function setWidth(w, save) {
+    ui.width = validWidth(w) || 'wide';
+    applyDisplay();
     if (save) savePrefs();
   }
-  // Display button (UI2, Width only): opens a small popover with Standard and Wide (aria-pressed; the same stored width setting through setWidth). Escape closes it with focus back on
-  // the button; a click outside closes it, and focus goes back to the button unless the click moved focus to another control.
+  function setSize(s, save) {
+    ui.size = validSize(s) || 100;
+    applyDisplay();
+    if (save) savePrefs();
+  }
+  function stepFrom(dir) { setSize(stepSize(shownSize(), dir), true); }
+  function resetDisplay() { ui.width = 'wide'; setSize(100, true); }
+  // Display button (UI2, extended in UI6): opens a popover with Width (Standard, Wide, Full), Size (decrease, increase, Auto) and Reset (Wide, 100 percent). Escape closes it with focus back on
+  // the button; a click outside closes it, and focus goes back to the button unless the click moved focus to another control. A window resize re-applies the size (Auto follows the window).
   function wireDisplay() {
     var btn = $('display-btn'), pop = $('display-pop');
     if (!btn || !pop) return;
+    if (window.addEventListener) window.addEventListener('resize', applyDisplay);
+    pop.querySelectorAll('[data-size-step]').forEach(function (b) { b.addEventListener('click', function () { stepFrom(+b.getAttribute('data-size-step')); }); });
+    pop.querySelectorAll('[data-size]').forEach(function (b) { b.addEventListener('click', function () { setSize('auto', true); }); });
+    var rs = $('display-reset');
+    if (rs) rs.addEventListener('click', resetDisplay);
     function setOpen(open, focusBack) {
       pop.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
@@ -1262,7 +1317,7 @@
      UI3 part: One helper and one class family serve every wide table; there is no per-table code. enhanceTables(root) finds each table inside a horizontally scrollable
      region (TX_REGIONS) and marks the region .tx-scroll. It pins the Team column (or the row-header column of a team table) with .tx-pin and .tx-pin-team, and
      a narrow rank or seed column directly before it with .tx-pin-rank (.tx-pin-first and .tx-pin-last mark the outer cells); the CSS makes them position:sticky.
-     The left offset of the Team cells is the measured width of the rank column, kept in the inline left and in --tx-off on the table.
+     The left offset of the Team cells is the measured width of the rank column (in the table's own CSS px: the rect width divided by the header's currentCSSZoom), kept in the inline left and in --tx-off on the table.
      It keeps two state classes on the region: .tx-can while the region can scroll sideways (pinned cells then get a solid background) and .can-scroll-right
      while more is hidden on the right (the right-edge fade). It only adds classes, one inline left and one custom property, never markup, and it is safe to run
      after any render. It runs from a MutationObserver on the page containers (all renders, including the async ones), from showView, on resize and when a
@@ -1278,7 +1333,7 @@
   }
   function txPin(table, region) {
     var head = table.tHead && table.tHead.rows && table.tHead.rows[0], heads = head ? Array.prototype.slice.call(head.cells) : [], n = heads.length;
-    var team = -1, rank = -1, rows = [], first, i, w = 0;
+    var team = -1, rank = -1, rows = [], first, i, w = 0, z;
     Array.prototype.forEach.call(table.querySelectorAll('.tx-pin'), function (c) {
       c.classList.remove('tx-pin', 'tx-pin-team', 'tx-pin-lead', 'tx-pin-rank', 'tx-pin-first', 'tx-pin-last');
       c.style.left = '';
@@ -1309,7 +1364,10 @@
       if (!k) t.classList.add('tx-pin-first');
     });
     if (rank >= 0 && table.offsetWidth > 0) {
-      w = Math.ceil(heads[rank].getBoundingClientRect().width);
+      // UI6: the rect is in on-screen px but left is a CSS length inside the zoomed shell, so the width is divided by the header's own zoom (currentCSSZoom; 1 when absent, zero or not a number)
+      z = heads[rank].currentCSSZoom;
+      z = typeof z === 'number' && isFinite(z) && z > 0 ? z : 1;
+      w = Math.ceil(heads[rank].getBoundingClientRect().width / z);
       rows.forEach(function (r) { r.cells[team].style.left = w + 'px'; });
       table.style.setProperty('--tx-off', w + 'px');
     }
@@ -1968,7 +2026,8 @@
     trendsMessage('Loading the published snapshot…');
     showView(viewFromHash());
     var mine = safeGet(PREFS_KEY) || {}, orig = safeGet(ORIGINAL_PREFS_KEY) || {};
-    setWidth(mine.width || orig.width || 'wide', false);
+    ui.size = validSize(mine.size) || 100;   // UI6: a stored size that is not "auto" or 90 to 200 in steps of 10 is ignored
+    setWidth(validWidth(mine.width) || validWidth(orig.width) || 'wide', false);
     ui.loading = true;
     renderPhase();
     load().then(function () {
