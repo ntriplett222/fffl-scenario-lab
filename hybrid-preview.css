@@ -240,6 +240,12 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .wi-about>summary:focus-visible{outline:2px solid #f4cc68;outline-offset:2px}
 .wi-about>p{color:#b5c8d1;margin-top:6px}
 .wi-note-tag{margin-left:6px;color:var(--gold);font-size:10px;letter-spacing:.06em}
+/* UI5 SIM pill (one class on every simulated tile group, table and bracket) and the status line above the result panel (tokens line #34505b, panel #10232e, card #122934, teal #75dfce, muted #b5c8d1, text #f1f6f8) */
+.wi-sim{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border:1px solid #34505b;border-radius:999px;background:#122934;color:#75dfce;font-size:10px;font-weight:800;letter-spacing:.08em;line-height:1.5;vertical-align:middle;white-space:nowrap}
+.wi-secthead{display:flex;align-items:center;gap:8px;margin:0 0 8px}.wi-secthead .wi-sim{margin-left:0}
+.wi-subtitle{margin:0;font-size:15px;color:#f1f6f8}
+.wi-simstatus{margin:0 0 12px;padding:8px 12px;border:1px solid #34505b;border-radius:8px;background:#10232e;color:#b5c8d1;font-size:13px}
+.wi-simreset{margin-left:2px}
 .wi-result :focus-visible,.wi-watch :focus-visible{outline-offset:-3px}
 @media(min-width:900px){
   .wi-layout{grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr)}

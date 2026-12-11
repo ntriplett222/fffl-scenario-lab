@@ -184,6 +184,18 @@
     return pending ? 'Updating conditional playoff odds…' : error ? error : locked ? 'Conditional odds · ' + (odds?.runs ?? 0).toLocaleString() + ' simulations' : 'Baseline model · ' + base.runs.toLocaleString() + ' simulations';
   }
 
+  // ---- FFFL-UI5: every What-If figure that shares a name with published data is marked as simulated ----
+  // The marker: one small "SIM" pill (class wi-sim). role="img" with aria-label gives it the accessible name "Simulated" (a bare span cannot carry a name; the visible text "SIM" is
+  // an abbreviation that a screen reader would spell out, so the image role replaces it with the word). It is used on the follow-a-team strip, the bracket and the standings table.
+  const SIM_PILL = '<span class="wi-sim" role="img" aria-label="Simulated">SIM</span>';
+  // The status line above the result panel (a plain element, not a live region: #wiStatus is the page's one polite live region, so nothing is announced twice).
+  // The Reset all button is handled by the same click case as #simReset.
+  function simStatusLine(locked) {
+    return locked
+      ? 'Simulated scenario · ' + locked + (locked === 1 ? ' pick' : ' picks') + ' locked · <button type="button" id="wiReset" class="wi-simreset">Reset all</button>'
+      : 'Simulated baseline (no picks yet)';
+  }
+
   // ---- team views (app.js:7, :48-49) ----
   const gameProb = (g, id) => g.a === id ? g.pA : g.pB;
   const oppOf = (g, id) => g.a === id ? g.b : g.a;
@@ -245,7 +257,7 @@
     buildInput, bundledInput, statusLine, prepare, sharedBaseline, hasBaseline,
     isScores, cardWinner, weeksOf, projectedScores, favoriteOf, togglePick, clearPick, parseScores, applyScores, lockTie, modelFavorites, clearWeek, lockedCount,
     sameSnapshot, carryOverrides, exportScenario, importScenario, workerRequest, workerForecast, fallbackForecast, resultView, statusText,
-    seedImpact, teamModel, mergeFocus
+    seedImpact, teamModel, mergeFocus, SIM_PILL, simStatusLine
   };
   root.FFFL_HYBRID_SCENARIO = api;
 
@@ -340,12 +352,13 @@
         `<p>Tap a team to lock a win; tap it again to return to the model. Unpicked games use expected scores.</p></div>` +
         `<div class="wi-actions"><button type="button" id="simReset" data-fid="simReset">Reset all</button><button type="button" id="simExport" data-fid="simExport">Export</button><button type="button" id="simImport" data-fid="simImport">Import</button></div></section>` +
         `<p id="wiNotice" class="wi-notice" role="alert"></p><div class="wi-watch" id="machineWatch"></div>` +
+        `<div id="wiSimStatus" class="wi-simstatus" data-locked="${lockedCount(S.overrides)}">${simStatusLine(lockedCount(S.overrides))}</div>` +
         `<div class="wi-layout"><section class="panel hybrid-card pv-panel wi-picks"><div class="wi-pickhead"><div><h2 class="ribbon">Remaining games</h2><p id="pickCount" class="pv-small"></p></div>` +
         `<div class="wi-weekswitch" role="group" aria-label="Matchup week">${weekButtons('wk', false)}</div></div>` +
         `<div class="wi-tools"><button type="button" id="simFavorites" data-fid="simFavorites">Pick all model favorites</button><button type="button" id="simClearWeek" data-fid="simClearWeek">Clear visible week</button>` +
         `<button type="button" id="simLocked" data-fid="simLocked" aria-pressed="${S.lockedOnly}">${S.lockedOnly ? 'Show all games' : 'Locked picks only'}</button></div>` +
         `<div id="machineGames" tabindex="-1"></div></section>` +
-        `<section class="panel hybrid-card pv-panel wi-result" id="machineResult"><div class="wi-resulthead"><h2 class="ribbon">Live playoff picture</h2><span class="wi-live">● LIVE SCENARIO</span></div>` +
+        `<section class="panel hybrid-card pv-panel wi-result" id="machineResult"><div class="wi-resulthead"><h2 class="ribbon">Simulated playoff picture</h2><span class="wi-live">SIMULATED</span></div>` +
         `<div id="wiStatus" class="wi-status" role="status" aria-live="polite"></div><div id="scenarioResult"></div></section></div>` + sourceNote();
     }
     function renderGames() {
@@ -365,7 +378,7 @@
             `<button type="button" class="wi-clear" data-clearpick="${k}" data-fid="clear:${k}" ${winner ? '' : 'disabled'} aria-label="Clear selection: ${name(g.a)} vs ${name(g.b)}">×</button></div>` +
             [[g.a, a, f.pA], [g.b, b, f.pB]].map(([id, x, ch]) => `<button type="button" class="wi-pick ${winner === id ? 'chosen' : winner && winner !== 'tie' ? 'not-chosen' : ''}" data-pick="${esc(id)}" data-key="${k}" data-fid="pick:${k}:${esc(id)}" aria-pressed="${winner === id}">` +
               `<span class="wi-pickname">${name(id)}<small>${rec(S.m.actual.find(t => t.id === id))} · ${px(ch)} win${!winner && fav === id ? ' · favorite' : ''}</small></span>` +
-              `<span class="wi-pickscore">${n(x)}<small>${winner === id ? '✓ WIN' : isScores(o) ? 'LOCKED' : 'EST.'}</small></span></button>`).join('') +
+              `<span class="wi-pickscore">${n(x)}<small>${winner === id ? '✓ Picked to win' : isScores(o) ? 'LOCKED' : 'EST.'}</small></span></button>`).join('') +
             `<details class="wi-advanced" ${isScores(o) ? 'open' : ''}><summary>Exact scores / tie</summary><div class="wi-editor">` +
             `<label class="pv-small">${name(g.a)}<input type="number" step="0.5" data-machine-score="a" data-fid="score:${k}:a" value="${scoreFieldValue(o, 'a')}" placeholder="${n(a)}"></label>` +
             `<label class="pv-small">${name(g.b)}<input type="number" step="0.5" data-machine-score="b" data-fid="score:${k}:b" value="${scoreFieldValue(o, 'b')}" placeholder="${n(b)}"></label></div>` +
@@ -380,15 +393,18 @@
         const v = resultView(S.m, S.overrides, f, S.watch), s = v.order, wt = v.watch;
         const statusEl = $('wiStatus'), nextStatus = textIfChanged(statusEl.textContent, statusText(S.pending, S.error, v.locked, v.odds, S.m.base));
         if (nextStatus !== null) statusEl.textContent = nextStatus;   // an unchanged line is not rewritten, so it is not announced again
+        const simEl = $('wiSimStatus');   // FFFL-UI5: rewritten only when the number of locked games changes (data-locked), so a focused Reset all button is not replaced under the keyboard
+        if (simEl && simEl.dataset.locked !== String(v.locked)) { simEl.dataset.locked = String(v.locked); simEl.innerHTML = simStatusLine(v.locked); }
         const aboutOpen = $('scenarioResult').querySelector('.wi-about[open]') ? ' open' : '';   // UI1 1.6: the disclosure keeps its state across re-renders
-        $('scenarioResult').innerHTML = `<div class="wi-bracket">${[[0], [1, 6], [2, 5], [3, 4]].map(arr => `<div class="wi-bgame">${arr.map(i => `<div><span>#${i + 1}</span> ${name(s[i].id)}</div>`).join('')}${arr.length === 1 ? '<small>FIRST-ROUND BYE</small>' : ''}</div>`).join('')}</div>` +
-          `<div class="table-region" role="region" tabindex="0" aria-label="Projected standings for this scenario"><table class="simple-table"><caption>Projected standings (seeds 8–12 are out)</caption><thead><tr>${['Seed', 'Team', 'Record', 'Δ', 'Odds'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>` +
+        $('scenarioResult').innerHTML = `<div class="wi-secthead"><h3 class="wi-subtitle">Simulated bracket</h3>${SIM_PILL}</div><div class="wi-bracket">${[[0], [1, 6], [2, 5], [3, 4]].map(arr => `<div class="wi-bgame">${arr.map(i => `<div><span>#${i + 1}</span> ${name(s[i].id)}</div>`).join('')}${arr.length === 1 ? '<small>FIRST-ROUND BYE</small>' : ''}</div>`).join('')}</div>` +
+          `<div class="table-region" role="region" tabindex="0" aria-label="Simulated standings for this scenario"><table class="simple-table"><caption>Simulated standings (seeds 8–12 are out) ${SIM_PILL}</caption><thead><tr>${['Sim. seed', 'Team', 'Sim. record', 'Δ', 'Sim. odds'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>` +
           v.rows.map((r, i) => `<tr class="${r.seed === 8 ? 'cut' : ''} ${r.watched ? 'watched' : ''}"><td class="pos">${r.seed}</td><td><span class="wi-teamname">${name(r.id)}</span>${r.seed === 1 ? '<small class="wi-note-tag">BYE</small>' : r.seed === 2 ? '<small class="wi-note-tag">DIVISION</small>' : ''}</td><td>${r.record}</td><td class="${r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : ''}">${deltaLabel(r.delta, '—')}</td><td>${v.odds ? px(r.play) : '…'}</td></tr>`).join('') +
           '</tbody></table></div><details class="wi-about"' + aboutOpen + '><summary aria-label="About these figures" data-fid="wiAbout">?</summary><p class="pv-small">Seed change compares with the unmodified forecast. Seeds 8–12 are out. Projected points decide record ties; winner-only picks are not guaranteed tiebreakers. Enter exact scores to test those.</p>' +
-          '<p class="pv-small">The bracket and standings are one projection: expected scores plus your picks. The odds column is a simulation estimate, the share of modeled seasons in which a team qualifies given your picks.</p></details>';
+          '<p class="pv-small">The bracket and standings are one projection: expected scores plus your picks. The odds column is a simulation estimate, the share of modeled seasons in which a team qualifies given your picks.</p>' +
+          '<p class="pv-small">Why can these seeds differ from Playoff picture? Simulated seeds use expected scores plus your picks. Playoff picture shows the published odds from 20,000 modeled seasons, with none of your picks applied.</p></details>';
         const T = globalThis.FFFL_ODDS_TRACKER, watchTeams = T && typeof T.sortTeamsAZ === 'function' ? T.sortTeamsAZ(S.data.teams) : S.data.teams;   // UI1 1.8: A-Z when the tracker is loaded
-        $('machineWatch').innerHTML = `<div class="wi-watchtop"><label><span class="eyebrow">FOLLOW A TEAM</span><select id="watchTeam" data-fid="watchTeam" aria-label="Follow a team">${watchTeams.map(t => `<option value="${esc(t.id)}" ${t.id === wt.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>` +
-          `<div class="wi-stat"><b>${seedsLabel(wt.seed)}</b><small>Projected place ${deltaLabel(wt.delta, '')}</small></div><div class="wi-stat"><b>${wt.record}</b><small>Final record</small></div><div class="wi-stat"><b>${v.odds ? px(wt.play) : '…'}</b><small>Playoff odds</small></div>` +
+        $('machineWatch').innerHTML = `<div class="wi-watchtop"><label><span class="eyebrow">FOLLOW A TEAM ${SIM_PILL}</span><select id="watchTeam" data-fid="watchTeam" aria-label="Follow a team">${watchTeams.map(t => `<option value="${esc(t.id)}" ${t.id === wt.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>` +
+          `<div class="wi-stat"><b>${seedsLabel(wt.seed)}</b><small>Simulated place ${deltaLabel(wt.delta, '')}</small></div><div class="wi-stat"><b>${wt.record}</b><small>Simulated final record</small></div><div class="wi-stat"><b>${v.odds ? px(wt.play) : '…'}</b><small>Simulated playoff odds</small></div>` +
           `<button type="button" id="mobileResults" data-fid="mobileResults" aria-expanded="${S.mobile}">${S.mobile ? 'Show picks' : 'Full standings'}</button></div>` +
           `<div class="wi-watchweeks" role="group" aria-label="Matchup week">${weekButtons('wkw', true)}</div>` +
           `<div class="wi-mini">${s.slice(0, 7).map(t => `<span title="${name(t.id)}">${t.seed} ${name(t.id)}</span>`).join('')}</div>`;
@@ -459,7 +475,12 @@
       }
       switch (b.id) {
         case 'simLocked': S.lockedOnly = !S.lockedOnly; renderGames(); break;
-        case 'simReset': S.overrides = {}; notice(''); redraw(); break;
+        case 'simReset': case 'wiReset': {   // FFFL-UI5: the status line's Reset all is the same case; its button disappears at 0 picks, so the keyboard lands on the header's Reset all
+          const fromStatus = b.id === 'wiReset';
+          S.overrides = {}; notice(''); redraw();
+          if (fromStatus && $('simReset')) $('simReset').focus({ preventScroll: true });
+          break;
+        }
         case 'simFavorites': S.overrides = modelFavorites(S.data, S.m.base, S.overrides); notice(''); redraw(); break;
         case 'simClearWeek': S.overrides = clearWeek(S.data, S.overrides, S.simWeek); notice(''); redraw(); break;
         case 'mobileResults': S.mobile = !S.mobile; renderResult(); break;

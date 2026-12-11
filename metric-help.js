@@ -56,7 +56,7 @@ add('Front Office','Type','','Whether the draft selection was a keeper or an ord
 add('Front Office','Replacement','','Player acquired in the same uniquely corroborated event as a departure, when available.');
 add('League','Points for','PF|Points scored','Actual fantasy points scored by the team across finalized matchups.');
 add('League','Points against','PA','Fantasy points scored by actual opponents against this team.');
-add('League','Record','Actual record|Current record','Wins–losses (and ties if applicable) through the selected finalized week.');
+add('League','Record','Actual record|Current record|Sim. record','Wins–losses (and ties if applicable) through the selected finalized week.');
 add('League','Points per game','','Actual points for divided by completed games.');
 add('League','All-play win rate','All-play','Wins against every other team’s weekly scores divided by possible all-play games; ties count half.');
 add('League','Strength of record','SOR surplus','Actual wins minus neutral-team expected wins against the same opponents, excluding both teams in each matchup.','Positive means more wins than a neutral league team would be expected to earn against that schedule. Not the Front Office schedule-luck formula.');
@@ -69,7 +69,7 @@ add('League','Current','','Current finalized record, as opposed to the projected
 add('League','Ranking history','','CFP rank calculated from completed results through the indicated week, using the same formula for each week.');
 add('League','Trend','Movement','Rank movement between periods on rankings; direction of metric change on Trends. Read the section’s time window.');
 add('League','PF added','','Additional points for since the prior published snapshot.');
-add('Playoffs','Playoff probability','Modeled playoff odds|Playoff qualification|Playoffs|Odds','Share of 20,000 modeled remaining seasons in which the team finishes in seeds 1–7.','Model estimates are not guarantees; 0% or 100% can reflect the simulation sample.');
+add('Playoffs','Playoff probability','Modeled playoff odds|Playoff qualification|Playoffs|Odds|Sim. odds','Share of 20,000 modeled remaining seasons in which the team finishes in seeds 1–7.','Model estimates are not guarantees; 0% or 100% can reflect the simulation sample.');
 add('Playoffs','Playoff elimination','','Share of simulations finishing outside the seven playoff positions.');
 add('Playoffs','First-round bye','First-round bye (#1)|Bye|#1 · BYE','Share of modeled seasons ending at seed 1, the only team receiving a first-round bye.');
 add('Playoffs','Division championship','Division championship (#1–2)|Division','Division winners occupy seeds 1 and 2. Probability sums those two seed outcomes.');
@@ -79,7 +79,7 @@ add('Playoffs','Projected seed','Projected playoff picture','Each place goes to 
 add('Playoffs','Chance of this seed','','Share of simulations where the team finished in its assigned place.');
 add('Playoffs','Expected seed','Expected final seed','Probability-weighted average final place across all simulated outcomes.','Lower is better. A decimal is an average, not an actual possible seed.');
 add('Playoffs','Seed probability','','Share of simulations ending at a particular seed or final place. Places 8–12 are non-playoff finishes.');
-add('Playoffs','Seed','Seed / place|Seed today','League postseason placement. Division winners are seeds 1 and 2; seven teams qualify; seed 1 has a bye.');
+add('Playoffs','Seed','Seed / place|Seed today|Sim. seed','League postseason placement. Division winners are seeds 1 and 2; seven teams qualify; seed 1 has a bye.');
 add('Playoffs','Forecast','Forecast record','Win–loss record when remaining games finish at their expected scores.');
 add('Playoffs','Best observed in simulation','','Best seed observed in 20,000 model runs, not a mathematically guaranteed possibility bound.');
 add('Playoffs','Worst observed in simulation','','Worst seed observed in 20,000 model runs, not a mathematical impossibility bound.');
