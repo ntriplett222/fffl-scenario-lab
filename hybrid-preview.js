@@ -1268,7 +1268,7 @@
      after any render. It runs from a MutationObserver on the page containers (all renders, including the async ones), from showView, on resize and when a
      region scrolls, throttled to one pass per animation frame. */
   var TX_REGIONS = '.table-region, .fo-scroll, .odds-heat-scroll, #trends-view .table';
-  var TX_RANK = /^(rank|seed|seed \/ place|seed today|place|#)$/i, TX_SHORT = /^#?\d{1,3}$/;
+  var TX_RANK = /^(rank|seed|sim\. seed|seed \/ place|seed today|place|#)$/i, TX_SHORT = /^#?\d{1,3}$/;
   var txQueued = false;
   function txText(c) { return String(c && c.textContent != null ? c.textContent : '').replace(/\s+/g, ' ').trim(); }
   function txState(region) {

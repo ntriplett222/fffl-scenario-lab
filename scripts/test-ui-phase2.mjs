@@ -26,7 +26,7 @@ function check(name, fn) {
 }
 
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
-const METRIC_HELP_SHA = '6516349502be56969a787dca54e20f74ba23af88849d0a2e37ba43b4d2eec6d6';
+const METRIC_HELP_SHA = 'b5f6419c4e07e4ffeba7ec0a3f4461e6ca4135a52ab9eabbee35b999eea2cf5a';   // Phase 5 added three Sim. aliases; test-ui-phase5 checks they are the only change
 const FO_CSS_SHA = '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85';
 const html = read('index.html'), body = noHtmlComments(html), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
 const fo = read('front-office.js'), hfo = read('hybrid-frontoffice.js'), tracker = read('odds-tracker.js');
@@ -214,7 +214,7 @@ check('Display: the label is built from the width, the buttons set the same widt
 });
 
 // ---------------------------------------------------------------- 5 "?"
-check('"?": #help-btn has aria-label "Stats guide" and activates the hidden .mh-launch; the corner launcher is hidden here only; metric-help.js and front-office.css are unchanged', () => {
+check('"?": #help-btn has aria-label "Stats guide" and activates the hidden .mh-launch; the corner launcher is hidden here only; metric-help.js is pinned to the Phase 5 version and front-office.css is unchanged', () => {
   const h = attrs(html.match(/<button[^>]*id="help-btn"[^>]*>/)[0]);
   assert.equal(h['aria-label'], 'Stats guide');
   assert.ok(html.includes('aria-label="Stats guide" title="Stats guide">?</button>'));
@@ -223,7 +223,7 @@ check('"?": #help-btn has aria-label "Stats guide" and activates the hidden .mh-
   assert.ok(js.includes('wireHelp();'));
   assert.ok(css.includes('.mh-launch{display:none!important}'), 'hidden by hybrid-preview.css');
   assert.ok(read('metric-help.js').includes('mh-launch'), 'the unchanged module still adds the launcher');
-  assert.equal(sha256(readBuf('metric-help.js')), METRIC_HELP_SHA, 'metric-help.js unchanged');
+  assert.equal(sha256(readBuf('metric-help.js')), METRIC_HELP_SHA, 'metric-help.js is the Phase 5 version');
   assert.equal(sha256(readBuf('front-office.css')), FO_CSS_SHA, 'front-office.css unchanged');
 });
 
