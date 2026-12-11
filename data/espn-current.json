@@ -3,14 +3,14 @@
   "season": 2026,
   "completedWeek": 13,
   "baselineKey": "[2026,13,[\"wod\",\"ench\",\"doug\",\"got\",\"wow\",\"nix\",\"chuba\",\"meg\",\"dak\",\"hot\",\"rick\",\"oj\"],[[[\"wod\",\"got\",170,56],[\"doug\",\"ench\",148,103],[\"wow\",\"nix\",122.5,91.5],[\"meg\",\"chuba\",137.5,116.5],[\"dak\",\"oj\",115.5,132.5],[\"hot\",\"rick\",95,60]],[[\"wod\",\"wow\",96.5,109.5],[\"doug\",\"got\",126.5,86],[\"nix\",\"ench\",109,126.5],[\"meg\",\"dak\",81,116.5],[\"chuba\",\"hot\",110,79],[\"rick\",\"oj\",141.5,102]],[[\"wod\",\"ench\",125,91],[\"doug\",\"nix\",123.5,63.5],[\"got\",\"wow\",110.5,100],[\"meg\",\"oj\",102.5,81.5],[\"chuba\",\"rick\",138,112],[\"dak\",\"hot\",100,117]],[[\"wod\",\"nix\",125.5,93],[\"doug\",\"wow\",123,106],[\"got\",\"ench\",119.5,126.5],[\"meg\",\"hot\",157.5,75],[\"chuba\",\"oj\",98,86],[\"dak\",\"rick\",118,117]],[[\"wod\",\"doug\",147,146.5],[\"got\",\"nix\",101,99],[\"wow\",\"ench\",128.5,170],[\"meg\",\"rick\",99.5,98.5],[\"chuba\",\"dak\",179.5,71.5],[\"hot\",\"oj\",121.5,124]],[[\"wod\",\"hot\",156,75.5],[\"doug\",\"oj\",118.5,71],[\"got\",\"rick\",128.5,62.5],[\"wow\",\"chuba\",81.5,129],[\"nix\",\"meg\",44.5,132],[\"dak\",\"ench\",106.5,115.5]],[[\"wod\",\"chuba\",117.5,93],[\"doug\",\"hot\",89.5,91.5],[\"got\",\"dak\",127.5,97.5],[\"wow\",\"meg\",78,106],[\"nix\",\"rick\",138.5,66],[\"ench\",\"oj\",105.5,94]],[[\"wod\",\"meg\",174.5,32],[\"doug\",\"chuba\",141.5,142.5],[\"got\",\"oj\",85,79.5],[\"wow\",\"rick\",63.5,132],[\"nix\",\"dak\",103.5,134],[\"ench\",\"hot\",75,71.5]],[[\"wod\",\"rick\",90,102],[\"doug\",\"meg\",124,77],[\"got\",\"hot\",103,106],[\"wow\",\"dak\",93,148],[\"nix\",\"oj\",92.5,71],[\"ench\",\"chuba\",63.5,143.5]],[[\"wod\",\"dak\",136,150.5],[\"doug\",\"rick\",88,175.5],[\"got\",\"chuba\",60,126.5],[\"wow\",\"oj\",107.5,110.5],[\"nix\",\"hot\",99.5,140],[\"ench\",\"meg\",115,91.5]],[[\"wod\",\"oj\",76.5,72],[\"doug\",\"dak\",122,147],[\"got\",\"meg\",98.5,107],[\"wow\",\"hot\",85.5,56.5],[\"nix\",\"chuba\",75,121],[\"ench\",\"rick\",105,112.5]],[[\"wod\",\"hot\",101.5,146],[\"doug\",\"oj\",82.5,42],[\"got\",\"rick\",100,86.5],[\"wow\",\"chuba\",99,107],[\"nix\",\"meg\",94,156],[\"ench\",\"dak\",181,103]],[[\"wod\",\"chuba\",66.5,150.5],[\"doug\",\"hot\",66,144],[\"got\",\"dak\",108,57],[\"wow\",\"meg\",65,88.5],[\"nix\",\"rick\",118,92],[\"ench\",\"oj\",108.5,104.5]]]]",
-  "collectedAt": "2026-12-11T13:02:38.853013+00:00",
+  "collectedAt": "2026-12-11T14:02:47.982442+00:00",
   "projectionWeeks": {
     "14": {
       "week": 14,
       "teams": {
         "wod": {
-          "starter": 110.769,
-          "adjusted": 110.769,
+          "starter": 110.7689,
+          "adjusted": 110.7689,
           "note": "ESPN current starters; no estimated substitutions"
         },
         "ench": {
@@ -19,13 +19,13 @@
           "note": "ESPN current starters; no estimated substitutions"
         },
         "doug": {
-          "starter": 100.0391,
-          "adjusted": 100.0391,
+          "starter": 100.0392,
+          "adjusted": 100.0392,
           "note": "ESPN current starters; no estimated substitutions"
         },
         "got": {
-          "starter": 94.6271,
-          "adjusted": 94.6271,
+          "starter": 94.627,
+          "adjusted": 94.627,
           "note": "ESPN current starters; no estimated substitutions"
         },
         "wow": {
@@ -34,13 +34,13 @@
           "note": "ESPN current starters; no estimated substitutions"
         },
         "nix": {
-          "starter": 123.4967,
-          "adjusted": 123.4967,
+          "starter": 123.4968,
+          "adjusted": 123.4968,
           "note": "ESPN current starters; no estimated substitutions"
         },
         "chuba": {
-          "starter": 123.5796,
-          "adjusted": 123.5796,
+          "starter": 123.5794,
+          "adjusted": 123.5794,
           "note": "ESPN current starters; no estimated substitutions"
         },
         "meg": {
@@ -49,13 +49,13 @@
           "note": "ESPN current starters; no estimated substitutions"
         },
         "dak": {
-          "starter": 102.1415,
-          "adjusted": 102.1415,
+          "starter": 102.1414,
+          "adjusted": 102.1414,
           "note": "ESPN current starters; no estimated substitutions"
         },
         "hot": {
-          "starter": 109.4696,
-          "adjusted": 109.4696,
+          "starter": 109.4714,
+          "adjusted": 109.4714,
           "note": "ESPN current starters; no estimated substitutions"
         },
         "rick": {
@@ -74,7 +74,7 @@
   "liveDiagnostic": {
     "wod": {
       "score": 0,
-      "projected": 110.76896268
+      "projected": 110.76886888
     },
     "ench": {
       "score": 0,
@@ -82,43 +82,43 @@
     },
     "doug": {
       "score": 0,
-      "projected": 100.0391118
+      "projected": 100.03920037
     },
     "got": {
       "score": 8,
-      "projected": 94.33945881
+      "projected": 94.33942185
     },
     "wow": {
       "score": 11,
-      "projected": 105.25336741
+      "projected": 105.25335206
     },
     "nix": {
       "score": 11.5,
-      "projected": 117.37258233
+      "projected": 117.37270492
     },
     "chuba": {
       "score": 0,
-      "projected": 123.57962066
+      "projected": 123.57942355
     },
     "meg": {
       "score": 7.5,
-      "projected": 94.61530223
+      "projected": 94.61530757
     },
     "dak": {
       "score": 0,
-      "projected": 102.14150069
+      "projected": 102.14143621
     },
     "hot": {
       "score": 5,
-      "projected": 100.38483731
+      "projected": 100.38488315
     },
     "rick": {
       "score": 13,
-      "projected": 106.03231255
+      "projected": 106.03232765
     },
     "oj": {
       "score": 0,
-      "projected": 94.02257096
+      "projected": 94.02255368
     }
   },
   "pollMinutes": 60,
@@ -128,7 +128,7 @@
       "wod": {
         "state": "pregame",
         "score": 0,
-        "projected": 110.76896268,
+        "projected": 110.76886888,
         "remainingFraction": 1,
         "counts": {
           "pre": 9,
@@ -158,7 +158,7 @@
       "doug": {
         "state": "pregame",
         "score": 0,
-        "projected": 100.0391118,
+        "projected": 100.03920037,
         "remainingFraction": 1,
         "counts": {
           "pre": 9,
@@ -173,8 +173,8 @@
       "got": {
         "state": "live",
         "score": 8,
-        "projected": 94.33945881,
-        "remainingFraction": 0.9124183143718452,
+        "projected": 94.33942185,
+        "remainingFraction": 0.9124182868168137,
         "counts": {
           "pre": 8,
           "in": 0,
@@ -188,8 +188,8 @@
       "wow": {
         "state": "live",
         "score": 11,
-        "projected": 105.25336741,
-        "remainingFraction": 0.9547894766082066,
+        "projected": 105.25335206,
+        "remainingFraction": 0.9547894695873111,
         "counts": {
           "pre": 8,
           "in": 0,
@@ -203,8 +203,8 @@
       "nix": {
         "state": "live",
         "score": 11.5,
-        "projected": 117.37258233,
-        "remainingFraction": 0.857290633258158,
+        "projected": 117.37270492,
+        "remainingFraction": 0.8572907749196024,
         "counts": {
           "pre": 8,
           "in": 0,
@@ -218,7 +218,7 @@
       "chuba": {
         "state": "pregame",
         "score": 0,
-        "projected": 123.57962066,
+        "projected": 123.57942355,
         "remainingFraction": 1,
         "counts": {
           "pre": 9,
@@ -233,8 +233,8 @@
       "meg": {
         "state": "live",
         "score": 7.5,
-        "projected": 94.61530223,
-        "remainingFraction": 0.9041699359793559,
+        "projected": 94.61530757,
+        "remainingFraction": 0.9041699413005753,
         "counts": {
           "pre": 8,
           "in": 0,
@@ -248,7 +248,7 @@
       "dak": {
         "state": "pregame",
         "score": 0,
-        "projected": 102.14150069,
+        "projected": 102.14143621,
         "remainingFraction": 1,
         "counts": {
           "pre": 9,
@@ -263,8 +263,8 @@
       "hot": {
         "state": "live",
         "score": 5,
-        "projected": 100.38483731,
-        "remainingFraction": 0.8713359568093512,
+        "projected": 100.38488315,
+        "remainingFraction": 0.871322494774646,
         "counts": {
           "pre": 8,
           "in": 0,
@@ -278,8 +278,8 @@
       "rick": {
         "state": "live",
         "score": 13,
-        "projected": 106.03231255,
-        "remainingFraction": 0.9220188748276678,
+        "projected": 106.03232765,
+        "remainingFraction": 0.9220188864977086,
         "counts": {
           "pre": 7,
           "in": 0,
@@ -293,7 +293,7 @@
       "oj": {
         "state": "pregame",
         "score": 0,
-        "projected": 94.02257096,
+        "projected": 94.02255368,
         "remainingFraction": 1,
         "counts": {
           "pre": 9,
