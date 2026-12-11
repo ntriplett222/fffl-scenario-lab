@@ -683,10 +683,12 @@ check('table helper: exactly one enhanceTables definition (in hybrid-preview.js)
   assert.ok(leagueSrc.includes('table-region') && fo.includes('fo-scroll') && tracker.includes('odds-heat-scroll'), 'the regions the selectors name exist');
   assert.ok(js.includes('base for Phase 4') || /Phase 4/.test(js.slice(js.indexOf('Shared table helper'), js.indexOf('var TX_REGIONS'))), 'documented as the base for Phase 4');
 });
-check('table helper: adds classes (plus one inline left and one custom property) and, since UI4a, creates only the sort buttons and the Reset controls (through el(), never innerHTML or a markup string); it runs after every render (MutationObserver on the page containers), from showView, on resize and on scroll, once per animation frame', () => {
+check('table helper: adds classes (plus one inline left and one custom property) and, since UI4a and UI4b, creates only the sort buttons, the Reset and Columns controls, the Columns menu and the notes (through el(), never innerHTML or a markup string); it runs after every render (MutationObserver on the page containers), from showView, on resize and on scroll, once per animation frame', () => {
   assert.ok(!/innerHTML|outerHTML|insertAdjacent|createElement|document\.write/.test(TX_ALL), 'no markup string, no direct createElement');
-  assert.deepEqual([...TX_ALL.matchAll(/\bel\('([a-z]+)', '([\w-]+)'/g)].map(m => m[1] + '.' + m[2]), ['button.tx-sort', 'div.tx-bar', 'button.tx-reset', 'div.tx-all-bar', 'button.tx-reset-all', 'span.pv-small'], 'UI4a: only the header button, the toolbar with Reset table, and the Reset all tables bar with its note');
-  assert.equal((TX_ALL.match(/\bel\(/g) || []).length, 6, 'no other element is made');
+  // UI4b: the Columns menu adds the popover, its rows and the toolbar's Columns button and notes; three more el() calls have no class literal (the checkbox input and two plain spans: 21 + 3 = 24).
+  assert.deepEqual([...TX_ALL.matchAll(/\bel\('([a-z]+)', '([\w-]+)'/g)].map(m => m[1] + '.' + m[2]), ['button.tx-sort', 'div.tx-pop', 'div.tx-menu-head', 'span.tx-menu-title', 'button.tx-menu-close', 'div.tx-menu-body', 'div.tx-menu', 'p.tx-menu-hint', 'div.tx-menu-row', 'label.tx-menu-label', 'button.tx-menu-move', 'span.tx-menu-note',
+    'div.tx-bar', 'button.tx-cols', 'button.tx-reset', 'div.tx-notes', 'div.tx-note', 'button.tx-show', 'div.tx-all-bar', 'button.tx-reset-all', 'span.pv-small'], 'UI4a + UI4b: the header button, the Columns popover and menu rows, the toolbar with Columns, Reset table and the notes, and the Reset all tables bar with its note');
+  assert.equal((TX_ALL.match(/\bel\(/g) || []).length, 24, 'no other element is made');
   assert.equal((TX_ALL.match(/appendChild/g) || []).length, 1, 'appendChild only moves the header label into its button');
   assert.ok(TX_ALL.includes('kids.forEach(function (c) { b.appendChild(c); });'));
   assert.ok(TX_ALL.includes("style.setProperty('--tx-off'") && TX_ALL.includes("style.left = w + 'px'") && TX_ALL.includes("style.removeProperty('--tx-off')"));
