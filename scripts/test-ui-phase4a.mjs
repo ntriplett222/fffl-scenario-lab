@@ -293,6 +293,8 @@ const ariaOf = t => headCells(t).map(c => c.getAttribute('aria-sort'));
 const btnOf = (t, i) => headCells(t)[i].querySelector('.tx-sort');
 const thBy = (t, text) => headCells(t).find(c => { const b = c.querySelector('.tx-sort'); return b && b.textContent === text; });
 const barOf = region => { const b = region.previousElementSibling; return b && b.classList.contains('tx-bar') ? b : null; };
+// UI4b: the toolbar is always shown (it holds Columns); the 4a "toolbar hidden at the default" intent is now "the Reset table button is hidden at the default".
+const resetOf = region => barOf(region).querySelector('.tx-reset');
 const press = (rig, b) => { b.click(); return rig.flush(); };
 const tick = rig => { rig.doc.notify(); return rig.flush(); };
 const json = (col, dir) => JSON.stringify({ sort: { col, dir } });
@@ -452,8 +454,8 @@ check('storage: one key family fffl-table-v1:<table id>; tableSave, tableKeys, t
     assert.ok(body.indexOf('try {') < body.indexOf('localStorage.'), name + ': the first storage call is inside the try');
   }
   assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/.test(TX_ALL), 'the component reaches storage only through safeGet, tableSave and tableClearAll');
-  assert.ok(TX_ALL.includes('safeGet(TABLE_PREFIX + id)') && TX_ALL.includes('tableSave(id, sort || null)') && TX_ALL.includes('tableClearAll();'));
-  assert.equal((TX_ALL.match(/tableSave\(/g) || []).length, 1, 'one write path (txSet)');
+  assert.ok(TX_ALL.includes('safeGet(TABLE_PREFIX + id)') && TX_ALL.includes('tableSave(id, Object.keys(v).length ? v : null);') && TX_ALL.includes('tableClearAll();'));   // UI4b: the state object, written by txPersist
+  assert.equal((TX_ALL.match(/tableSave\(/g) || []).length, 1, 'one write path (txPersist, which txSet, txClear and the column choices all go through)');
 });
 check('dropdown sync mapping: TX_SYNC names exactly the Leaderboard (#foSort + #foDirection) and Draft & keepers (#foDraftSort) pairs; every value and header text exists in front-office.js and the defaults are its own', () => {
   const sync = plain(mkRig().ctx.TX_SYNC);
@@ -606,7 +608,7 @@ check('re-apply after a render (vm): the active sort is applied again to new row
   assert.deepEqual(ariaOf(t2), headCells(t2).map((_, k) => k === 6 ? 'ascending' : null));
   assert.equal(t2.getAttribute('data-tx-id'), 'standings:Standings');
   assert.equal(view.children.filter(c => c.classList.contains('tx-bar')).length, 1, 'one toolbar');
-  assert.equal(barOf(region).hidden, false);
+  assert.equal(resetOf(region).hidden, false);
   const tb = t2.tBodies[0], tb2 = mkBody(rig.doc, [A_ROWS[4], A_ROWS[3], A_ROWS[2], A_ROWS[1], A_ROWS[0]]);   // only the body replaced
   t2.removeChild(tb); t2.appendChild(tb2); rig.flush();
   assert.deepEqual(colText(t2), want, 'body replaced');
@@ -615,7 +617,7 @@ check('re-apply after a render (vm): the active sort is applied again to new row
   rig.flush();
   assert.deepEqual(colText(fx.table), want, 'view replaced');
   assert.equal(view.children.filter(c => c.classList.contains('tx-bar')).length, 1);
-  assert.equal(barOf(fx.region).hidden, false, 'Reset table is shown again');
+  assert.equal(resetOf(fx.region).hidden, false, 'Reset table is shown again');
   assert.equal(rig.store.map.get(KEY_A), json('Seed', 'best'));
 });
 check('no observer loop (vm): a pass over a settled table changes no child list; a sort settles in at most three passes; reordering and the first pass are the only DOM changes', () => {
@@ -636,17 +638,17 @@ check('Reset table (vm): a toolbar before the region, hidden at the default orde
   assert.equal(view.children[0], bar, 'the toolbar sits directly before the region');
   assert.equal(reset.textContent, 'Reset table'); assert.equal(reset.type, 'button');
   assert.equal(bar.getAttribute('data-tx-for'), 'standings:Standings');
-  assert.equal(bar.hidden, true); assert.equal(reset.hidden, true);
+  assert.equal(bar.hidden, false, 'UI4b: the toolbar is always shown, it holds Columns'); assert.equal(reset.hidden, true);
   press(rig, btnOf(t, 6));
   assert.equal(barOf(region), bar, 'the same toolbar'); assert.equal(bar.hidden, false); assert.equal(reset.hidden, false);
   assert.equal(rig.store.map.get(KEY_A), '{"sort":{"col":"Seed","dir":"best"}}');
   press(rig, btnOf(t, 6));
-  assert.equal(bar.hidden, false, 'still shown in the reversed state');
+  assert.equal(reset.hidden, false, 'Reset still shown in the reversed state');
   press(rig, reset);
   assert.deepEqual(colText(t), A_NAMES); assert.deepEqual(ariaOf(t), headCells(t).map(() => null));
-  assert.equal(bar.hidden, true); assert.equal(rig.store.map.has(KEY_A), false); assert.ok(rig.store.removes.includes(KEY_A), 'the key is removed, not blanked');
+  assert.equal(reset.hidden, true); assert.equal(rig.store.map.has(KEY_A), false); assert.ok(rig.store.removes.includes(KEY_A), 'the key is removed, not blanked');
   press(rig, btnOf(t, 6)); press(rig, btnOf(t, 6)); press(rig, btnOf(t, 6));
-  assert.equal(bar.hidden, true, 'the third click also returns to the hidden Reset');
+  assert.equal(reset.hidden, true, 'the third click also returns to the hidden Reset');
   assert.equal(rig.store.map.has(KEY_A), false);
 });
 check('saved sort (vm): a stored sort is applied on the first render ("reload"); one key per table (fffl-table-v1:<id>); sorting one table leaves the other; only table keys are written', () => {
@@ -667,7 +669,7 @@ check('saved sort (vm): a stored sort is applied on the first render ("reload");
   const r2 = fixture(again, { view: 'page-results', heads: ['Week', 'Opponent', 'Score'], rows: [['1', 'Alpha', '100.5'], ['2', 'Bravo', '90.2'], ['3', 'Charlie', '120.1']], label: 'Results' });
   again.flush();
   assert.deepEqual(colText(a2.table), [1, 3, 2, 0, 4].map(k => A_NAMES[k]), 'restored'); assert.deepEqual(colText(r2.table, 1), ['Charlie', 'Alpha', 'Bravo']);
-  assert.equal(thBy(a2.table, 'Seed').getAttribute('aria-sort'), 'ascending'); assert.equal(barOf(a2.region).hidden, false);
+  assert.equal(thBy(a2.table, 'Seed').getAttribute('aria-sort'), 'ascending'); assert.equal(resetOf(a2.region).hidden, false);
   assert.equal(again.store.writes.length, 0, 'reading writes nothing');
   press(again, btnOf(r2.table, 0)); press(again, btnOf(r2.table, 0));   // Week: lowest first, then reversed
   assert.deepEqual(colText(r2.table, 1), ['Charlie', 'Bravo', 'Alpha']);
@@ -677,7 +679,7 @@ check('saved sort (vm): a state whose column no longer exists, is empty, or is m
   for (const v of bad) {
     const { rig, region, table: t } = aRig({ seed: { [KEY_A]: v } });
     assert.deepEqual(colText(t), A_NAMES, v); assert.deepEqual(ariaOf(t), headCells(t).map(() => null), v);
-    assert.equal(barOf(region).hidden, true, v); assert.equal(rig.store.writes.length, 0, v);
+    assert.equal(resetOf(region).hidden, true, v); assert.equal(rig.store.writes.length, 0, v);
     press(rig, btnOf(t, 6));
     assert.deepEqual(colText(t), [1, 3, 2, 0, 4].map(k => A_NAMES[k]), 'a click still works after ' + v);
   }
@@ -713,8 +715,8 @@ check('Reset all tables (vm): one button in Data & Settings (before #updates, on
   press(rig, all);
   assert.deepEqual([...rig.store.map.keys()].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1', 'fffl-trends-2026', 'other'], 'only the other keys are left');
   assert.deepEqual(rig.store.removes.slice().sort(), [KEY_DR, key('results:Results'), KEY_A], 'only fffl-table-v1: keys were removed');
-  assert.deepEqual(colText(a.table), A_NAMES); assert.equal(barOf(a.region).hidden, true);
-  assert.equal(dr.S.foDraftSort, 'pick'); assert.deepEqual(colText(dr.table(), 2), ['Aa', 'Bb', 'Cc', 'Dd']); assert.equal(barOf(dr.region()).hidden, true);
+  assert.deepEqual(colText(a.table), A_NAMES); assert.equal(resetOf(a.region).hidden, true);
+  assert.equal(dr.S.foDraftSort, 'pick'); assert.deepEqual(colText(dr.table(), 2), ['Aa', 'Bb', 'Cc', 'Dd']); assert.equal(resetOf(dr.region()).hidden, true);
   assert.equal(rig.store.map.get('other'), '1');
 });
 check('table id (vm): <view>:<region aria-label | caption | details summary | table-n>, whitespace collapsed, 80 characters at most, " (2)" for a repeat; the same on every pass and whatever the rows', () => {
@@ -753,7 +755,7 @@ check('Leaderboard (vm): at the default the dropdown order shows as an arrow on 
   const t = lb.table();
   assert.equal(t.getAttribute('data-tx-id'), 'foleague:League comparison');
   assert.deepEqual(ariaOf(t), headCells(t).map(c => c.querySelector('.tx-sort') && c.querySelector('.tx-sort').textContent === 'Lineup efficiency' ? 'descending' : null));
-  assert.equal(barOf(lb.region()).hidden, true); assert.equal(rig.store.writes.length, 0); assert.equal(lb.changes, 0);
+  assert.equal(resetOf(lb.region()).hidden, true); assert.equal(rig.store.writes.length, 0); assert.equal(lb.changes, 0);
 });
 check('Leaderboard header -> dropdowns (vm): clicking a Rank-by header sets #foSort to its measure and #foDirection to Highest first; the second click sets Lowest first; the module re-renders in that order; one write per click (the helper\'s own change is not mirrored back)', () => {
   const measures = [['draftRoundPeerMeanDelta', 'Draft value vs. round peers'], ['recoverablePoints', 'Recoverable'], ['hindsightReversibleLosses', 'Reversible losses'], ['scheduleLuckWins', 'Schedule luck']];
@@ -765,7 +767,7 @@ check('Leaderboard header -> dropdowns (vm): clicking a Rank-by header sets #foS
     assert.deepEqual(colText(t, 1), LB_DESC[f], col + ': module order, highest first');
     assert.deepEqual(ariaOf(t).filter(Boolean), ['descending']); assert.equal(thBy(t, col).getAttribute('aria-sort'), 'descending');
     assert.equal(rig.store.writes.length, 1, col + ': one write for one click'); assert.equal(rig.store.map.get(KEY_LB), json(col, 'best'));
-    assert.equal(barOf(lb.region()).hidden, false);
+    assert.equal(resetOf(lb.region()).hidden, false);
     press(rig, thBy(t, col).querySelector('.tx-sort'));
     t = lb.table();
     assert.equal(lb.sel('foSort').value, f); assert.equal(lb.sel('foDirection').value, 'asc', col + ': Lowest first');
@@ -781,12 +783,12 @@ check('Leaderboard header -> dropdowns (vm): the shown default measure counts as
   assert.equal(thBy(lb.table(), 'Lineup efficiency').getAttribute('aria-sort'), 'ascending'); assert.equal(rig.store.map.get(KEY_LB), json('Lineup efficiency', 'reverse'));
   press(rig, thBy(lb.table(), 'Lineup efficiency').querySelector('.tx-sort'));
   assert.equal(lb.sel('foDirection').value, 'desc'); assert.deepEqual(colText(lb.table(), 1), LB_DESC.lineupEfficiencyPct);
-  assert.equal(rig.store.map.has(KEY_LB), false); assert.equal(barOf(lb.region()).hidden, true);
+  assert.equal(rig.store.map.has(KEY_LB), false); assert.equal(resetOf(lb.region()).hidden, true);
   press(rig, thBy(lb.table(), 'Recoverable').querySelector('.tx-sort'));
   assert.equal(lb.sel('foSort').value, 'recoverablePoints');
   press(rig, barOf(lb.region()).querySelector('.tx-reset'));
   assert.equal(lb.sel('foSort').value, 'lineupEfficiencyPct'); assert.equal(lb.sel('foDirection').value, 'desc');
-  assert.deepEqual(colText(lb.table(), 1), LB_DESC.lineupEfficiencyPct); assert.equal(barOf(lb.region()).hidden, true); assert.equal(rig.store.map.has(KEY_LB), false);
+  assert.deepEqual(colText(lb.table(), 1), LB_DESC.lineupEfficiencyPct); assert.equal(resetOf(lb.region()).hidden, true); assert.equal(rig.store.map.has(KEY_LB), false);
   assert.equal(thBy(lb.table(), 'Lineup efficiency').getAttribute('aria-sort'), 'descending');
 });
 check('Leaderboard dropdowns -> header (vm): for all 7 Rank-by values and both directions the matching header shows its arrow, the state is saved, Reset appears; going back to the default hides it', () => {
@@ -796,7 +798,7 @@ check('Leaderboard dropdowns -> header (vm): for all 7 Rank-by values and both d
     lb.user('foSort', f);
     let t = lb.table();
     assert.deepEqual(colText(t, 1), LB_DESC[f], f); assert.deepEqual(ariaOf(t).filter(Boolean), ['descending'], f); assert.equal(thBy(t, col).getAttribute('aria-sort'), 'descending', f);
-    assert.equal(rig.store.map.get(KEY_LB), json(col, 'best'), f); assert.equal(barOf(lb.region()).hidden, false, f); assert.equal(rig.store.writes.length, 1, f + ': one write for one user change');
+    assert.equal(rig.store.map.get(KEY_LB), json(col, 'best'), f); assert.equal(resetOf(lb.region()).hidden, false, f); assert.equal(rig.store.writes.length, 1, f + ': one write for one user change');
     lb.user('foDirection', 'asc');
     t = lb.table();
     assert.deepEqual(colText(t, 1), LB_DESC[f].slice().reverse(), f + ' asc'); assert.equal(thBy(t, col).getAttribute('aria-sort'), 'ascending', f + ' asc');
@@ -805,14 +807,14 @@ check('Leaderboard dropdowns -> header (vm): for all 7 Rank-by values and both d
     assert.equal(thBy(lb.table(), col).getAttribute('aria-sort'), 'descending', f + ' back');
     lb.user('foSort', 'lineupEfficiencyPct');
     t = lb.table();
-    assert.equal(rig.store.map.has(KEY_LB), false, f + ': default again, key removed'); assert.equal(barOf(lb.region()).hidden, true);
+    assert.equal(rig.store.map.has(KEY_LB), false, f + ': default again, key removed'); assert.equal(resetOf(lb.region()).hidden, true);
     assert.equal(thBy(t, 'Lineup efficiency').getAttribute('aria-sort'), 'descending'); assert.deepEqual(ariaOf(t).filter(Boolean), ['descending']);
   }
   const { rig, lb } = lbRig();
   lb.user('foDirection', 'asc');
   assert.equal(thBy(lb.table(), 'Lineup efficiency').getAttribute('aria-sort'), 'ascending'); assert.equal(rig.store.map.get(KEY_LB), json('Lineup efficiency', 'reverse'));
   lb.user('foDirection', 'desc');
-  assert.equal(rig.store.map.has(KEY_LB), false); assert.equal(barOf(lb.region()).hidden, true);
+  assert.equal(rig.store.map.has(KEY_LB), false); assert.equal(resetOf(lb.region()).hidden, true);
 });
 check('Leaderboard other columns (vm): Team and Rank sort the rows in place and leave both dropdowns and the module alone; the dropdown arrow moves to the sorted column', () => {
   const { rig, lb } = lbRig();
@@ -820,7 +822,7 @@ check('Leaderboard other columns (vm): Team and Rank sort the rows in place and 
   assert.deepEqual(colText(lb.table(), 1), ['Alpha', 'Bravo', 'Charlie', 'Delta']);
   assert.equal(lb.sel('foSort').value, 'lineupEfficiencyPct'); assert.equal(lb.sel('foDirection').value, 'desc'); assert.equal(lb.changes, 0, 'the module did not re-render');
   assert.deepEqual(ariaOf(lb.table()).filter(Boolean), ['ascending']); assert.equal(thBy(lb.table(), 'Team').getAttribute('aria-sort'), 'ascending');
-  assert.equal(rig.store.map.get(KEY_LB), json('Team', 'best')); assert.equal(barOf(lb.region()).hidden, false);
+  assert.equal(rig.store.map.get(KEY_LB), json('Team', 'best')); assert.equal(resetOf(lb.region()).hidden, false);
   press(rig, thBy(lb.table(), 'Rank').querySelector('.tx-sort'));
   assert.deepEqual(colText(lb.table(), 1), LB_DESC.lineupEfficiencyPct, 'Rank lowest first = the module order'); assert.equal(thBy(lb.table(), 'Rank').getAttribute('aria-sort'), 'ascending');
   press(rig, thBy(lb.table(), 'Rank').querySelector('.tx-sort'));
@@ -876,14 +878,14 @@ check('Leaderboard dropdown pair (vm, regression): with #foSort and #foDirection
     const rec = () => thBy(lb.table(), 'Recoverable').querySelector('.tx-sort');
     press(rig, rec()); press(rig, rec());
     assert.equal(lb.sel('foSort').value, 'recoverablePoints'); assert.equal(lb.sel('foDirection').value, 'asc'); assert.equal(lb.changes, 2, 'one change per click');
-    assert.equal(rig.store.map.get(KEY_LB), json('Recoverable', 'reverse')); assert.equal(barOf(lb.region()).hidden, false);
+    assert.equal(rig.store.map.get(KEY_LB), json('Recoverable', 'reverse')); assert.equal(resetOf(lb.region()).hidden, false);
     return { rig, lb, rec };
   };
   const home = (rig, lb, how) => {
     assert.equal(lb.sel('foSort').value, 'lineupEfficiencyPct', how + ': #foSort'); assert.equal(lb.sel('foDirection').value, 'desc', how + ': #foDirection');
     assert.equal(lb.S.foSort, 'lineupEfficiencyPct', how + ': module state'); assert.equal(lb.S.foDirection, 'desc', how + ': module state');
     assert.deepEqual(colText(lb.table(), 1), LB_DESC.lineupEfficiencyPct, how + ': the module default order');
-    assert.equal(rig.store.map.has(KEY_LB), false, how + ': key removed'); assert.equal(barOf(lb.region()).hidden, true, how + ': Reset hidden');
+    assert.equal(rig.store.map.has(KEY_LB), false, how + ': key removed'); assert.equal(resetOf(lb.region()).hidden, true, how + ': Reset hidden');
     assert.equal(thBy(lb.table(), 'Lineup efficiency').getAttribute('aria-sort'), 'descending', how + ': the default measure shows its arrow');
     assert.deepEqual(ariaOf(lb.table()).filter(Boolean), ['descending'], how);
   };
@@ -916,7 +918,7 @@ check('Leaderboard saved state (vm, regression): a saved Points scored or Acquis
       assert.equal(thBy(t, col).getAttribute('aria-sort'), dir === 'best' ? 'descending' : 'ascending', tag);
       assert.deepEqual(ariaOf(t).filter(Boolean).length, 1, tag + ': one arrow');
       assert.deepEqual(colText(t, 1), dir === 'best' ? LB_DESC[f] : LB_DESC[f].slice().reverse(), tag + ': module order');
-      assert.equal(barOf(lb.region()).hidden, false, tag + ': Reset shown'); assert.equal(rig.store.writes.length, 0, tag + ': restoring writes nothing');
+      assert.equal(resetOf(lb.region()).hidden, false, tag + ': Reset shown'); assert.equal(rig.store.writes.length, 0, tag + ': restoring writes nothing');
       assert.equal(rig.store.map.get(KEY_LB), saved, tag + ': the key is kept');
       tick(rig); assert.equal(lb.changes, dir === 'best' ? 1 : 2, tag + ': no more pushes');
     }
@@ -926,12 +928,12 @@ check('Draft & keepers (vm): Pick shows as the dropdown order; Starter pts and D
   const { rig, dr } = drRig();
   let t = dr.table();
   assert.equal(t.getAttribute('data-tx-id'), 'fodraft:Draft and keeper report');
-  assert.equal(thBy(t, 'Pick').getAttribute('aria-sort'), 'ascending'); assert.deepEqual(ariaOf(t).filter(Boolean), ['ascending']); assert.equal(barOf(dr.region()).hidden, true);
+  assert.equal(thBy(t, 'Pick').getAttribute('aria-sort'), 'ascending'); assert.deepEqual(ariaOf(t).filter(Boolean), ['ascending']); assert.equal(resetOf(dr.region()).hidden, true);
   press(rig, thBy(t, 'Starter pts').querySelector('.tx-sort'));
   t = dr.table();
   assert.equal(dr.sel('foDraftSort').value, 'points'); assert.equal(dr.changes, 1); assert.deepEqual(colText(t, 2), ['Bb', 'Dd', 'Aa', 'Cc']);
   assert.equal(thBy(t, 'Starter pts').getAttribute('aria-sort'), 'descending'); assert.equal(rig.store.map.get(KEY_DR), json('Starter pts', 'best')); assert.equal(rig.store.writes.length, 1);
-  assert.equal(barOf(dr.region()).hidden, false);
+  assert.equal(resetOf(dr.region()).hidden, false);
   press(rig, thBy(t, 'Starter pts').querySelector('.tx-sort'));
   t = dr.table();
   assert.equal(dr.sel('foDraftSort').value, 'points', 'the dropdown stays'); assert.equal(dr.changes, 1, 'no render for the reversed state');
@@ -939,7 +941,7 @@ check('Draft & keepers (vm): Pick shows as the dropdown order; Starter pts and D
   press(rig, thBy(t, 'Starter pts').querySelector('.tx-sort'));
   t = dr.table();
   assert.equal(dr.sel('foDraftSort').value, 'pick'); assert.deepEqual(colText(t, 2), ['Aa', 'Bb', 'Cc', 'Dd']); assert.equal(rig.store.map.has(KEY_DR), false);
-  assert.equal(thBy(t, 'Pick').getAttribute('aria-sort'), 'ascending'); assert.equal(barOf(dr.region()).hidden, true);
+  assert.equal(thBy(t, 'Pick').getAttribute('aria-sort'), 'ascending'); assert.equal(resetOf(dr.region()).hidden, true);
   press(rig, thBy(t, 'Round').querySelector('.tx-sort'));
   t = dr.table();
   assert.deepEqual(colText(t, 2), ['Cc', 'Dd', 'Aa', 'Bb'], 'Round, highest first, ties in pick order'); assert.equal(dr.sel('foDraftSort').value, 'pick'); assert.equal(dr.changes, 2, 'no render for another column');
@@ -956,10 +958,10 @@ check('Draft & keepers dropdown -> header (vm): choosing an option shows the mat
     dr.user('foDraftSort', v);
     const t = dr.table();
     assert.deepEqual(colText(t, 2), names, v); assert.deepEqual(ariaOf(t).filter(Boolean), ['descending'], v); assert.equal(thBy(t, col).getAttribute('aria-sort'), 'descending', v);
-    assert.equal(rig.store.map.get(KEY_DR), json(col, 'best'), v); assert.equal(barOf(dr.region()).hidden, false, v);
+    assert.equal(rig.store.map.get(KEY_DR), json(col, 'best'), v); assert.equal(resetOf(dr.region()).hidden, false, v);
   }
   dr.user('foDraftSort', 'pick');
-  assert.equal(rig.store.map.has(KEY_DR), false); assert.equal(barOf(dr.region()).hidden, true); assert.equal(thBy(dr.table(), 'Pick').getAttribute('aria-sort'), 'ascending');
+  assert.equal(rig.store.map.has(KEY_DR), false); assert.equal(resetOf(dr.region()).hidden, true); assert.equal(thBy(dr.table(), 'Pick').getAttribute('aria-sort'), 'ascending');
   const changes = dr.changes;
   press(rig, thBy(dr.table(), 'Pick').querySelector('.tx-sort'));
   assert.deepEqual(colText(dr.table(), 2), ['Dd', 'Cc', 'Bb', 'Aa'], 'the shown order is the current state: the click reverses, in place'); assert.equal(dr.changes, changes);
@@ -1094,14 +1096,14 @@ check('CSS help button (regression D1): below 900 px a header that holds the met
   const help = /button\.mh-info\{([^}]*)\}/.exec(read('front-office.css'))[1];
   assert.ok(/(^|;)width:18px/.test(help) && /(^|;)margin-left:4px/.test(help) && 28 >= 18 + 4 + 4, 'the reserve holds margin, width and a space');
   assert.ok(read('metric-help.js').includes("el.append(' ',button(e))"), 'metric-help.js appends the space and the "?" after the sort button, as a direct child of the th');
-  // structure outside the below-900 blocks: stripped of comments and max-width:899px blocks, the page CSS has no .mh-info and no :has(>, and the UI4a block keeps its 22 rules
+  // structure outside the below-900 blocks: stripped of comments and max-width:899px blocks, the page CSS has no .mh-info and no :has(>, and the UI4a block keeps its 41 rules (22 of UI4a plus the 19 of UI4b's Columns menu)
   const stripC = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
   const stripMq = s => { let out = '', i = 0; const tag = '@media(max-width:899px){'; for (;;) { const j = s.indexOf(tag, i); if (j < 0) return out + s.slice(i); out += s.slice(i, j); let depth = 1, k = j + tag.length; while (depth && k < s.length) { const c = s[k++]; if (c === '{') depth++; else if (c === '}') depth--; } i = k; } };
   assert.equal(css.split('@media(max-width:899px){').length - 1, 4, 'four below-900 blocks, as before');
   const outside = stripMq(stripC(css));
   assert.ok(!outside.includes('mh-info') && !outside.includes(':has(>'), 'no help-button rule outside the below-900 blocks');
   const blk = stripMq(stripC(css.slice(css.lastIndexOf('/*', iU), i04b)));
-  assert.equal((blk.match(/\{/g) || []).length, 22, 'the UI4a block keeps its 22 rules outside the query');
+  assert.equal((blk.match(/\{/g) || []).length, 41, 'the UI4a block has 41 rules outside the query (UI4b adds 19 to the 22 of UI4a)');
 });
 check('CSS wide tables and rows: .tx-long wraps within 24-36ch; the focus row has the look of tr.focused (cell colour, gold inset, pinned cell and edge line); Front Office grade rows share one height', () => {
   const lg = decls(rules(u4, '.tx-scroll th.tx-long,.tx-scroll td.tx-long')[0]);

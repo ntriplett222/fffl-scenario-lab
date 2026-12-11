@@ -82,14 +82,15 @@
   }
   function safeGet(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
   function safeSet(obj) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(obj)); } catch (e) { /* storage blocked: choice lasts this visit only */ } }
-  // Table component storage (UI4a): one key per table, fffl-table-v1:<table id>, value {sort:{col:<header text>, dir:'best'|'reverse'}}. Reading is safeGet(TABLE_PREFIX + id).
-  // A null sort removes the key. Every call is in try/catch: with storage blocked a table still sorts, for this visit only.
+  // Table component storage (UI4a, UI4b): one key per table, fffl-table-v1:<table id>, value {sort:{col:<header text>, dir:'best'|'reverse'}, hidden:[<header text>], shown:[<header text>],
+  // order:[<header text>]}; every part is optional and an empty part is left out. Reading is safeGet(TABLE_PREFIX + id). A null state removes the key (the key exists only while the table
+  // differs from its default). Every call is in try/catch: with storage blocked a table still sorts, hides and moves columns, for this visit only.
   var TABLE_PREFIX = 'fffl-table-v1:';
-  function tableSave(id, sort) {
+  function tableSave(id, state) {
     try {
-      if (sort) localStorage.setItem(TABLE_PREFIX + id, JSON.stringify({ sort: { col: sort.col, dir: sort.dir } }));
+      if (state) localStorage.setItem(TABLE_PREFIX + id, JSON.stringify(state));
       else localStorage.removeItem(TABLE_PREFIX + id);
-    } catch (e) { /* storage blocked: the sort lasts this visit only */ }
+    } catch (e) { /* storage blocked: the settings last this visit only */ }
   }
   function tableKeys() {
     var out = [], i, k;
@@ -992,7 +993,7 @@
   // (class sheet-open on the html element), Tab and Shift+Tab stay inside, Escape, Done and a tap on the scrim close it and focus returns to the opener (which has aria-haspopup and
   // aria-expanded). Only one sheet is open at a time: opening one closes any other.
   function sheetFocusables() {
-    return Array.prototype.slice.call(sh.panel.querySelectorAll('a[href], button:not(:disabled)'));
+    return Array.prototype.slice.call(sh.panel.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)'));
   }
   function openSheet(opener, titleText, fill) {
     if (!sh.root || !opener) return;
@@ -1247,6 +1248,17 @@
      scrolls sideways and has no Team column pins its first column with the Team-column classes plus .tx-pin-lead (txPin, measured with every pin removed); where a table has a Team column
      and its renderer marks no row, the focus team's row gets .tx-focus by name (txFocus, also on the #team-focus change event); the CSS lets header labels wrap between words below
      900px and keeps the rows of the Front Office grade tables to one height. All of it hangs on the same class family, so 4b (Columns menu, reordering) extends the same pass.
+     Columns (UI4b): the toolbar also holds a "Columns" button (.tx-cols) and the notes of hidden columns. The button opens a menu: a popover (.tx-pop, role dialog, aria-modal false, labelled,
+     in the toolbar; Escape, its close button and a click outside close it, Escape and the button return focus) at 900px and wider, the Phase 3 bottom sheet (openSheet) below; both list every
+     column with a checkbox (the Team column's, and the first column of a table without Team, are disabled with a note) and ▲/▼ buttons "Move <header> up/down". A hidden column has the class
+     .tx-col-hidden on its th and every td (CSS display:none; no cell is removed). A column starts hidden (txAuto) only while every body cell is blank ("—" or empty) or it is a text column
+     whose cells all hold the same text, with two or more rows; never the pinned/locked columns, the Team column or the sorted column; it returns by itself when its data does, and the
+     user's own choice (the hidden and shown lists) wins. Each auto-hidden column gets one muted line in the toolbar, "<Header>: <value> (all rows) · hidden" or "<Header>: no data yet ·
+     hidden", with a Show button; it goes when the column is shown. Order: the locked leading columns (up to and including Team, or just the first column) never move; the others move by
+     the menu buttons or by dragging a header (HTML5 drag and drop on th[draggable]); the saved order is applied by header text after every render, a column that is not in it keeps its
+     slot (txReorder). The state is {sort, hidden, shown, order} in the same fffl-table-v1:<id> key (txPersist, tableSave), written only while the table differs from its default;
+     "Reset table" shows when sort, visibility or order differ and restores all three. The reorder moves the cells of every row together and only when the order is wrong, txPin runs after
+     it in the same pass (its offsets follow the new first columns), and every toolbar part changes only when its signature changes, so a settled pass changes no child list.
      UI3 part: One helper and one class family serve every wide table; there is no per-table code. enhanceTables(root) finds each table inside a horizontally scrollable
      region (TX_REGIONS) and marks the region .tx-scroll. It pins the Team column (or the row-header column of a team table) with .tx-pin and .tx-pin-team, and
      a narrow rank or seed column directly before it with .tx-pin-rank (.tx-pin-first and .tx-pin-last mark the outer cells); the CSS makes them position:sticky.
@@ -1319,6 +1331,9 @@
   var TX_LOW = /^(pick|week|w\d+|(w\d+ )?projected rank)$/i;
   var TX_BADGE = '.pv-chip, .wi-note-tag, .mh-info, [aria-hidden="true"]';   // chips, notes and help buttons are not part of a cell's value
   var txMem = {}, txIdx = new WeakMap(), txTries = {}, txSyncing = false, txRestore = null, txRestoreTries = 0;
+  // UI4b: txCfg = the column choices per table id ({hidden, shown, order}, memory copy of the key); txColIdx = default position of each header cell (like txIdx for rows); txInfo = the column
+  // model of each table from its last pass (what the Columns menu and the notes show); txDrag = the header being dragged; txMenu = the open Columns menu; txUid = unique ids.
+  var txCfg = {}, txColIdx = new WeakMap(), txInfo = {}, txDrag = null, txMenu = null, txUid = 0;
   // Table id = view id + ':' + name. View id: the page id without "page-" for a .ported-view or .fo-view (scenario, standings, managers, updates, foleague ...), "home" for the Home
   // view, "seeding" for the Seeding matrix and "trends" for the other Trends tables. Name: the region's aria-label, else the table caption, else the summary of the enclosing details,
   // else "table-<n>" (n counts the unnamed tables of the view in page order); a second table with the same id gets " (2)". Whitespace is collapsed, 80 characters at most.
@@ -1340,15 +1355,31 @@
     return seen[id] > 1 ? id + ' (' + seen[id] + ')' : id;
   }
   function txMapFor(id) { return TX_SYNC.filter(function (m) { return m.id === id; })[0] || null; }
-  function txGet(id) {
-    var s;
-    if (!Object.prototype.hasOwnProperty.call(txMem, id)) {
-      s = safeGet(TABLE_PREFIX + id);
-      txMem[id] = s && s.sort && typeof s.sort.col === 'string' && (s.sort.dir === 'best' || s.sort.dir === 'reverse') ? { col: s.sort.col, dir: s.sort.dir } : null;
-    }
-    return txMem[id];
+  // The saved state of a table, read once into memory: the sort (txMem) and the column choices (txCfg). A malformed part is ignored; a list keeps its strings only.
+  function txStrs(a) {
+    var out = [];
+    if (Array.isArray(a)) a.forEach(function (s) { if (typeof s === 'string' && s !== '' && s.length <= 120 && out.indexOf(s) < 0 && out.length < 80) out.push(s); });
+    return out;
   }
-  function txSet(id, sort) { txMem[id] = sort || null; tableSave(id, sort || null); }
+  function txLoad(id) {
+    var s;
+    if (Object.prototype.hasOwnProperty.call(txMem, id)) return;
+    s = safeGet(TABLE_PREFIX + id);
+    s = s && typeof s === 'object' ? s : {};
+    txMem[id] = s.sort && typeof s.sort.col === 'string' && (s.sort.dir === 'best' || s.sort.dir === 'reverse') ? { col: s.sort.col, dir: s.sort.dir } : null;
+    txCfg[id] = { hidden: txStrs(s.hidden), shown: txStrs(s.shown), order: txStrs(s.order) };
+  }
+  function txGet(id) { txLoad(id); return txMem[id]; }
+  function txCfgOf(id) { txLoad(id); return txCfg[id]; }
+  // Writes the whole state of a table: sort, hidden, shown, order, each only when it is not empty; nothing left means the key is removed.
+  function txPersist(id) {
+    var s = txGet(id), c = txCfgOf(id), v = {};
+    if (s) v.sort = { col: s.col, dir: s.dir };
+    ['hidden', 'shown', 'order'].forEach(function (k) { if (c[k].length) v[k] = c[k].slice(); });
+    tableSave(id, Object.keys(v).length ? v : null);
+  }
+  function txSet(id, sort) { txLoad(id); txMem[id] = sort || null; txPersist(id); }
+  function txClear(id) { txLoad(id); txMem[id] = null; txCfg[id] = { hidden: [], shown: [], order: [] }; txPersist(id); }
   // A cell's value text: the text without chips, notes and help buttons.
   function txVal(c) {
     var k;
@@ -1452,16 +1483,225 @@
     }
     return changed;
   }
-  function txBar(region, id, differs) {
-    var bar = region.previousElementSibling, b;
+  // ---- UI4b: columns (order, hiding, empty columns) and the Columns menu ----
+  // Column order. The default order is the order the header cells were first seen in (txColIdx; a re-render makes new cells and so a new default). The leading columns up to and including
+  // the Team column (a team table), or just the first column (a table without Team), are the pinned ones: they are locked, stay first and cannot move. The saved order (header texts, the
+  // movable columns only) is applied by header text; a column that is not in it keeps its slot, so the Leaderboard's inserted Rank-by column stays right after Team. The cells of every
+  // row move together, and only when the order is not already right (a settled pass moves nothing). null when the header texts are empty or repeated (a table without a Columns menu).
+  function txReorder(head, cur, id) {
+    var heads = Array.prototype.slice.call(head.cells), n = heads.length, j = 0, k = 0, def, names, lock, team = -1, first, ord, movable, known, sorted, desired, pos;
+    if (n < 2) return null;   // one column (or none): nothing to hide or move, so no menu, no auto-hide and no reordering
+    heads.forEach(function (th) { if (txColIdx.has(th)) j = Math.max(j, txColIdx.get(th) + 1); });
+    heads.forEach(function (th) { if (!txColIdx.has(th)) txColIdx.set(th, j++); });
+    def = heads.slice().sort(function (a, b) { return txColIdx.get(a) - txColIdx.get(b); });
+    names = def.map(function (th) { return txVal(th); });
+    if (names.some(function (s, i) { return s === '' || names.indexOf(s) !== i; })) return null;
+    for (j = 0; j < n; j++) if (/^team$/i.test(names[j])) { team = j; break; }
+    if (team < 0 && cur[0]) { first = cur[0].cells[heads.indexOf(def[0])]; if (first && first.tagName === 'TH' && first.getAttribute('scope') === 'row') team = 0; }
+    lock = team >= 0 ? team + 1 : (n > 1 ? 1 : 0);
+    ord = txCfgOf(id).order;
+    movable = def.slice(lock);
+    known = movable.filter(function (th) { return ord.indexOf(names[def.indexOf(th)]) >= 0; });
+    sorted = known.slice().sort(function (a, b) { return ord.indexOf(names[def.indexOf(a)]) - ord.indexOf(names[def.indexOf(b)]); });
+    desired = def.slice(0, lock).concat(movable.map(function (th) { return known.indexOf(th) >= 0 ? sorted[k++] : th; }));
+    if (desired.some(function (th, i) { return heads[i] !== th; })) {
+      pos = desired.map(function (th) { return heads.indexOf(th); });
+      [head].concat(cur).forEach(function (r) {
+        var cells = Array.prototype.slice.call(r.cells), i;
+        for (i = 0; i < n; i++) if (r.cells[i] !== cells[pos[i]]) r.insertBefore(cells[pos[i]], r.cells[i]);
+      });
+    }
+    return { lock: lock, anchor: team >= 0 ? team : (n > 1 ? 0 : -1), defNames: names.slice(lock), orderDiffers: desired.some(function (th, i) { return def[i] !== th; }) };
+  }
+  // Auto-hide (decisions 2 and 4). null = keep the column. {value:null} = every body cell is blank ("—", empty: the txParse blanks). {value:'text'} = a text column (not numeric by
+  // txParse) whose cells all hold the same text. Needs two or more rows. The caller never asks for a pinned, anchor or actively sorted column.
+  function txAuto(data, k, h) {
+    var vals, p;
+    if (data.length < 2) return null;
+    vals = data.map(function (r) { return txVal(r.cells[k]); });
+    if (vals.every(function (v) { return txParse(v, h) === null; })) return { value: null };
+    if (vals.every(function (v) { return v === vals[0]; }) && (p = txParse(vals[0], h)) && p.s !== undefined) return { value: vals[0] };
+    return null;
+  }
+  // Visibility and the model of a table. A column is hidden by .tx-col-hidden on its th and every td (display:none by CSS, no cell removed): by the user's hidden list, else shown by the
+  // user's shown list, else by the auto-hide rule. The anchor column (Team, or the first column of a table without Team) is always visible. txInfo[id] is what the menu and the notes
+  // show: per column in the current order its header, whether it is locked/anchor/hidden/auto-hidden, its note text (an auto-hidden column that the user has not chosen) and whether
+  // its arrows can move it. Returns true when order or visibility differ from the default. Movable header cells get draggable.
+  function txColumns(id, heads, data, cols, mg, di) {
+    var cfg = txCfgOf(id), info = [], differs = mg.orderDiffers, n = heads.length;
+    heads.forEach(function (th, k) {
+      var h = cols[k].h, locked = k < mg.lock, anchor = k === mg.anchor, auto = !locked && k !== di ? txAuto(data, k, h) : null, userH = cfg.hidden.indexOf(h) >= 0, userS = cfg.shown.indexOf(h) >= 0,
+        hid = locked ? false : userH ? true : userS ? false : !!auto;   // a pinned (locked) column is always visible: a saved or automatic "hidden" is ignored for it
+      if (!locked && hid !== !!auto) differs = true;
+      info.push({ h: h, locked: locked, anchor: anchor, hidden: hid, auto: !!auto, up: !locked && k > mg.lock, down: !locked && k < n - 1,
+        note: auto && hid && !userH ? h + ': ' + (auto.value === null ? 'no data yet' : auto.value + ' (all rows)') + ' · hidden' : '' });
+      [th].concat(data.map(function (r) { return r.cells[k]; })).forEach(function (c) { if (c.classList.contains('tx-col-hidden') !== hid) c.classList.toggle('tx-col-hidden', hid); });
+      if ((th.getAttribute('draggable') === 'true') === locked) { if (locked) th.removeAttribute('draggable'); else th.setAttribute('draggable', 'true'); }
+    });
+    txInfo[id] = { cols: info, def: mg.defNames };
+    return differs;
+  }
+  // The user's show or hide choice for one column (the checkbox, or a note's Show button). A choice equal to what the table does by itself is not stored.
+  function txVisSet(id, h, visible) {
+    var info = txInfo[id], c = info && info.cols.filter(function (x) { return x.h === h; })[0], cfg = txCfgOf(id);
+    if (!c || c.locked) return;
+    cfg.hidden = cfg.hidden.filter(function (x) { return x !== h; });
+    cfg.shown = cfg.shown.filter(function (x) { return x !== h; });
+    if (visible !== !c.auto) (visible ? cfg.shown : cfg.hidden).push(h);
+    txPersist(id); txNow();
+  }
+  // Moves a movable column by one place in the list of movable columns (the menu buttons), or to the place of another one (a drop). Saved as the full order of the movable columns, or as
+  // nothing when that is the default order.
+  function txSetOrder(id, names) {
+    var info = txInfo[id], cfg = txCfgOf(id), same = info && names.length === info.def.length && names.every(function (s, i) { return s === info.def[i]; });
+    cfg.order = same ? [] : names;
+    txPersist(id); txNow();
+  }
+  function txMovable(id) { var info = txInfo[id]; return info ? info.cols.filter(function (c) { return !c.locked; }).map(function (c) { return c.h; }) : []; }
+  function txMove(id, h, delta) {
+    var names = txMovable(id), i = names.indexOf(h), j = i + delta, t;
+    if (i < 0 || j < 0 || j >= names.length) return;
+    t = names[i]; names[i] = names[j]; names[j] = t;
+    txSetOrder(id, names);
+  }
+  function txMoveTo(id, h, target, after) {
+    var names = txMovable(id), i = names.indexOf(h), j;
+    if (i < 0 || names.indexOf(target) < 0 || h === target) return;
+    names.splice(i, 1);
+    j = names.indexOf(target) + (after ? 1 : 0);
+    names.splice(j, 0, h);
+    txSetOrder(id, names);
+  }
+  // A full pass now (after a user's choice), which also refreshes an open menu.
+  function txNow() { enhanceTables(document); }
+  // The Columns menu: a popover (900px and wider; role dialog, aria-modal false, labelled, in the toolbar) or the Phase 3 bottom sheet (openSheet) below 900px. Both are filled by
+  // txMenuFill: a checkbox per column (the Team column's is disabled and says why) and ▲ ▼ buttons named "Move <header> up/down", disabled at the ends and for locked columns. The open menu
+  // is rebuilt only when the model it shows changes (a signature), and keeps keyboard focus on the same control.
+  function txPopEl() {
+    var pop = el('div', 'tx-pop'), head = el('div', 'tx-menu-head'), title = el('span', 'tx-menu-title', 'Columns'), close = el('button', 'tx-menu-close', '×'), body = el('div', 'tx-menu-body');
+    title.id = 'tx-menu-title-' + (++txUid);
+    close.type = 'button'; close.setAttribute('aria-label', 'Close columns menu');
+    pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-modal', 'false'); pop.setAttribute('aria-labelledby', title.id);
+    add(head, title, close); add(pop, head, body);
+    return pop;
+  }
+  function txMenuSig(id) {
+    var info = txInfo[id];
+    return JSON.stringify(info ? info.cols.map(function (c) { return [c.h, c.hidden, c.anchor, c.locked, c.up, c.down]; }) : null);
+  }
+  function txMenuFill(box, id) {
+    var info = txInfo[id], root = el('div', 'tx-menu');
+    root.setAttribute('data-tx-for', id);
+    add(root, el('p', 'tx-menu-hint', id.slice(id.indexOf(':') + 1) + ': tick a column to show it, use ▲ ▼ to move it. Saved on this device.'));
+    info.cols.forEach(function (c) {
+      var row = el('div', 'tx-menu-row'), lab = el('label', 'tx-menu-label'), cb = el('input'), note;
+      cb.type = 'checkbox'; cb.checked = !c.hidden; cb.disabled = c.locked; cb.setAttribute('data-tx-ctl', 'box'); cb.setAttribute('data-tx-col', c.h);
+      add(lab, cb, el('span', null, c.h)); add(row, lab);
+      [['up', -1, '▲'], ['down', 1, '▼']].forEach(function (d) {
+        var b = el('button', 'tx-menu-move', d[2]);
+        b.type = 'button'; b.disabled = !c[d[0]]; b.setAttribute('aria-label', 'Move ' + c.h + ' ' + d[0]);
+        b.setAttribute('data-tx-ctl', d[0]); b.setAttribute('data-tx-col', c.h); b.setAttribute('data-tx-move', String(d[1]));
+        add(row, b);
+      });
+      if (c.locked) {
+        note = el('span', 'tx-menu-note', /^team$/i.test(c.h) ? "The Team column can't be hidden: it names the team in every row." : c.anchor ? "The first column can't be hidden: it names the row."
+          : "Pinned column: it stays first and can't be hidden.");
+        note.id = 'tx-menu-note-' + (++txUid); cb.setAttribute('aria-describedby', note.id);
+        add(row, note);
+      }
+      add(root, row);
+    });
+    box.textContent = '';
+    add(box, root);
+  }
+  function txCtl(box, ctl, col) {
+    return Array.prototype.filter.call(box.querySelectorAll('[data-tx-ctl]'), function (x) { return x.getAttribute('data-tx-ctl') === ctl && x.getAttribute('data-tx-col') === col && !x.disabled; })[0] || null;
+  }
+  function txMenuRefresh(box, id) {
+    var sig = txMenuSig(id), a = document.activeElement, ctl = a && box.contains(a) && a.getAttribute ? [a.getAttribute('data-tx-ctl'), a.getAttribute('data-tx-col')] : null, f = null, alt;
+    if (box.getAttribute('data-sig') === sig) return;
+    txMenuFill(box, id);
+    box.setAttribute('data-sig', sig);
+    if (ctl && ctl[0]) {
+      alt = ctl[0] === 'up' ? 'down' : ctl[0] === 'down' ? 'up' : 'box';
+      f = txCtl(box, ctl[0], ctl[1]) || txCtl(box, alt, ctl[1]) || txCtl(box, 'box', ctl[1]);
+      if (f) f.focus({ preventScroll: true });
+    }
+  }
+  function txMenuBox(m) {
+    if (m.sheet) return sh.opener === m.btn ? sh.list : null;
+    var bar = m.btn.closest && m.btn.closest('.tx-bar');
+    return bar ? bar.querySelector('.tx-menu-body') : null;
+  }
+  function txMenuClose(restore) {
+    var m = txMenu, bar, pop;
+    if (!m) return;
+    txMenu = null;
+    if (m.sheet) { closeSheet(restore); return; }
+    bar = m.btn.closest && m.btn.closest('.tx-bar'); pop = bar && bar.querySelector('.tx-pop');
+    if (pop) pop.hidden = true;
+    m.btn.setAttribute('aria-expanded', 'false');
+    if (restore) m.btn.focus();
+  }
+  function txMenuOpen(btn) {
+    var bar = btn.closest('.tx-bar'), id = bar && bar.getAttribute('data-tx-for'), pop = bar && bar.querySelector('.tx-pop'), narrow = !!(sh.root && window.matchMedia && window.matchMedia('(max-width:899px)').matches), f;
+    if (!id || !txInfo[id]) return;
+    txMenuClose(false);
+    txMenu = { id: id, btn: btn, sheet: narrow };
+    if (narrow) {
+      openSheet(btn, 'Columns', function (list) { txMenuFill(list, id); list.setAttribute('data-sig', txMenuSig(id)); });
+      f = sh.list.querySelector('input:not(:disabled), button:not(:disabled)');   // openSheet focuses the first button, which may be a disabled arrow
+      if (f) f.focus();
+      return;
+    }
+    txMenuFill(pop.querySelector('.tx-menu-body'), id);
+    pop.querySelector('.tx-menu-body').setAttribute('data-sig', txMenuSig(id));
+    pop.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    f = pop.querySelector('input:not(:disabled)') || pop.querySelector('.tx-menu-close');
+    if (f) f.focus();
+  }
+  function txMenuSync() {
+    var m = txMenu, box;
+    if (!m) return;
+    if (m.sheet ? sh.opener !== m.btn : !(typeof m.btn.isConnected === 'boolean' ? m.btn.isConnected : document.body.contains(m.btn))) { txMenu = null; return; }
+    if (!txInfo[m.id]) { txMenuClose(false); return; }
+    box = txMenuBox(m);
+    if (box) txMenuRefresh(box, m.id);
+  }
+  // The toolbar above a region: Columns, Reset table, the popover and the notes (one muted line per auto-hidden column, with a Show button). Everything is created once and later only
+  // changed when it differs. The toolbar is hidden when none of its parts shows (a table without a Columns menu that is at its default).
+  function txBar(region, id, differs, model) {
+    var bar = region.previousElementSibling, b, cb, notes, items, sig;
     if (!bar || !bar.classList || !bar.classList.contains('tx-bar')) {
-      bar = el('div', 'tx-bar'); b = el('button', 'tx-reset', 'Reset table'); b.type = 'button';
-      add(bar, b);
+      bar = el('div', 'tx-bar');
+      cb = el('button', 'tx-cols', 'Columns'); cb.type = 'button'; cb.setAttribute('aria-haspopup', 'dialog'); cb.setAttribute('aria-expanded', 'false');
+      b = el('button', 'tx-reset', 'Reset table'); b.type = 'button';
+      notes = el('div', 'tx-notes'); notes.hidden = true;
+      add(bar, cb, b, txPopEl(), notes);
       region.parentNode.insertBefore(bar, region);
     }
     if (bar.getAttribute('data-tx-for') !== id) bar.setAttribute('data-tx-for', id);
+    cb = bar.querySelector('.tx-cols');
+    if (cb && cb.hidden === !!model) cb.hidden = !model;
     b = bar.querySelector('.tx-reset');
     if (b && b.hidden === differs) b.hidden = !differs;
+    notes = bar.querySelector('.tx-notes');
+    if (notes) {
+      items = model ? model.cols.filter(function (c) { return c.note !== ''; }) : [];
+      sig = JSON.stringify(items.map(function (c) { return [c.h, c.note]; }));
+      if (notes.getAttribute('data-sig') !== sig) {
+        notes.textContent = '';
+        items.forEach(function (c) {
+          var line = el('div', 'tx-note'), s = el('button', 'tx-show', 'Show');
+          s.type = 'button'; s.setAttribute('aria-label', 'Show ' + c.h + ' column'); s.setAttribute('data-tx-col', c.h);
+          add(line, el('span', null, c.note), s);
+          add(notes, line);
+        });
+        notes.setAttribute('data-sig', sig);
+      }
+      if (notes.hidden === !!items.length) notes.hidden = !items.length;
+    }
     b = !Array.prototype.some.call(bar.children, function (c) { return !c.hidden; });
     if (bar.hidden !== b) bar.hidden = b;
   }
@@ -1507,7 +1747,7 @@
   }
   // One table of a region: header buttons, aria-sort, the saved or chosen sort, the toolbar. Skipped for anything that is not a real DOM table.
   function txSort(table, region, seen) {
-    var head = table.tHead && table.tHead.rows && table.tHead.rows[0], heads, id, st, eff = null, map, dd = null, rows = [], data, cur, deco = [], cols = [], ci = -1, di = -1, ds, local, want, ps, desired, i, j, n, col;
+    var head = table.tHead && table.tHead.rows && table.tHead.rows[0], heads, id, st, eff = null, map, dd = null, rows = [], data, cur, deco = [], cols = [], ci = -1, di = -1, ds, local, want, ps, desired, i, j, n, col, mg, differs;
     if (typeof table.closest !== 'function' || !head || !table.tBodies) return;
     heads = Array.prototype.slice.call(head.cells); n = heads.length;
     if (!n || heads.some(function (h) { return h.colSpan > 1; })) return;
@@ -1520,6 +1760,8 @@
     cur = rows.filter(function (r) { return r.cells.length === n; });
     rows.forEach(function (r) { if (r.cells.length !== n) deco.push(r); });
     data = cur.slice().sort(function (a, b) { return txIdx.get(a) - txIdx.get(b); });
+    mg = txReorder(head, cur, id);   // UI4b: the saved column order, applied before anything reads a column by its place
+    heads = Array.prototype.slice.call(head.cells);
     heads.forEach(function (th, k) {
       var ok = data.some(function (r) { return r.cells[k].textContent.trim() !== ''; }), h = txVal(th);
       if (ok) txButton(th);
@@ -1561,7 +1803,9 @@
     }
     deco.forEach(function (r) { if (r.hidden !== local) r.hidden = local; });
     if (table.classList.contains('tx-sorted') !== local) table.classList.toggle('tx-sorted', local);
-    txBar(region, id, !!eff);
+    differs = !!eff;
+    if (mg) differs = txColumns(id, heads, data, cols, mg, di) || differs; else txInfo[id] = null;
+    txBar(region, id, differs, mg ? txInfo[id] : null);
   }
   // A header click: the next state of the cycle (none -> best -> reverse -> default), saved, pushed to the dropdowns of a mapped table; the pass does the rest.
   function txClick(btn) {
@@ -1579,13 +1823,13 @@
   function txResetTable(btn) {
     var bar = btn.closest('.tx-bar'), region = bar && bar.nextElementSibling, table = region && region.querySelector('table'), id = bar && bar.getAttribute('data-tx-for'), map = id && txMapFor(id);
     if (!id) return;
-    txSet(id, null); txTries[id] = 0;
+    txClear(id); txTries[id] = 0;   // sort, hidden, shown and order: the pass puts the columns and rows back
     if (map && table) txPush(table, map, txProject(map, null));
     txSchedule();
   }
-  // Data & Settings: "Reset all tables" clears every fffl-table-v1: key and resets the open tables (and the dropdowns of the two synced tables).
+  // Data & Settings: "Reset all tables" clears every fffl-table-v1: key and resets the open tables (sort, columns and order by the next pass; the dropdowns of the two synced tables here).
   function txResetAll() {
-    tableClearAll(); txMem = {}; txTries = {};
+    tableClearAll(); txMem = {}; txCfg = {}; txTries = {};
     Array.prototype.forEach.call(document.querySelectorAll('.tx-bar'), function (bar) {
       var region = bar.nextElementSibling, table = region && region.querySelector('table'), map = txMapFor(bar.getAttribute('data-tx-for'));
       if (map && table) txPush(table, map, txProject(map, null));
@@ -1604,6 +1848,7 @@
     var found = null;
     if (typeof document.getElementById !== 'function') return;
     txAllBar();
+    txMenuSync();
     if (!txRestore) return;
     Array.prototype.forEach.call(document.querySelectorAll('table[data-tx-id]'), function (t) {
       if (found || t.getAttribute('data-tx-id') !== txRestore.id) return;
@@ -1640,10 +1885,54 @@
     window.addEventListener('load', txSchedule);
     // UI4a: header buttons, Reset table and Reset all tables (delegated, so a re-render needs no new listener).
     document.addEventListener('click', function (e) {
-      var b = e.target && typeof e.target.closest === 'function' ? e.target.closest('.tx-sort, .tx-reset, .tx-reset-all') : null;
+      var t = e.target, ok = t && typeof t.closest === 'function', b = ok ? t.closest('.tx-sort, .tx-reset, .tx-reset-all, .tx-cols, .tx-show, .tx-menu-move, .tx-menu-close') : null, bar, root;
+      if (txMenu && !txMenu.sheet && ok && !t.closest('.tx-pop') && !(b && b.classList.contains('tx-cols'))) txMenuClose(false);   // a click outside the popover closes it
       if (!b) return;
-      if (b.classList.contains('tx-sort')) txClick(b); else if (b.classList.contains('tx-reset')) txResetTable(b); else txResetAll();
+      if (b.classList.contains('tx-sort')) txClick(b);
+      else if (b.classList.contains('tx-reset')) txResetTable(b);
+      else if (b.classList.contains('tx-reset-all')) txResetAll();
+      else if (b.classList.contains('tx-cols')) { if (txMenu && txMenu.btn === b && !txMenu.sheet) txMenuClose(true); else txMenuOpen(b); }
+      else if (b.classList.contains('tx-menu-close')) txMenuClose(true);
+      else if (b.classList.contains('tx-menu-move')) { root = b.closest('.tx-menu'); if (root) txMove(root.getAttribute('data-tx-for'), b.getAttribute('data-tx-col'), +b.getAttribute('data-tx-move')); }
+      else if (b.classList.contains('tx-show')) {
+        bar = b.closest('.tx-bar');
+        if (bar) { txVisSet(bar.getAttribute('data-tx-for'), b.getAttribute('data-tx-col'), true); if (bar.querySelector('.tx-cols')) bar.querySelector('.tx-cols').focus(); }
+      }
     });
+    // UI4b: the Columns menu's checkboxes, Escape for the popover, and dragging a movable header onto another one (HTML5 drag and drop, pointer only; the menu buttons are the keyboard and
+    // touch path). A drop on the left half of a header puts the column before it, on the right half after it.
+    document.addEventListener('change', function (e) {
+      var t = e.target, root = t && t.getAttribute && t.getAttribute('data-tx-ctl') === 'box' && typeof t.closest === 'function' ? t.closest('.tx-menu') : null;
+      if (root) txVisSet(root.getAttribute('data-tx-for'), t.getAttribute('data-tx-col'), t.checked);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && txMenu && !txMenu.sheet) { e.preventDefault(); txMenuClose(true); }
+    });
+    function dragTh(e) {
+      var th = e.target && typeof e.target.closest === 'function' ? e.target.closest('th[draggable]') : null, table = th && th.closest('table');
+      return th && table && table.getAttribute('data-tx-id') ? { th: th, id: table.getAttribute('data-tx-id') } : null;
+    }
+    document.addEventListener('dragstart', function (e) {
+      var d = dragTh(e);
+      if (!d) return;
+      txDrag = { id: d.id, col: txVal(d.th) };
+      if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', txDrag.col); } catch (x) { /* some browsers refuse */ } }
+    });
+    document.addEventListener('dragover', function (e) {
+      var d = txDrag && dragTh(e);
+      if (!d || d.id !== txDrag.id) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    });
+    document.addEventListener('drop', function (e) {
+      var d = txDrag && dragTh(e), r;
+      if (!d || d.id !== txDrag.id) return;
+      e.preventDefault();
+      r = d.th.getBoundingClientRect();
+      txMoveTo(d.id, txDrag.col, txVal(d.th), e.clientX > r.left + r.width / 2);
+      txDrag = null;
+    });
+    document.addEventListener('dragend', function () { txDrag = null; });
     // A Team focus change re-marks the focus rows of tables the change does not re-render (Seeding, Trends); this runs after the Team select's own handler (changeTeam) has set ui.team.
     document.addEventListener('change', function (e) { if (e.target && e.target.id === 'team-focus') txSchedule(); });
     // A user's choice in one of the synced dropdowns becomes the state of its table (capture: before front-office.js re-renders); the helper's own changes are skipped.
