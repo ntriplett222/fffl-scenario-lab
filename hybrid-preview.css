@@ -502,15 +502,12 @@ th[aria-sort=descending] .tx-sort::after{content:" ▼"}
 .tx-can tbody tr.tx-focus .tx-pin{background:#173943}
 .tx-can tr.tx-focus .tx-pin-first{box-shadow:inset 3px 0 0 var(--gold)}
 .tx-can tr.tx-focus .tx-pin-first.tx-pin-last{box-shadow:inset 3px 0 0 var(--gold),1px 0 0 #37515a}
-/* Columns (UI4b): .tx-col-hidden hides a column (th and every td; no cell is removed), .tx-cols is the toolbar button, .tx-notes holds one muted line per auto-hidden column (.tx-note, with a
-   .tx-show button), .tx-pop is the popover of the menu at 900px and wider (below 900px the Phase 3 sheet holds the same .tx-menu rows) and th[draggable] marks a movable header. */
+/* Columns (UI4b): .tx-col-hidden hides a column (th and every td; no cell is removed), .tx-cols is the toolbar button (UX1: no note line or Show button above a table; an auto-hidden column's hint is a muted .tx-menu-note in its menu row),
+   .tx-pop is the popover of the menu at 900px and wider (below 900px the Phase 3 sheet holds the same .tx-menu rows) and th[draggable] marks a movable header. */
 .tx-col-hidden{display:none!important}
 .tx-cols{min-height:32px;padding:4px 12px;background:#112630;border:1px solid var(--line);border-radius:6px;color:var(--text);font-size:13px;font-weight:600}
-.tx-cols:hover,.tx-cols[aria-expanded=true],.tx-show:hover,.tx-menu-move:hover:not(:disabled),.tx-menu-close:hover{border-color:var(--teal);color:var(--teal)}
-.tx-notes{flex:1 0 100%;display:grid;gap:4px;margin:2px 0 0;font-size:12.5px;color:var(--muted)}
-.tx-notes[hidden],.tx-pop[hidden]{display:none}
-.tx-note{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tx-show{min-height:28px;padding:2px 10px;background:none;border:1px solid var(--line);border-radius:6px;color:var(--teal);font-size:12.5px;font-weight:600}
+.tx-cols:hover,.tx-cols[aria-expanded=true],.tx-menu-move:hover:not(:disabled),.tx-menu-close:hover{border-color:var(--teal);color:var(--teal)}
+.tx-pop[hidden]{display:none}
 .tx-pop{position:absolute;z-index:6;top:calc(100% + 4px);right:0;width:min(24rem,calc(100vw - 24px));max-height:min(70vh,30rem);overflow:auto;padding:10px 12px;background:#10232e;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.45);text-align:left}
 .tx-menu-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}
 .tx-menu-title{font-weight:700;font-size:14px}
@@ -530,7 +527,7 @@ th[draggable=true]{cursor:grab}
   /* Help "?" (button.mh-info after the sort button): the Managers and Live impact th are nowrap (ID rules), so the "?" cannot wrap and the button sized itself to the whole cell; the button now leaves 28px for the space, margin and 18px "?" and never shrinks below its longest word, which is also what the cell's minimum width holds. */
   .tx-scroll th:has(>.mh-info):not(.tx-pin) .tx-sort{max-width:calc(100% - 28px);min-width:min-content}
   /* Columns controls keep a phone-sized tap target. */
-  .tx-cols,.tx-reset,.tx-show{min-height:40px}
+  .tx-cols,.tx-reset{min-height:40px}
   .tx-menu-move{min-width:40px;min-height:40px}
   .tx-menu-label{min-height:40px}
   /* Lead column (first column pinned because the table has no Team column): it wears .tx-pin-team, whose Phase 3 rule above fixes the full 40% cap and would make a one-digit Week or # column 156px wide at 390; here the cap stays but the width follows the content, words wrap at spaces and a word longer than the cap is not split. */

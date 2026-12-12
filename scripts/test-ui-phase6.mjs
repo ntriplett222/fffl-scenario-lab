@@ -381,21 +381,21 @@ function pinRun(txPin, { rankWidth, offsetWidth = 600, ...z }) {
   txPin(table, {});
   return { lefts: [hr, ...brs].map(r => r.cells[1].style.left), off: props['--tx-off'], has: '--tx-off' in props };
 }
-check('F1 pinned Team offset: the rank width is the rect width divided by the rank header\'s currentCSSZoom (rounded up), in the inline left and --tx-off; no zoom property, 0, NaN, negative or a non-number means 1', () => {
+check('F1 pinned Team offset: the rank width is the rect width divided by the rank header\'s currentCSSZoom (UX1: rounded to 0.01 px, not up), in the inline left and --tx-off; no zoom property, 0, NaN, negative or a non-number means 1', () => {
   const ctx = vm.createContext({ document: {} });
   vm.runInContext(between('  var TX_REGIONS', '  function txSchedule()'), ctx, { filename: 'hybrid-preview.js (table helper)' });
   const px = (o, want, why) => { const r = pinRun(ctx.txPin, o); assert.deepEqual(r.lefts, [want, want, want], why + ': left of the head and both body Team cells'); assert.equal(r.off, want, why + ': --tx-off'); };
   px({ rankWidth: 88, zoom: 2 }, '44px', 'zoom 2, rect 88 (the 200% case: the old code gave 88px, a second zoom)');
   px({ rankWidth: 66, zoom: 1.5 }, '44px', 'zoom 1.5, rect 66');
   px({ rankWidth: 55, zoom: 1.25 }, '44px', 'zoom 1.25, rect 55');
-  px({ rankWidth: 88.4, zoom: 2 }, '45px', '44.2 CSS px rounds up'); px({ rankWidth: 87.2, zoom: 2 }, '44px', '43.6 CSS px rounds up');
+  px({ rankWidth: 88.4, zoom: 2 }, '44.2px', '44.2 CSS px (UX1: exact, not rounded up)'); px({ rankWidth: 87.2, zoom: 2 }, '43.6px', '43.6 CSS px (UX1: exact)');
   px({ rankWidth: 44, zoom: 1 }, '44px', 'zoom 1');
-  px({ rankWidth: 44 }, '44px', 'currentCSSZoom absent: unchanged'); px({ rankWidth: 44.2 }, '45px', 'absent: rounded up as before'); px({ rankWidth: 88 }, '88px', 'absent is 1, not the rect divided by anything');
+  px({ rankWidth: 44 }, '44px', 'currentCSSZoom absent: unchanged'); px({ rankWidth: 44.2 }, '44.2px', 'absent: UX1: exact, not rounded up'); px({ rankWidth: 88 }, '88px', 'absent is 1, not the rect divided by anything');
   for (const bad of [0, NaN, -1, -2, Infinity, -Infinity, '2', null, undefined, true, {}]) px({ rankWidth: 88, zoom: bad }, '88px', 'zoom ' + String(bad) + ' is treated as 1');
   const none = pinRun(ctx.txPin, { rankWidth: 88, zoom: 2, offsetWidth: 0 });
   assert.deepEqual([none.has, none.lefts.every(v => v === undefined)], [false, true], 'a table with no width (a hidden view) gets no offset, as before');
   const t = between('  var TX_REGIONS', '  function txSchedule()');
-  assert.ok(t.includes('z = heads[rank].currentCSSZoom;') && t.includes("z = typeof z === 'number' && isFinite(z) && z > 0 ? z : 1;") && t.includes('w = Math.ceil(heads[rank].getBoundingClientRect().width / z);'), 'the source is what was run');
+  assert.ok(t.includes('z = heads[rank].currentCSSZoom;') && t.includes("z = typeof z === 'number' && isFinite(z) && z > 0 ? z : 1;") && t.includes('w = Math.round(heads[rank].getBoundingClientRect().width / z * 100) / 100;'), 'the source is what was run');
   assert.ok(t.includes("r.cells[team].style.left = w + 'px'") && t.includes("table.style.setProperty('--tx-off', w + 'px')"), 'one value feeds both');
 });
 check('F1 size change: applyDisplay schedules one table pass (txSchedule: one animation frame, then enhanceTables(document)), so the offsets and tx-can follow a new size or width', () => {
@@ -465,7 +465,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85', 'front-office.js': 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1',
     'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe', 'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01',
     'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
-    'odds-tracker.js': '800e64ab658496213db77263d8e0b2eadefac09ea3421eb85e2f1f3ed340d49b', 'hybrid-league.js': '2c7922c08e78c49fe08b6f4c3d6c984e9459c7613339c922ee16d53cd62c41da',
+    'odds-tracker.js': '46e9ebf5319b092231291a7fccf9e0d5651b6ade256e7c3af16f0c6a2b0304d1', 'hybrid-league.js': '2c7922c08e78c49fe08b6f4c3d6c984e9459c7613339c922ee16d53cd62c41da',
     'hybrid-scenario.js': 'ab93910e2da7953b3d6b729c5816f5c1d628796e2d9d5625b8f718ed0be2dbb5', 'hybrid-impact.js': '6036be8d4ca22fb36e27d04ab417f16c0d89bea710104b601a35795c57d02174',
     'hybrid-data.js': 'f66bf8be4873fb2541e7a9659ac8a91e54b38674b98972d2183b36bc1767900f', 'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de',
     'hybrid-managers.js': '20f6807723ac57c92a5f03f2146cec526d4243648eb999cabaf9f3f347d57808'

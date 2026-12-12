@@ -683,12 +683,12 @@ check('table helper: exactly one enhanceTables definition (in hybrid-preview.js)
   assert.ok(leagueSrc.includes('table-region') && fo.includes('fo-scroll') && tracker.includes('odds-heat-scroll'), 'the regions the selectors name exist');
   assert.ok(js.includes('base for Phase 4') || /Phase 4/.test(js.slice(js.indexOf('Shared table helper'), js.indexOf('var TX_REGIONS'))), 'documented as the base for Phase 4');
 });
-check('table helper: adds classes (plus one inline left and one custom property) and, since UI4a and UI4b, creates only the sort buttons, the Reset and Columns controls, the Columns menu and the notes (through el(), never innerHTML or a markup string); it runs after every render (MutationObserver on the page containers), from showView, on resize and on scroll, once per animation frame', () => {
+check('table helper: adds classes (plus one inline left and one custom property) and, since UI4a and UI4b, creates only the sort buttons, the Reset and Columns controls, the Columns menu (UX1: no notes) (through el(), never innerHTML or a markup string); it runs after every render (MutationObserver on the page containers), from showView, on resize and on scroll, once per animation frame', () => {
   assert.ok(!/innerHTML|outerHTML|insertAdjacent|createElement|document\.write/.test(TX_ALL), 'no markup string, no direct createElement');
-  // UI4b: the Columns menu adds the popover, its rows and the toolbar's Columns button and notes; three more el() calls have no class literal (the checkbox input and two plain spans: 21 + 3 = 24).
+  // UI4b: the Columns menu adds the popover, its rows and the toolbar's Columns button (UX1: the notes element, its lines and the Show button are gone); two more el() calls have no class literal (the checkbox input and the plain label span: 18 + 2 = 20).
   assert.deepEqual([...TX_ALL.matchAll(/\bel\('([a-z]+)', '([\w-]+)'/g)].map(m => m[1] + '.' + m[2]), ['button.tx-sort', 'div.tx-pop', 'div.tx-menu-head', 'span.tx-menu-title', 'button.tx-menu-close', 'div.tx-menu-body', 'div.tx-menu', 'p.tx-menu-hint', 'div.tx-menu-row', 'label.tx-menu-label', 'button.tx-menu-move', 'span.tx-menu-note',
-    'div.tx-bar', 'button.tx-cols', 'button.tx-reset', 'div.tx-notes', 'div.tx-note', 'button.tx-show', 'div.tx-all-bar', 'button.tx-reset-all', 'span.pv-small'], 'UI4a + UI4b: the header button, the Columns popover and menu rows, the toolbar with Columns, Reset table and the notes, and the Reset all tables bar with its note');
-  assert.equal((TX_ALL.match(/\bel\(/g) || []).length, 24, 'no other element is made');
+    'div.tx-bar', 'button.tx-cols', 'button.tx-reset', 'div.tx-all-bar', 'button.tx-reset-all', 'span.pv-small'], 'UI4a + UI4b: the header button, the Columns popover and menu rows, the toolbar with Columns and Reset table (UX1: no notes), and the Reset all tables bar with its note');
+  assert.equal((TX_ALL.match(/\bel\(/g) || []).length, 20, 'no other element is made');
   assert.equal((TX_ALL.match(/appendChild/g) || []).length, 1, 'appendChild only moves the header label into its button');
   assert.ok(TX_ALL.includes('kids.forEach(function (c) { b.appendChild(c); });'));
   assert.ok(TX_ALL.includes("style.setProperty('--tx-off'") && TX_ALL.includes("style.left = w + 'px'") && TX_ALL.includes("style.removeProperty('--tx-off')"));
@@ -726,12 +726,12 @@ check('table helper (vm): pins Seed / place + Team of a Playoff-picture-like tab
   run([reg]);
   const rank = ['tx-pin', 'tx-pin-first', 'tx-pin-rank'], team = ['tx-pin', 'tx-pin-last', 'tx-pin-team'];
   for (const row of names0(t)) assert.deepEqual(row, [rank, team, [], [], [], []]);
-  for (const r of t.rows) { assert.equal(r.cells[1].style.left, '45px'); assert.equal(r.cells[0].style.left, undefined); }
-  assert.equal(t.props['--tx-off'], '45px');
+  for (const r of t.rows) { assert.equal(r.cells[1].style.left, '44.2px'); assert.equal(r.cells[0].style.left, undefined); }   // UX1: exact (0.01 px), no longer rounded up to 45px
+  assert.equal(t.props['--tx-off'], '44.2px');
   assert.deepEqual(reg.classList.names(), ['can-scroll-right', 'tx-can', 'tx-scroll']);
   run([reg]);   // idempotent
   for (const row of names0(t)) assert.deepEqual(row, [rank, team, [], [], [], []]);
-  assert.equal(t.props['--tx-off'], '45px');
+  assert.equal(t.props['--tx-off'], '44.2px');
 });
 check('table helper (vm): a table with Team first pins only Team; a short numeric column before Team counts as the rank column; no Team column pins nothing; a team row-header column is pinned; a hidden table (width 0) gets classes but no offset', () => {
   const { run } = txRig();
@@ -865,7 +865,7 @@ check('D1 phone tables CSS: the pinned Team cell has width, min-width and max-wi
   assert.equal(w + (cap - w), cap, 'rank + Team = 40% of 390');
   assert.ok(cap - w >= 100, 'Team keeps about 100px (' + (cap - w) + ') with a rank column');
   assert.ok(css.startsWith('*{box-sizing:border-box}') || /(^|\n)\*\{box-sizing:border-box\}/.test(css), 'global box-sizing: border-box, so the widths above are border-box totals');
-  assert.ok(TX_ALL.includes('Math.ceil(heads[rank].getBoundingClientRect().width / z)') && TX_ALL.includes("style.setProperty('--tx-off', w + 'px')"), '--tx-off is the measured width of the rank header (now the fixed width) in the table\'s own CSS px (UI6: divided by the header\'s zoom z)');
+  assert.ok(TX_ALL.includes('Math.round(heads[rank].getBoundingClientRect().width / z * 100) / 100') && TX_ALL.includes("style.setProperty('--tx-off', w + 'px')"), '--tx-off is the measured width of the rank header (now the fixed width) in the table\'s own CSS px (UI6: divided by the header\'s zoom z; UX1: rounded to 0.01 px, not up)');
 });
 check('D2 Seeding and other regions that widen their table: the Team width is the cap itself in every table (width, min-width and max-width, all !important), so extra table width cannot make it wider than 40% of 390 px = 156px', () => {
   const t = decls(rules(phoneTx, '.tx-scroll .tx-pin-team')[0]);

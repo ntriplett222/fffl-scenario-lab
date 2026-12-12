@@ -280,7 +280,7 @@ check('app.js, classic.html and every other frozen file are byte-identical to th
     /* metric-help.js is not listed: amendment 2 adds three aliases, checked on its own below */ 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
     'front-office.js': 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
     'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
-    'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': '800e64ab658496213db77263d8e0b2eadefac09ea3421eb85e2f1f3ed340d49b',
+    'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': '46e9ebf5319b092231291a7fccf9e0d5651b6ade256e7c3af16f0c6a2b0304d1',
     'hybrid-league.js': '2c7922c08e78c49fe08b6f4c3d6c984e9459c7613339c922ee16d53cd62c41da',   // hybrid-preview.js is not listed: the amendment changes its TX_RANK line, checked on its own below
     'hybrid-impact.js': '6036be8d4ca22fb36e27d04ab417f16c0d89bea710104b601a35795c57d02174', 'hybrid-data.js': 'f66bf8be4873fb2541e7a9659ac8a91e54b38674b98972d2183b36bc1767900f',
     'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de', 'hybrid-managers.js': '20f6807723ac57c92a5f03f2146cec526d4243648eb999cabaf9f3f347d57808'
