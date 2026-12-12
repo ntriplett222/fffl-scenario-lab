@@ -825,8 +825,8 @@ check('table CSS: sticky pinned cells with a solid background (rows, header, Fro
   assert.ok(!/text-overflow:\s*ellipsis/.test(txCss) && !/line-clamp/.test(txCss), 'no truncation anywhere in the table CSS');
   assert.ok(rules(txCss.slice(mq), '.tx-scroll .tx-pin-rank').some(b => /max-width:56px!important/.test(b)), 'narrow rank column');
   assert.ok(rules(txCss, '.tx-scroll.can-scroll-right').some(b => /mask-image:linear-gradient\(to right,#000 calc\(100% - 28px\),transparent\)/.test(b)), 'right-edge fade');
-  assert.ok(css.includes('@media(max-width:420px){[aria-label="Quick playoff odds"] .bar{display:none}}'), 'Home Quick odds: the bar goes at phone widths so Team, Make playoffs and Bye fit');
-  assert.ok(js.includes("'Quick playoff odds'"));
+  assert.ok(css.includes('@media(max-width:420px){[aria-label="Playoff race"] .bar{display:none}}'), 'Home Playoff race (UI7a, was Quick odds): the bar goes at phone widths so the columns fit better');
+  assert.ok(js.includes("'Playoff race', 'race-table'"));
 });
 // Correction round D1 and D2: the pinned columns have a fixed border-box width below 900 px, so automatic table layout cannot squeeze the Team column to one letter (D1)
 // and cannot spread extra table width over it (D2, for example .odds-heat{width:100%;min-width:680px}).

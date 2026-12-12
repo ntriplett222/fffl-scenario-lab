@@ -18,6 +18,8 @@
    a Menu button opens and closes the nav (Escape closes it and returns focus to the button). Playoffs is the current nav item on the Playoff picture, Seeding and Live impact.
    FFFL-UI2 (Phase 2): the nav has seven groups (Home, Playoffs, What-If, Teams, League, Front Office, Data; the data-views of each item name its pages), the status line has a Details panel
    and one time format (fmtShort), League has Managers as a fourth chip, the Display button sets the width (Width only, same stored setting) and the header "?" opens the Stats guide.
+   FFFL-UI7a (Phase 7, Home): each phase's hero is one compact band above the card grids; no destination is linked twice in a phase; Quick odds and Standings now are one "Playoff race" table; the Regular Season matchup
+   tiles add Gap and Win chance (read from the shared baseline, started only when that phase is shown); Roster depth reads data/front-office.json; "not available yet" cards are one-line "Coming later" notes.
    Routes (cross-route contract): #home, #trends (alias #odds), #seeding, #impact, #scenario, #team, #schedule, #rooting, #overview, #standings, #rankings, #results,
    #updates, the eight Front Office ids above and the preview-only #managers; any other id shows Home. The ids are the original app's, so classic.html#X and index.html#X open the same view. Each ported view also links
    to classic.html#X (Managers links to classic.html#standings and classic.html#foleague instead).
@@ -438,27 +440,25 @@
   function grid(cls) { var d = el('div', cls + ' phase-grid'); for (var i = 1; i < arguments.length; i++) add(d, arguments[i]); return d; }
   function mini(value, label) { var d = el('div'); add(d, el('strong', null, value), el('span', null, label)); return d; }
   function team() { return st.standings.byId[ui.team]; }
+  // UI7a design 1: the hero keeps its eyebrow, H1, one-line body and two buttons; buildPhase puts it above the card grids (a compact full-width band, see .lead-card in the CSS).
   function hero(eyebrow, lead, accent, body, primary, secondary) {
     var s = el('section', 'panel hybrid-card lead-card'), h = el('h1');
     add(h, lead + ' ', el('span', 'teal', accent));
     add(s, el('div', 'eyebrow', eyebrow), h, p(body), actions(a(primary[0], primary[1], 'button primary'), a(secondary[0], secondary[1], 'button')));
     return s;
   }
-  // Features that need league access or are not built yet: explanation only, with the nearest existing view. No data.
-  function unavailable(title, why, linkLabel, href) {
-    var c = el('div', 'callout unavailable');
-    add(c, el('strong', null, 'Not available yet'), p(why));
-    return card(title, c, actions(a(linkLabel, href, 'button')));
-  }
-  function table(caption, heads, rows, label) {
-    var wrap = el('div', 'table-region'), t = el('table', 'simple-table'), tr = el('tr');
+  // UI7a design 6: a feature that is not built yet is one muted line, "Coming later: ...": no card, border, error colour or button (it replaces the old "unavailable" card builder).
+  function later(text) { return el('p', 'home-note coming-later', 'Coming later: ' + text); }
+  // UI7a design 2: rows may carry cut (the playoff cutoff line above the first row outside the field) and the table a class of its own.
+  function table(caption, heads, rows, label, cls) {
+    var wrap = el('div', 'table-region'), t = el('table', 'simple-table' + (cls ? ' ' + cls : '')), tr = el('tr');
     wrap.tabIndex = 0; wrap.setAttribute('role', 'region'); wrap.setAttribute('aria-label', label || caption);
     add(t, el('caption', null, caption));
     heads.forEach(function (h) { var th = el('th', null, h); th.scope = 'col'; add(tr, th); });
     add(t, add(el('thead'), tr));
     var body = el('tbody');
     rows.forEach(function (r) {
-      var row = el('tr', r.focused ? 'focused' : '');
+      var row = el('tr', [r.focused ? 'focused' : '', r.cut ? 'cut' : ''].filter(Boolean).join(' '));
       r.cells.forEach(function (c) { add(row, c instanceof Node ? c : el('td', null, c)); });
       add(body, row);
     });
@@ -478,32 +478,36 @@
     add(c, stats, p('Current seed uses record, then points for. It is not the same as the modeled odds.'));
     return card('Team spotlight · ' + t.name, c);
   }
-  function quickOdds() {
-    if (!st.odds) return card('Quick odds', el('div', 'callout unavailable', 'Odds unavailable: the published poll history could not be loaded' + (st.source === 'bundled' ? ' (it is not part of the bundled offline copy).' : '.')), actions(a('Playoff Trends', L.trends, 'button'), a('Managers', L.managers, 'button')));
-    var rows = st.standings.ordered.map(function (t) { return { t: t, o: oddsFor(t.id) }; }).filter(function (r) { return r.o; })
-      .sort(function (x, y) { return y.o.play - x.o.play; }).map(function (r) {
-        var bar = el('td'), b = el('span', 'bar'), i = el('i');
-        i.style.width = Math.max(0, Math.min(100, r.o.play)) + '%';
-        add(bar, add(b, i), pct(r.o.play));
-        return { focused: r.t.id === ui.team, cells: [r.t.name + (r.t.id === ui.team ? ' (focus)' : ''), bar, r.o.bye != null ? pct(r.o.bye) : '—'] };
-      });
-    return card('Quick odds', table('Playoff odds, latest published poll (week ' + st.odds.week + ')', ['Team', 'Make playoffs', 'Bye'], rows, 'Quick playoff odds'),
-      actions(a('Playoff Trends', L.trends, 'button'), a('Seeding', L.seeding, 'button'), a('Managers', L.managers, 'button')));
-  }
-  function standingsCard() {
-    var rows = st.standings.ordered.map(function (t) {
-      return { focused: t.id === ui.team, cells: [String(t.seed), t.name + (t.id === ui.team ? ' (focus)' : ''), recText(t), t.pf.toFixed(1), t.inField ? 'In field' : 'Outside'] };
+  // UI7a design 2: "Quick odds" and "Standings now" are one card, "Playoff race", with one table in current seed order (record, then points for): Seed, Team, Record, PF, Playoff %, Bye %.
+  // The cut class goes on the first row outside the field (seed 8 with the default rules), as hybrid-league.js Standings does for seed 8; the CSS draws the line above it in the default order only.
+  // The Playoff % cell keeps its bar; a bye of 0 and any missing figure read "—" (with no odds at all both odds columns are "—" and the "Odds unavailable" note stays). The links are the five
+  // destinations no other card of the phase links (Playoff Trends, Seeding, Standings, Power rankings, Managers).
+  var RACE_HEADS = ['Seed', 'Team', 'Record', 'PF', 'Playoff %', 'Bye %'];
+  function playoffRace() {
+    var ord = st.standings.ordered, field = ord.filter(function (t) { return t.inField; }).length, o0 = st.odds, cap;
+    var rows = ord.map(function (t, i) {
+      var o = oddsFor(t.id), play = el('td'), b, f;
+      if (o) {
+        b = el('span', 'bar'); f = el('i');
+        f.style.width = Math.max(0, Math.min(100, o.play)) + '%';
+        add(play, add(b, f), pct(o.play));
+      } else play.textContent = '—';
+      return { focused: t.id === ui.team, cut: !t.inField && i > 0 && ord[i - 1].inField,
+        cells: [String(t.seed), t.name + (t.id === ui.team ? ' (focus)' : ''), recText(t), t.pf.toFixed(1), play, o && o.bye > 0 ? pct(o.bye) : '—'] };
     });
-    return card('Standings now', table('Finalized through week ' + st.season.completedWeek, ['Seed', 'Team', 'Record', 'PF', 'Field'], rows, 'Current standings'),
-      actions(a('Standings', L.standings, 'button'), a('Power rankings', L.rankings, 'button')));
+    cap = 'Seeds after week ' + st.season.completedWeek + ' (record, then points for)' + (o0 ? '; odds from the latest published poll (week ' + o0.week + ')' : '') + '.' +
+      (field > 0 && field < ord.length ? ' The line under seed ' + field + ' is the playoff cutoff: seeds below it are outside the field.' : '');
+    return card('Playoff race',
+      o0 ? null : el('div', 'callout unavailable', 'Odds unavailable: the published poll history could not be loaded' + (st.source === 'bundled' ? ' (it is not part of the bundled offline copy).' : '.')),
+      table(cap, RACE_HEADS, rows, 'Playoff race', 'race-table'),
+      actions(a('Playoff Trends', L.trends, 'button'), a('Seeding', L.seeding, 'button'), a('Standings', L.standings, 'button'), a('Power rankings', L.rankings, 'button'), a('Managers', L.managers, 'button')));
   }
-  function whatIfCard() {
-    return card('What if…?', p('Pick winners for the remaining games and see the bracket and your odds change.'),
-      actions(a('What-If', L.whatif, 'button primary'), a('Playoff picture', L.overview, 'button')));
-  }
+  // UI7a design 3: the Front Office card is top-aligned in its grid row (class fo-card, see the CSS) instead of stretching to the taller card beside it.
   function frontOfficeCard(text) {
-    return card('Front Office', p(text || 'Manager report card, draft and keeper returns, roster moves, lineup review, leaderboard and awards stay available all year.'),
+    var c = card('Front Office', p(text || 'Manager report card, draft and keeper returns, roster moves, lineup review, leaderboard and awards stay available all year.'),
       actions(a('Report card', L.office, 'button primary'), a('Leaderboard', L.leaderboard, 'button'), a('League awards', L.awards, 'button')));
+    c.className += ' fo-card';
+    return c;
   }
   // A starter total is shown only when it is a finite number; anything else reads "—" (an absent or malformed projection never reaches toFixed).
   function starterText(pr, id) { return pr && pr[id] && Number.isFinite(pr[id].starter) ? pr[id].starter.toFixed(1) : '—'; }
@@ -513,12 +517,56 @@
       add(c, p('No remaining regular-season game for ' + t.name + ' is listed in the snapshot.'));
     } else {
       var oppId = g.a === t.id ? g.b : g.a, opp = st.standings.byId[oppId], pr = s.projections && s.projections.week === wk.week && s.projections.teams;
-      add(c, el('div', 'readout', 'vs ' + (opp ? opp.name : oppId)), p('Week ' + wk.week + ' · ' + t.name + ' ' + recText(t) + ' against ' + (opp ? recText(opp) : '')));
-      var stats = el('div', 'mini-stats');
-      add(stats, mini(starterText(pr, t.id), 'Your projected starters'), mini(starterText(pr, oppId), 'Their projected starters'));
-      add(c, stats, p(pr ? 'Totals are ESPN current starters with no estimated substitutions (snapshot note). They show availability as listed, not injury news.' : 'Starter projections are not in the snapshot.'));
+      add(c, el('div', 'matchup-head', 'vs ' + (opp ? opp.name : oppId)), p('Week ' + wk.week + ' · ' + t.name + ' ' + recText(t) + ' against ' + (opp ? recText(opp) : '')));
+      var stats = el('div', 'mini-stats mini-4'), wv = el('strong', null, '…'), wl = el('span', null, 'Win chance (computing)');
+      add(stats, mini(starterText(pr, t.id), 'Your projected starters'), mini(starterText(pr, oppId), 'Their projected starters'), mini(gapText(pr, t.id, oppId), 'Gap'), add(el('div'), wv, wl));
+      add(c, stats, p((pr ? 'Totals are ESPN current starters with no estimated substitutions (snapshot note). They show availability as listed, not injury news.' : 'Starter projections are not in the snapshot.') +
+        ' Gap is your total minus theirs. Win chance is from the 20,000-run forecast, the same number as the matchup watch on Playoff picture.'));
+      winBegin({ input: st.input, team: t.id, opp: oppId, week: wk.week, value: wv, label: wl });
     }
-    return card('Next game and lineup', c, actions(a('Schedule & paths', L.schedule, 'button primary'), a('Rooting guide', L.rooting, 'button'), a('Lineups', L.lineups, 'button')));
+    return card('Next game and lineup', c, actions(a('Rooting guide', L.rooting, 'button primary'), a('Lineups', L.lineups, 'button')));
+  }
+  // UI7a design 3: Gap = your projected starters minus theirs, one decimal, a real minus sign (U+2212) and a plus for a lead; "—" when either total is missing; 0.0 carries no sign.
+  function gapText(pr, mine, theirs) {
+    var x = pr && pr[mine] ? pr[mine].starter : null, y = pr && pr[theirs] ? pr[theirs].starter : null, d, s;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return '—';
+    d = x - y; s = Math.abs(d).toFixed(1);
+    return s === '0.0' ? s : (d < 0 ? '−' : '+') + s;
+  }
+  // UI7a design 3: Win chance = this game's pA or pB for the focus team from the shared 20,000-run baseline (FFFL_HYBRID_SCENARIO.sharedBaseline, base.games {week, a, b, pA, pB}), the same cache and
+  // the same numbers as the Playoff picture's matchup watch (hybrid-league.js overviewModel). Nothing runs unless the Regular Season phase is built (buildPhase clears `win` for every phase). A cached
+  // baseline is read at once; otherwise the tile reads "…" / "Win chance (computing)" and the forecast starts 30 ms later (after paint, as hybrid-league.js openOverview does) once the Home page is
+  // the visible view, and only that tile is updated. A result is dropped when the phase, the snapshot or the focus team changed meanwhile; a failure shows "—" and is not retried for that input.
+  var win = null, winFailed = null;
+  function winShow(req, v) { req.value.textContent = v == null ? '—' : pct(v); req.label.textContent = 'Win chance'; }
+  function winStale(req) { return win !== req || ui.phase !== 'season' || st.input !== req.input || ui.team !== req.team; }
+  function winRead(req) {
+    var m = globalThis.FFFL_HYBRID_SCENARIO.sharedBaseline(req.input), games = m && m.base && Array.isArray(m.base.games) ? m.base.games : [], v = null;
+    var x = games.filter(function (q) { return q.week === req.week && ((q.a === req.team && q.b === req.opp) || (q.a === req.opp && q.b === req.team)); })[0];
+    if (x) v = x.a === req.team ? x.pA : x.pB;
+    return Number.isFinite(v) ? v : null;
+  }
+  function winRun(req) {
+    var v = null;
+    try { v = winRead(req); } catch (e) { winFailed = req.input; }
+    if (!winStale(req)) winShow(req, v);
+  }
+  function winWait(req) {   // the Home page is not on screen (another #route is shown): try again after the next hash change
+    function again() { window.removeEventListener('hashchange', again); winStart(req); }
+    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('hashchange', again);
+  }
+  function winStart(req) {
+    setTimeout(function () {
+      if (winStale(req)) return;
+      if (ui.view !== 'home') { winWait(req); return; }
+      winRun(req);
+    }, 30);
+  }
+  function winBegin(req) {
+    var S = globalThis.FFFL_HYBRID_SCENARIO;
+    win = req;
+    if (!S || typeof S.sharedBaseline !== 'function' || typeof S.hasBaseline !== 'function' || !req.input || winFailed === req.input) { winShow(req, null); return; }
+    if (S.hasBaseline(req.input)) winRun(req); else winStart(req);
   }
   function seasonSummary() {
     var t = team(), c = el('div'), stats = el('div', 'mini-stats');
@@ -536,32 +584,63 @@
       add(c, stats, p(l > 0.25 ? 'The schedule helped: more wins than all-play expectation.' : l < -0.25 ? 'The schedule hurt: fewer wins than all-play expectation.' : 'Wins are close to all-play expectation.'));
       if (fo.completedWeek !== st.season.completedWeek) add(c, p('Front Office report covers week ' + fo.completedWeek + ', not week ' + st.season.completedWeek + '.'));
     }
-    return card('Schedule luck', c, actions(a('Schedule luck', L.luck, 'button'), a('Skill & opportunity', L.opportunity, 'button')));
+    return card('Schedule luck', c, actions(a('Skill & opportunity', L.opportunity, 'button')));   // UI7a design 1: Schedule luck is the hero's button in this phase
   }
-  function linkCard(title, text, links) { return card(title, p(text), actions.apply(null, links.map(function (l, i) { return a(l[0], l[1], i ? 'button' : 'button primary'); }))); }
+  // `extra` (optional) is a node placed between the text and the buttons.
+  function linkCard(title, text, links, extra) { return card(title, p(text), extra, actions.apply(null, links.map(function (l, i) { return a(l[0], l[1], i ? 'button' : 'button primary'); }))); }
+  // UI7a design 4: Roster depth shows the focus team's weeksWithoutBackup for QB, K and D/ST (the position names in data/front-office.json teams[id].assessment.depth[]) as
+  // "<n> of <weeksCovered> weeks without a backup"; one link to Skill & opportunity; without usable data the text is a one-line unavailable note.
+  var DEPTH_POS = ['QB', 'K', 'D/ST'];
+  function depthList() {
+    var fo = st.fo, tm = fo && fo.teams && fo.teams[ui.team], list = tm && tm.assessment && Array.isArray(tm.assessment.depth) ? tm.assessment.depth : null, ul = el('ul', 'depth-list'), any = false;
+    if (!list) return null;
+    DEPTH_POS.forEach(function (pos) {
+      var z = list.filter(function (x) { return x && x.position === pos; })[0], ok = !!z && Number.isFinite(z.weeksWithoutBackup) && Number.isFinite(z.weeksCovered), li = el('li');
+      if (ok) any = true;
+      add(li, el('strong', null, pos), ' ' + (ok ? z.weeksWithoutBackup + ' of ' + z.weeksCovered + ' weeks without a backup' : 'not in the report'));
+      add(ul, li);
+    });
+    return any ? ul : null;
+  }
+  function rosterDepth() {
+    var ul = depthList();
+    return linkCard('Roster depth', ul ? 'Weeks with no backup at each position, from the published Front Office report.' : 'Roster depth unavailable: data/front-office.json could not be read for this team.', [['Skill & opportunity', L.opportunity]], ul);
+  }
+  // UI7a design 5: one card replaces Injuries and lineups, Managers comparison and Individual decision grades: a link list (each link with its one-line description) and the "Coming later" note.
+  function moreFrontOffice(items, note) {
+    var ul = el('ul', 'link-list');
+    items.forEach(function (m) { var li = el('li'); add(li, a(m[0], m[1]), el('span', null, m[2])); add(ul, li); });
+    return card('More in Front Office', ul, later(note));
+  }
 
   // ---- the four phases: each changes the first panels and the primary actions ----
   function buildPhase(ph) {
     var w = el('div');
+    win = null;   // UI7a design 3: a Win chance request belongs to the Regular Season build that made it; any other build drops it
+    // UI7a design 1: the hero is the first child (a full-width band above the grids) and each destination (href) is linked once in a phase:
+    //   playoffs: hero Playoff picture, What-If; Playoff race Playoff Trends, Seeding, Standings, Power rankings, Managers; Front Office Report card, Leaderboard, League awards.
+    //   season:   hero Schedule & paths, Team outlook; Next game Rooting guide, Lineups; Playoff race (as above); Front Office (as above).
+    //   draft:    hero Draft & keepers, Roster moves; evidence Managers; Roster depth Skill & opportunity; Front Office (as above).
+    //   review:   hero Report card, Schedule luck; Schedule luck card Skill & opportunity; More in Front Office Lineups, Managers.
     if (ph === 'playoffs') {
-      add(w, grid('dashboard', hero('Playoff Race · after week ' + st.season.completedWeek, 'Track the', 'playoff race', 'See your odds, where you sit now, and the games that could change them.', ['Playoff picture', L.overview], ['What-If', L.whatif]), spotlight()),
-        grid('secondary', quickOdds(), standingsCard()),
-        grid('secondary', whatIfCard(), frontOfficeCard()));
+      add(w, hero('Playoff Race · after week ' + st.season.completedWeek, 'Track the', 'playoff race', 'Pick winners for the remaining games and see the bracket and your odds change.', ['Playoff picture', L.overview], ['What-If', L.whatif]),
+        grid('secondary', spotlight(), frontOfficeCard()),
+        grid('wide', playoffRace()));
     } else if (ph === 'season') {
-      add(w, grid('dashboard', hero('Regular Season · week ' + (st.season.completedWeek + 1) + ' next', 'Get set for', 'game day', 'Check your next matchup, lineup totals and schedule paths.', ['Schedule & paths', L.schedule], ['Team outlook', L.team]), nextGame()),
-        grid('secondary', unavailable('Player news', 'Player news and injury-based lineup advice need league access and are not part of the published data yet.', 'Team outlook', L.team), spotlight()),
-        grid('secondary', quickOdds(), frontOfficeCard('Lineup review and roster moves are in Front Office all season.')));
+      add(w, hero('Regular Season · week ' + (st.season.completedWeek + 1) + ' next', 'Get set for', 'game day', 'Check your next matchup, lineup totals and schedule paths.', ['Schedule & paths', L.schedule], ['Team outlook', L.team]),
+        grid('dashboard', nextGame(), spotlight()),
+        later('player news and injury-based lineup advice (they need league access and are not part of the published data yet).'),
+        grid('dashboard', playoffRace(), frontOfficeCard('Lineup review and roster moves are in Front Office all season.')));
     } else if (ph === 'draft') {
-      add(w, grid('dashboard', hero('Offseason & Draft · published evidence', 'Prepare for', 'draft day', 'Use draft and keeper returns and roster depth from the published Front Office reports.', ['Draft & keepers', L.draft], ['Skill & opportunity', L.opportunity]),
-          linkCard('Draft & keeper evidence', 'Pick and keeper returns compared with same-round peers, in Front Office.', [['Draft & keepers', L.draft], ['Roster moves', L.moves], ['Managers', L.managers]])),
-        grid('secondary', linkCard('Roster depth', 'Skill & opportunity covers depth and readiness for your roster.', [['Skill & opportunity', L.opportunity]]),
-          unavailable('Draft board and live draft tracking', 'Pre-draft tiers and manual live-draft tracking are not built yet and no draft board data is published here.', 'Draft & keepers', L.draft)),
+      add(w, hero('Offseason & Draft · published evidence', 'Prepare for', 'draft day', 'Use draft and keeper returns and roster depth from the published Front Office reports.', ['Draft & keepers', L.draft], ['Roster moves', L.moves]),
+        grid('secondary', linkCard('Draft & keeper evidence', 'Pick and keeper returns compared with same-round peers, in Front Office.', [['Managers', L.managers]]), rosterDepth()),
+        later('draft board and live draft tracking (pre-draft tiers and manual tracking; no draft board data is published here).'),
         grid('secondary', seasonSummary(), frontOfficeCard()));
     } else {
-      add(w, grid('dashboard', hero('Season Review · through week ' + st.season.completedWeek, 'Review your', 'season', 'See what drove your result: record, schedule luck and the Front Office report card.', ['Report card', L.office], ['Schedule luck', L.luck]), seasonSummary()),
-        grid('secondary', luckCard(), linkCard('Injuries and lineups', 'Injury impact is a section of the Report Card; weekly legal lineups are in Lineup review.', [['Report card', L.office], ['Lineups', L.lineups]])),
-        grid('secondary', unavailable('Individual decision grades', 'Per-decision grades (known-at-the-time and outcome) are not published yet. The overall report card is.', 'Report card', L.office),
-          linkCard('Managers comparison', 'Compare all 12 teams side by side with their Front Office evidence. Manager names and roster slots need league access.', [['Managers', L.managers]])));
+      add(w, hero('Season Review · through week ' + st.season.completedWeek, 'Review your', 'season', 'See what drove your result: record, schedule luck and the Front Office report card.', ['Report card', L.office], ['Schedule luck', L.luck]),
+        grid('secondary', seasonSummary(), luckCard()),
+        grid('wide', moreFrontOffice([['Lineups', L.lineups, 'Weekly legal lineups for each team; injury impact is a section of the Report card.'], ['Managers', L.managers, 'Compare all 12 teams side by side with their Front Office evidence.']],
+          'individual decision grades (known at the time and by outcome) and manager names with roster slots (they need league access); the overall report card is published.')));
     }
     return w;
   }
@@ -2046,7 +2125,7 @@
 
   /* Manual regression checks (FFFL-01 round 2). Run in a real browser; the FFFL-03a Node test covers only What-If and the team logic.
      1. Odds 100%: serve app/ with `python -m http.server`, open index.html, Playoff Race tab.
-        Quick odds shows "100%" (not ">99.9%") for any team with 20000/20000 in the latest data/odds-history.json poll.
+        The Playoff race card (UI7a; was Quick odds) shows "100%" (not ">99.9%") for any team with 20000/20000 in the latest data/odds-history.json poll.
      2. Bad snapshot: in a scratch copy of app/ (never the repo), edit data/season-2026.json so weeks[0] is {"week":1}.
         Reload. Badge reads "Bundled offline copy" and Home renders from data/embedded.js. Also break embedded.js's
         weeks the same way: the page shows "Data unavailable" and no "Live published data" badge and no script error.
@@ -2264,7 +2343,7 @@
         against) still shown.
      6. Routes and links (F4): #managers opens the view; an unknown id such as #nothing opens Home; "Standings in the original app" and "Front Office leaderboard
         in the original app" open classic.html#standings and classic.html#foleague; "Back to Home" works. The nav item Managers (and no other) has aria-current;
-        Home's Quick odds card has "Managers", with and without odds (Quick odds appears in the Playoff Race and Regular Season phases only).
+        Home's Playoff race card (UI7a; was Quick odds) has "Managers", with and without odds (it appears in the Playoff Race and Regular Season phases only).
         No sub-navigation shows on Managers. The nav label lists every view that stays in the page (O1).
      7. Front Office sub-navigation (O5): open index.html?x=1#folineups, press a week button (Review Week N, W1..W13): Lineups shows that week and the page
         is not reloaded. The sub-navigation links are #<id> and keep aria-current. DevTools > Local Storage: no new key or field (fffl-hybrid-preview-v1, the Trends
