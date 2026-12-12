@@ -222,8 +222,9 @@
       const bracket = `<div class="pv-bracket">${metric(link(b.bye.id), esc(b.bye.label))}` +
         b.games.map(g => `<div class="pv-metric"><span>${esc(g.label)}</span><b>${link(g.a)}</b><span>vs.</span><b>${link(g.b)}</b></div>`).join('') + '</div>';
       const watch = om.watch.empty ? `<p class="pv-muted">${esc(om.watch.empty)}</p>` : `<div class="pv-weeks">${om.watch.weeks.map(w => `<section><h3>Week ${w.week}</h3>` + w.games.map(g =>
-        `<div class="pv-match"><div class="pv-line"><strong>${link(g.a)} vs ${link(g.b)}</strong><span class="pv-odds">${px(g.pA)} / ${px(g.pB)}</span></div>` +
-        `<div class="pv-bar" role="img" aria-label="${esc('Win probability: ' + plainName(g.a) + ' ' + p(g.pA) + ', ' + plainName(g.b) + ' ' + p(g.pB))}"><i style="width:${Number(g.bar)}%"></i></div></div>`).join('') + '</section>').join('')}</div>`;
+        // UI7a design 7: team A's share (pA) fills from the left in teal, team B's (pB) from the right in gold; the tie remainder is the neutral gap between them. Each team's name and % sit at its end of the bar.
+        `<div class="pv-match"><div class="pv-ends"><span class="pv-end pv-end-a">${link(g.a)} <b class="pv-odds">${px(g.pA)}</b></span><span class="pv-end pv-end-b"><b class="pv-odds">${px(g.pB)}</b> ${link(g.b)}</span></div>` +
+        `<div class="pv-bar pv-split" role="img" aria-label="${esc('Win probability: ' + plainName(g.a) + ' ' + p(g.pA) + ', ' + plainName(g.b) + ' ' + p(g.pB))}"><i class="pv-seg pv-seg-a" style="width:${Number(g.pA)}%"></i><i class="pv-seg pv-seg-b" style="width:${Number(g.pB)}%"></i></div></div>`).join('') + '</section>').join('')}</div>`;
       return panel(TEXT.fieldTitle, field + `<details class="pv-details"><summary>${esc(TEXT.expectedSummary)}</summary><p>${esc(TEXT.expectedNote)}</p>${expected}</details>`, TEXT.fieldSub) +
         panel(TEXT.bracketTitle, bracket) + panel(TEXT.watchTitle, watch, TEXT.watchSub);
     }

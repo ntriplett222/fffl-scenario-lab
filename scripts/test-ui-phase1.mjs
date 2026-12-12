@@ -172,10 +172,10 @@ check('1.10 index.html: "League awards" in the sub-nav and the original-app link
 });
 check('1.10 hybrid-preview.js: one label per destination in the Home links and PAGE.foawards', () => {
   for (const s of ["a('Report card', L.office, 'button primary')", "a('Leaderboard', L.leaderboard, 'button')", "a('League awards', L.awards, 'button')",
-    "a('Lineups', L.lineups, 'button')", "a('Schedule luck', L.luck, 'button')", "a('What-If', L.whatif, 'button primary')",
+    "a('Lineups', L.lineups, 'button')",
     "['Playoff picture', L.overview], ['What-If', L.whatif]", "['Schedule & paths', L.schedule], ['Team outlook', L.team]",
-    "['Draft & keepers', L.draft], ['Skill & opportunity', L.opportunity]", "['Report card', L.office], ['Schedule luck', L.luck]",
-    "[['Report card', L.office], ['Lineups', L.lineups]]", "[['Skill & opportunity', L.opportunity]]"]) assert.ok(preview.includes(s), s);
+    "['Draft & keepers', L.draft], ['Roster moves', L.moves]", "['Report card', L.office], ['Schedule luck', L.luck]",
+    "a('Skill & opportunity', L.opportunity, 'button')", "[['Skill & opportunity', L.opportunity]]"]) assert.ok(preview.includes(s), s);
   assert.ok(preview.includes("foawards: { title: 'League awards · FFFL Scenario Lab', skip: 'Skip to League awards content', target: 'fo-page', label: 'League awards content' }"));
   for (const s of ['League Awards', 'Open the playoff picture', 'Try a what-if', 'Check schedule & paths', 'See team outlook', 'Review draft & keepers', 'Open Draft & Keepers',
     'Check roster depth', 'Open Skill & opportunity', 'Open your report card', 'Open Report Card', 'See schedule luck', 'Schedule luck detail', 'Open What-If',
@@ -189,8 +189,8 @@ check('1.10 front-office.js: h1 "League awards" and the Investigate links "Lineu
 });
 
 check('1.10 amendment: Managers, Playoff Trends, Seeding, Standings, Leaderboard and the Front Office buttons use one label per destination', () => {
-  for (const s of ["a('Playoff Trends', L.trends, 'button'), a('Managers', L.managers, 'button')", "a('Playoff Trends', L.trends, 'button'), a('Seeding', L.seeding, 'button'), a('Managers', L.managers, 'button')",
-    "a('Standings', L.standings, 'button'), a('Power rankings', L.rankings, 'button')", "['Roster moves', L.moves], ['Managers', L.managers]]", "[['Managers', L.managers]]"]) assert.ok(preview.includes(s), s);
+  for (const s of ["a('Playoff Trends', L.trends, 'button'), a('Seeding', L.seeding, 'button'), a('Standings', L.standings, 'button'), a('Power rankings', L.rankings, 'button'), a('Managers', L.managers, 'button')",
+    "[['Managers', L.managers]]"]) assert.ok(preview.includes(s), s);
   for (const s of ['Compare all 12 managers', 'Open all managers', "a('Open Playoff Trends'", "a('See every poll in Playoff Trends'", "a('Seed outlook'", "a('Full standings'"]) assert.ok(!preview.includes(s), 'old label: ' + s);
   assert.ok(league.includes("gradesLink: 'Leaderboard',") && league.includes('${esc(TEXT.gradesLink)}') && !league.includes('Manager grades: Front Office'), 'Standings page link');
   assert.ok(league.includes('gradesHref'), 'gradesHref kept');

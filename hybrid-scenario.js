@@ -291,7 +291,7 @@
     function restoreFocus(a) {
       if (!a) return;
       let e = findFid(a.fid);
-      if ((!e || e.disabled) && a.game) {   // a cleared pick disables its × button: continue on that matchup's first team button
+      if ((!e || e.disabled) && a.game) {   // UI7a design 11: a cleared pick has no × button any more (it is rendered only on a card with a pick), so its fid is not found: continue on that matchup's first team button
         const card = [...C.scenario.querySelectorAll('[data-machine-game]')].find(x => x.dataset.machineGame === a.game);
         e = card && card.querySelector('.wi-pick');
       }
@@ -375,7 +375,7 @@
         el.innerHTML = weeks.map(w => `<div class="wi-week ${w === S.simWeek || S.simWeek === 'all' ? 'visible-week' : ''}"><h3>Week ${w} <span class="pv-muted">${gs.filter(g => g.week === w && ov[g.key]).length}/6 picked</span></h3><div class="wi-grid">${gs.filter(g => g.week === w && (!S.lockedOnly || ov[g.key])).map(g => {
           const o = ov[g.key] || {}, winner = cardWinner(g, o), f = base.games.find(x => x.key === g.key), [a, b] = projectedScores(d, base, ov, g), fav = favoriteOf(d, base, g), k = esc(g.key);
           return `<article class="wi-card ${winner ? 'locked' : ''}" data-machine-game="${k}"><div class="wi-meta"><span>${winner === 'tie' ? 'TIE LOCKED' : isScores(o) ? 'SCORES LOCKED' : winner ? 'WINNER LOCKED' : 'MODEL DEFAULT'}</span>` +
-            `<button type="button" class="wi-clear" data-clearpick="${k}" data-fid="clear:${k}" ${winner ? '' : 'disabled'} aria-label="Clear selection: ${name(g.a)} vs ${name(g.b)}">×</button></div>` +
+            (winner ? `<button type="button" class="wi-clear" data-clearpick="${k}" data-fid="clear:${k}" aria-label="Clear selection: ${name(g.a)} vs ${name(g.b)}">×</button>` : '') + `</div>` +
             [[g.a, a, f.pA], [g.b, b, f.pB]].map(([id, x, ch]) => `<button type="button" class="wi-pick ${winner === id ? 'chosen' : winner && winner !== 'tie' ? 'not-chosen' : ''}" data-pick="${esc(id)}" data-key="${k}" data-fid="pick:${k}:${esc(id)}" aria-pressed="${winner === id}">` +
               `<span class="wi-pickname">${name(id)}<small>${rec(S.m.actual.find(t => t.id === id))} · ${px(ch)} win${!winner && fav === id ? ' · favorite' : ''}</small></span>` +
               `<span class="wi-pickscore">${n(x)}<small>${winner === id ? '✓ Picked to win' : isScores(o) ? 'LOCKED' : 'EST.'}</small></span></button>`).join('') +

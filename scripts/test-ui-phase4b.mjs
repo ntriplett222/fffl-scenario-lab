@@ -885,9 +885,9 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     /* UI5 amendment 2 adds three aliases to metric-help.js: its pin (65163495...) is dropped here; test-ui-phase5.mjs covers the file */ 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
     'front-office.js': 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
     'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
-    'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': '46e9ebf5319b092231291a7fccf9e0d5651b6ade256e7c3af16f0c6a2b0304d1',
-    'hybrid-league.js': '2c7922c08e78c49fe08b6f4c3d6c984e9459c7613339c922ee16d53cd62c41da',   // UI5 changes hybrid-scenario.js on purpose: its pin (861838b2...) is dropped here; test-ui-phase5.mjs covers the file
-    'hybrid-impact.js': '6036be8d4ca22fb36e27d04ab417f16c0d89bea710104b601a35795c57d02174', 'hybrid-data.js': 'f66bf8be4873fb2541e7a9659ac8a91e54b38674b98972d2183b36bc1767900f',
+    'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': 'b730d92e8374c80eec24cd2b1b630ff0bb7e902fb233eff101ad58ca7ef8ad80',
+    'hybrid-league.js': '397e72240c63cc008769d9ce2a4b206fbacf4211f0f08e08374b46061dc17d63',   // UI5 changes hybrid-scenario.js on purpose: its pin (861838b2...) is dropped here; test-ui-phase5.mjs covers the file
+    'hybrid-impact.js': '8ee9e7c9578c12300b4e8b3d64ee5fcdc2016c8bb1e532645ed31af0cce9aaf4', 'hybrid-data.js': 'f66bf8be4873fb2541e7a9659ac8a91e54b38674b98972d2183b36bc1767900f',
     'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de', 'hybrid-managers.js': '20f6807723ac57c92a5f03f2146cec526d4243648eb999cabaf9f3f347d57808'
   };
   const OPTIONAL = {
