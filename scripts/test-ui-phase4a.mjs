@@ -1096,14 +1096,14 @@ check('CSS help button (regression D1): below 900 px a header that holds the met
   const help = /button\.mh-info\{([^}]*)\}/.exec(read('front-office.css'))[1];
   assert.ok(/(^|;)width:18px/.test(help) && /(^|;)margin-left:4px/.test(help) && 28 >= 18 + 4 + 4, 'the reserve holds margin, width and a space');
   assert.ok(read('metric-help.js').includes("el.append(' ',button(e))"), 'metric-help.js appends the space and the "?" after the sort button, as a direct child of the th');
-  // structure outside the below-900 blocks: stripped of comments and max-width:899px blocks, the page CSS has no .mh-info and no :has(>, and the UI4a block keeps its 41 rules (22 of UI4a plus the 19 of UI4b's Columns menu)
+  // structure outside the below-900 blocks: stripped of comments and max-width:899px blocks, the page CSS has no .mh-info and no :has(>, and the UI4a block keeps its 38 rules (22 of UI4a plus the 16 of UI4b's Columns menu; UX1 removed the 3 notes and Show rules)
   const stripC = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
   const stripMq = s => { let out = '', i = 0; const tag = '@media(max-width:899px){'; for (;;) { const j = s.indexOf(tag, i); if (j < 0) return out + s.slice(i); out += s.slice(i, j); let depth = 1, k = j + tag.length; while (depth && k < s.length) { const c = s[k++]; if (c === '{') depth++; else if (c === '}') depth--; } i = k; } };
   assert.equal(css.split('@media(max-width:899px){').length - 1, 4, 'four below-900 blocks, as before');
   const outside = stripMq(stripC(css));
   assert.ok(!outside.includes('mh-info') && !outside.includes(':has(>'), 'no help-button rule outside the below-900 blocks');
   const blk = stripMq(stripC(css.slice(css.lastIndexOf('/*', iU), i04b)));
-  assert.equal((blk.match(/\{/g) || []).length, 41, 'the UI4a block has 41 rules outside the query (UI4b adds 19 to the 22 of UI4a)');
+  assert.equal((blk.match(/\{/g) || []).length, 38, 'the UI4a block has 38 rules outside the query (UI4b adds 16 to the 22 of UI4a; UX1 removed the 3 notes and Show rules)');
 });
 check('CSS wide tables and rows: .tx-long wraps within 24-36ch; the focus row has the look of tr.focused (cell colour, gold inset, pinned cell and edge line); Front Office grade rows share one height', () => {
   const lg = decls(rules(u4, '.tx-scroll th.tx-long,.tx-scroll td.tx-long')[0]);

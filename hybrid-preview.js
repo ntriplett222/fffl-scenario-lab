@@ -1303,13 +1303,13 @@
      scrolls sideways and has no Team column pins its first column with the Team-column classes plus .tx-pin-lead (txPin, measured with every pin removed); where a table has a Team column
      and its renderer marks no row, the focus team's row gets .tx-focus by name (txFocus, also on the #team-focus change event); the CSS lets header labels wrap between words below
      900px and keeps the rows of the Front Office grade tables to one height. All of it hangs on the same class family, so 4b (Columns menu, reordering) extends the same pass.
-     Columns (UI4b): the toolbar also holds a "Columns" button (.tx-cols) and the notes of hidden columns. The button opens a menu: a popover (.tx-pop, role dialog, aria-modal false, labelled,
+     Columns (UI4b): the toolbar also holds a "Columns" button (.tx-cols). The button opens a menu: a popover (.tx-pop, role dialog, aria-modal false, labelled,
      in the toolbar; Escape, its close button and a click outside close it, Escape and the button return focus) at 900px and wider, the Phase 3 bottom sheet (openSheet) below; both list every
      column with a checkbox (the Team column's, and the first column of a table without Team, are disabled with a note) and ▲/▼ buttons "Move <header> up/down". A hidden column has the class
      .tx-col-hidden on its th and every td (CSS display:none; no cell is removed). A column starts hidden (txAuto) only while every body cell is blank ("—" or empty) or it is a text column
      whose cells all hold the same text, with two or more rows; never the pinned/locked columns, the Team column or the sorted column; it returns by itself when its data does, and the
-     user's own choice (the hidden and shown lists) wins. Each auto-hidden column gets one muted line in the toolbar, "<Header>: <value> (all rows) · hidden" or "<Header>: no data yet ·
-     hidden", with a Show button; it goes when the column is shown. Order: the locked leading columns (up to and including Team, or just the first column) never move; the others move by
+     user's own choice (the hidden and shown lists) wins. UX1: nothing is added above the table for an auto-hidden column; its row in the Columns menu carries a muted hint, "No data yet" or
+     "<value> in every row", tied to its checkbox (aria-describedby), until the user chooses. Order: the locked leading columns (up to and including Team, or just the first column) never move; the others move by
      the menu buttons or by dragging a header (HTML5 drag and drop on th[draggable]); the saved order is applied by header text after every render, a column that is not in it keeps its
      slot (txReorder). The state is {sort, hidden, shown, order} in the same fffl-table-v1:<id> key (txPersist, tableSave), written only while the table differs from its default;
      "Reset table" shows when sort, visibility or order differ and restores all three. The reorder moves the cells of every row together and only when the order is wrong, txPin runs after
@@ -1364,10 +1364,11 @@
       if (!k) t.classList.add('tx-pin-first');
     });
     if (rank >= 0 && table.offsetWidth > 0) {
-      // UI6: the rect is in on-screen px but left is a CSS length inside the zoomed shell, so the width is divided by the header's own zoom (currentCSSZoom; 1 when absent, zero or not a number)
+      // UI6: the rect is in on-screen px but left is a CSS length inside the zoomed shell, so the width is divided by the header's own zoom (currentCSSZoom; 1 when absent, zero or not a number).
+      // UX1: the offset is exact, not rounded up: to 0.01 px, so the Team column starts where the rank column ends (the same value in the inline left and in --tx-off).
       z = heads[rank].currentCSSZoom;
       z = typeof z === 'number' && isFinite(z) && z > 0 ? z : 1;
-      w = Math.ceil(heads[rank].getBoundingClientRect().width / z);
+      w = Math.round(heads[rank].getBoundingClientRect().width / z * 100) / 100;
       rows.forEach(function (r) { r.cells[team].style.left = w + 'px'; });
       table.style.setProperty('--tx-off', w + 'px');
     }
@@ -1390,7 +1391,7 @@
   var TX_BADGE = '.pv-chip, .wi-note-tag, .mh-info, [aria-hidden="true"]';   // chips, notes and help buttons are not part of a cell's value
   var txMem = {}, txIdx = new WeakMap(), txTries = {}, txSyncing = false, txRestore = null, txRestoreTries = 0;
   // UI4b: txCfg = the column choices per table id ({hidden, shown, order}, memory copy of the key); txColIdx = default position of each header cell (like txIdx for rows); txInfo = the column
-  // model of each table from its last pass (what the Columns menu and the notes show); txDrag = the header being dragged; txMenu = the open Columns menu; txUid = unique ids.
+  // model of each table from its last pass (what the Columns menu shows, hints included); txDrag = the header being dragged; txMenu = the open Columns menu; txUid = unique ids.
   var txCfg = {}, txColIdx = new WeakMap(), txInfo = {}, txDrag = null, txMenu = null, txUid = 0;
   // Table id = view id + ':' + name. View id: the page id without "page-" for a .ported-view or .fo-view (scenario, standings, managers, updates, foleague ...), "home" for the Home
   // view, "seeding" for the Seeding matrix and "trends" for the other Trends tables. Name: the region's aria-label, else the table caption, else the summary of the enclosing details,
@@ -1582,8 +1583,9 @@
     return null;
   }
   // Visibility and the model of a table. A column is hidden by .tx-col-hidden on its th and every td (display:none by CSS, no cell removed): by the user's hidden list, else shown by the
-  // user's shown list, else by the auto-hide rule. The anchor column (Team, or the first column of a table without Team) is always visible. txInfo[id] is what the menu and the notes
-  // show: per column in the current order its header, whether it is locked/anchor/hidden/auto-hidden, its note text (an auto-hidden column that the user has not chosen) and whether
+  // user's shown list, else by the auto-hide rule. The anchor column (Team, or the first column of a table without Team) is always visible. txInfo[id] is what the menu
+  // shows: per column in the current order its header, whether it is locked/anchor/hidden/auto-hidden, its note text (UX1: the menu hint of an auto-hidden column that the user has not chosen:
+  // "No data yet" or "<value> in every row") and whether
   // its arrows can move it. Returns true when order or visibility differ from the default. Movable header cells get draggable.
   function txColumns(id, heads, data, cols, mg, di) {
     var cfg = txCfgOf(id), info = [], differs = mg.orderDiffers, n = heads.length;
@@ -1592,14 +1594,14 @@
         hid = locked ? false : userH ? true : userS ? false : !!auto;   // a pinned (locked) column is always visible: a saved or automatic "hidden" is ignored for it
       if (!locked && hid !== !!auto) differs = true;
       info.push({ h: h, locked: locked, anchor: anchor, hidden: hid, auto: !!auto, up: !locked && k > mg.lock, down: !locked && k < n - 1,
-        note: auto && hid && !userH ? h + ': ' + (auto.value === null ? 'no data yet' : auto.value + ' (all rows)') + ' · hidden' : '' });
+        note: auto && hid && !userH ? (auto.value === null ? 'No data yet' : auto.value + ' in every row') : '' });
       [th].concat(data.map(function (r) { return r.cells[k]; })).forEach(function (c) { if (c.classList.contains('tx-col-hidden') !== hid) c.classList.toggle('tx-col-hidden', hid); });
       if ((th.getAttribute('draggable') === 'true') === locked) { if (locked) th.removeAttribute('draggable'); else th.setAttribute('draggable', 'true'); }
     });
     txInfo[id] = { cols: info, def: mg.defNames };
     return differs;
   }
-  // The user's show or hide choice for one column (the checkbox, or a note's Show button). A choice equal to what the table does by itself is not stored.
+  // The user's show or hide choice for one column (the checkbox in the Columns menu). A choice equal to what the table does by itself is not stored.
   function txVisSet(id, h, visible) {
     var info = txInfo[id], c = info && info.cols.filter(function (x) { return x.h === h; })[0], cfg = txCfgOf(id);
     if (!c || c.locked) return;
@@ -1645,14 +1647,14 @@
   }
   function txMenuSig(id) {
     var info = txInfo[id];
-    return JSON.stringify(info ? info.cols.map(function (c) { return [c.h, c.hidden, c.anchor, c.locked, c.up, c.down]; }) : null);
+    return JSON.stringify(info ? info.cols.map(function (c) { return [c.h, c.hidden, c.anchor, c.locked, c.up, c.down, c.note]; }) : null);
   }
   function txMenuFill(box, id) {
     var info = txInfo[id], root = el('div', 'tx-menu');
     root.setAttribute('data-tx-for', id);
     add(root, el('p', 'tx-menu-hint', id.slice(id.indexOf(':') + 1) + ': tick a column to show it, use ▲ ▼ to move it. Saved on this device.'));
     info.cols.forEach(function (c) {
-      var row = el('div', 'tx-menu-row'), lab = el('label', 'tx-menu-label'), cb = el('input'), note;
+      var row = el('div', 'tx-menu-row'), lab = el('label', 'tx-menu-label'), cb = el('input'), note, text;
       cb.type = 'checkbox'; cb.checked = !c.hidden; cb.disabled = c.locked; cb.setAttribute('data-tx-ctl', 'box'); cb.setAttribute('data-tx-col', c.h);
       add(lab, cb, el('span', null, c.h)); add(row, lab);
       [['up', -1, '▲'], ['down', 1, '▼']].forEach(function (d) {
@@ -1661,9 +1663,11 @@
         b.setAttribute('data-tx-ctl', d[0]); b.setAttribute('data-tx-col', c.h); b.setAttribute('data-tx-move', String(d[1]));
         add(row, b);
       });
-      if (c.locked) {
-        note = el('span', 'tx-menu-note', /^team$/i.test(c.h) ? "The Team column can't be hidden: it names the team in every row." : c.anchor ? "The first column can't be hidden: it names the row."
-          : "Pinned column: it stays first and can't be hidden.");
+      // a locked column says why it can't be hidden; UX1: an auto-hidden column the user has not chosen carries its hint here (the only place it is shown); both are tied to the checkbox
+      text = c.locked ? (/^team$/i.test(c.h) ? "The Team column can't be hidden: it names the team in every row." : c.anchor ? "The first column can't be hidden: it names the row."
+        : "Pinned column: it stays first and can't be hidden.") : c.note;
+      if (text) {
+        note = el('span', 'tx-menu-note', text);
         note.id = 'tx-menu-note-' + (++txUid); cb.setAttribute('aria-describedby', note.id);
         add(row, note);
       }
@@ -1727,16 +1731,15 @@
     box = txMenuBox(m);
     if (box) txMenuRefresh(box, m.id);
   }
-  // The toolbar above a region: Columns, Reset table, the popover and the notes (one muted line per auto-hidden column, with a Show button). Everything is created once and later only
-  // changed when it differs. The toolbar is hidden when none of its parts shows (a table without a Columns menu that is at its default).
+  // The toolbar above a region: Columns, Reset table and the popover (UX1: no note line or Show button; the hint of an auto-hidden column is in the Columns menu). Everything is created once
+  // and later only changed when it differs. The toolbar is hidden when none of its parts shows (a table without a Columns menu that is at its default; the popover is hidden while closed).
   function txBar(region, id, differs, model) {
-    var bar = region.previousElementSibling, b, cb, notes, items, sig;
+    var bar = region.previousElementSibling, b, cb;
     if (!bar || !bar.classList || !bar.classList.contains('tx-bar')) {
       bar = el('div', 'tx-bar');
       cb = el('button', 'tx-cols', 'Columns'); cb.type = 'button'; cb.setAttribute('aria-haspopup', 'dialog'); cb.setAttribute('aria-expanded', 'false');
       b = el('button', 'tx-reset', 'Reset table'); b.type = 'button';
-      notes = el('div', 'tx-notes'); notes.hidden = true;
-      add(bar, cb, b, txPopEl(), notes);
+      add(bar, cb, b, txPopEl());
       region.parentNode.insertBefore(bar, region);
     }
     if (bar.getAttribute('data-tx-for') !== id) bar.setAttribute('data-tx-for', id);
@@ -1744,22 +1747,6 @@
     if (cb && cb.hidden === !!model) cb.hidden = !model;
     b = bar.querySelector('.tx-reset');
     if (b && b.hidden === differs) b.hidden = !differs;
-    notes = bar.querySelector('.tx-notes');
-    if (notes) {
-      items = model ? model.cols.filter(function (c) { return c.note !== ''; }) : [];
-      sig = JSON.stringify(items.map(function (c) { return [c.h, c.note]; }));
-      if (notes.getAttribute('data-sig') !== sig) {
-        notes.textContent = '';
-        items.forEach(function (c) {
-          var line = el('div', 'tx-note'), s = el('button', 'tx-show', 'Show');
-          s.type = 'button'; s.setAttribute('aria-label', 'Show ' + c.h + ' column'); s.setAttribute('data-tx-col', c.h);
-          add(line, el('span', null, c.note), s);
-          add(notes, line);
-        });
-        notes.setAttribute('data-sig', sig);
-      }
-      if (notes.hidden === !!items.length) notes.hidden = !items.length;
-    }
     b = !Array.prototype.some.call(bar.children, function (c) { return !c.hidden; });
     if (bar.hidden !== b) bar.hidden = b;
   }
@@ -1943,7 +1930,7 @@
     window.addEventListener('load', txSchedule);
     // UI4a: header buttons, Reset table and Reset all tables (delegated, so a re-render needs no new listener).
     document.addEventListener('click', function (e) {
-      var t = e.target, ok = t && typeof t.closest === 'function', b = ok ? t.closest('.tx-sort, .tx-reset, .tx-reset-all, .tx-cols, .tx-show, .tx-menu-move, .tx-menu-close') : null, bar, root;
+      var t = e.target, ok = t && typeof t.closest === 'function', b = ok ? t.closest('.tx-sort, .tx-reset, .tx-reset-all, .tx-cols, .tx-menu-move, .tx-menu-close') : null, root;
       if (txMenu && !txMenu.sheet && ok && !t.closest('.tx-pop') && !(b && b.classList.contains('tx-cols'))) txMenuClose(false);   // a click outside the popover closes it
       if (!b) return;
       if (b.classList.contains('tx-sort')) txClick(b);
@@ -1952,10 +1939,6 @@
       else if (b.classList.contains('tx-cols')) { if (txMenu && txMenu.btn === b && !txMenu.sheet) txMenuClose(true); else txMenuOpen(b); }
       else if (b.classList.contains('tx-menu-close')) txMenuClose(true);
       else if (b.classList.contains('tx-menu-move')) { root = b.closest('.tx-menu'); if (root) txMove(root.getAttribute('data-tx-for'), b.getAttribute('data-tx-col'), +b.getAttribute('data-tx-move')); }
-      else if (b.classList.contains('tx-show')) {
-        bar = b.closest('.tx-bar');
-        if (bar) { txVisSet(bar.getAttribute('data-tx-for'), b.getAttribute('data-tx-col'), true); if (bar.querySelector('.tx-cols')) bar.querySelector('.tx-cols').focus(); }
-      }
     });
     // UI4b: the Columns menu's checkboxes, Escape for the popover, and dragging a movable header onto another one (HTML5 drag and drop, pointer only; the menu buttons are the keyboard and
     // touch path). A drop on the left half of a header puts the column before it, on the right half after it.

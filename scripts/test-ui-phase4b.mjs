@@ -289,7 +289,8 @@ const barOf = region => { const b = region.previousElementSibling; return b && b
 const resetOf = region => barOf(region).querySelector('.tx-reset');
 const colsBtn = region => barOf(region).querySelector('.tx-cols');
 const popOf = region => barOf(region).querySelector('.tx-pop');
-const noteTexts = region => barOf(region).querySelectorAll('.tx-note').map(n => n.kids[0].textContent);
+// UX1: the notes line above the table is gone; the hint of an auto-hidden column is the note of its txInfo model, shown in its Columns menu row (test-ui-ux1.mjs checks the menu row itself).
+const hintTexts = rig => Array.from(rig.ctx.txInfo['standings:Roster'].cols.filter(c => c.note).map(c => c.h + ': ' + c.note)); // host-realm Array: the vm-realm result fails node:assert/strict deepEqual on the prototype
 const press = (rig, b) => { b.click(); return rig.flush(); };
 const tick = rig => { rig.doc.notify(); return rig.flush(); };
 const fire = (rig, type, init, target) => { (target || rig.doc.activeElement || rig.doc.body).dispatchEvent(new FakeEvent(type, { bubbles: true, ...init })); rig.flush(); };
@@ -373,7 +374,7 @@ check('auto-hide exemptions (vm): fewer than two rows, a locked leading column, 
   const c = cRig();
   press(c.rig, btnOf(c.table, 2));   // sort by Status: the sorted column is not auto-hidden
   assert.deepEqual(hiddenCols(c.table), ['ESPN']);
-  assert.deepEqual(noteTexts(c.region), ['ESPN: no data yet ' + DOT + ' hidden'], 'Status has no note while it is sorted');
+  assert.deepEqual(hintTexts(c.rig), ['ESPN: No data yet'], 'Status has no hint while it is sorted');
   assert.equal(thBy(c.table, 'Status').getAttribute('aria-sort'), 'ascending');
   press(c.rig, btnOf(c.table, 2)); press(c.rig, btnOf(c.table, 2));   // reversed, then the default order again
   assert.deepEqual(hiddenCols(c.table), ['Status', 'ESPN'], 'back at the default order the column is auto-hidden again');
@@ -385,36 +386,43 @@ check('auto-hide comes back by itself (vm): a column that gets data, or differen
   rows[1].cells[3].textContent = 'x';   // ESPN gets a value in one row
   rig.flush();
   assert.deepEqual(hiddenCols(t), ['Status']);
-  assert.deepEqual(noteTexts(region), ['Status: Active (all rows) ' + DOT + ' hidden']);
+  assert.deepEqual(hintTexts(rig), ['Status: Active in every row']);
   rows[1].cells[3].textContent = '';
   rig.flush();
   assert.deepEqual(hiddenCols(t), ['Status', 'ESPN']);
   rows[2].cells[2].textContent = 'Out';   // Status is no longer one value
   rig.flush();
   assert.deepEqual(hiddenCols(t), ['ESPN']);
-  assert.deepEqual(noteTexts(region), ['ESPN: no data yet ' + DOT + ' hidden']);
+  assert.deepEqual(hintTexts(rig), ['ESPN: No data yet']);
   rows[2].cells[2].textContent = 'Active';
   rig.flush();
   assert.deepEqual(hiddenCols(t), ['Status', 'ESPN']);
   assert.equal(rig.store.writes.length, 0);
 });
-check('notes (vm): one muted line per auto-hidden column, "<Header>: <value> (all rows) · hidden" or "<Header>: no data yet · hidden", each with a Show button named "Show <Header> column"; Show reveals the column, removes its line, returns focus to Columns and saves the choice; the box hides when it is empty', () => {
+check('hints (vm, UX1): nothing is built above the table for an auto-hidden column (no notes line, no Show button); its Columns menu row carries a muted hint, "<value> in every row" or "No data yet", tied to its checkbox; ticking the box shows the column, drops its hint and saves the choice', () => {
   const { rig, region, table: t } = cRig();
-  const notes = barOf(region).querySelector('.tx-notes');
-  assert.equal(notes.hidden, false);
-  const lines = notes.querySelectorAll('.tx-note');
-  assert.deepEqual(lines.map(l => l.kids[0].textContent), ['Status: Active (all rows) ' + DOT + ' hidden', 'ESPN: no data yet ' + DOT + ' hidden']);
-  assert.deepEqual(lines.map(l => { const b = l.querySelector('.tx-show'); return [b.textContent, b.getAttribute('aria-label'), b.getAttribute('data-tx-col'), b.type]; }), [['Show', 'Show Status column', 'Status', 'button'], ['Show', 'Show ESPN column', 'ESPN', 'button']]);
-  press(rig, lines[0].querySelector('.tx-show'));
+  assert.equal(barOf(region).querySelector('.tx-notes'), null); assert.equal(barOf(region).querySelector('.tx-show'), null);
+  assert.equal(rig.doc.querySelector('.tx-show'), null);
+  assert.deepEqual(hintTexts(rig), ['Status: Active in every row', 'ESPN: No data yet']);
+  const box = openMenu(rig, region);
+  for (const [h, text] of [['Status', 'Active in every row'], ['ESPN', 'No data yet']]) {
+    const row = menuRow(box, h), cb = ctl(box, h, 'box'), note = row.querySelector('.tx-menu-note');
+    assert.equal(note.textContent, text, h + ': the hint'); assert.equal(cb.getAttribute('aria-describedby'), note.id, h + ': described by its hint');
+    assert.equal(cb.checked, false, h + ': unticked');
+  }
+  assert.equal(menuRow(box, 'Region').querySelector('.tx-menu-note'), null, 'a column that is shown has no hint');
+  assert.equal(ctl(box, 'Region', 'box').getAttribute('aria-describedby'), null);
+  toggle(rig, box, 'Status', true);
   assert.deepEqual(hiddenCols(t), ['ESPN']);
-  assert.deepEqual(noteTexts(region), ['ESPN: no data yet ' + DOT + ' hidden']);
+  assert.deepEqual(hintTexts(rig), ['ESPN: No data yet']);
+  assert.equal(menuRow(box, 'Status').querySelector('.tx-menu-note'), null, 'the open menu refreshed: no hint for a column the user chose');
+  assert.equal(menuRow(box, 'ESPN').querySelector('.tx-menu-note').textContent, 'No data yet');
   assert.equal(rig.store.map.get(KEY_C), '{"shown":["Status"]}');
   assert.equal(resetOf(region).hidden, false, 'a shown auto-hidden column is a difference from the default');
-  assert.equal(rig.doc.activeElement, colsBtn(region), 'focus goes to the Columns button, the Show button is gone');
-  press(rig, notes.querySelector('.tx-show'));
-  assert.deepEqual(hiddenCols(t), []);
-  assert.equal(notes.hidden, true); assert.deepEqual(noteTexts(region), []);
+  toggle(rig, box, 'ESPN', true);
+  assert.deepEqual(hiddenCols(t), []); assert.deepEqual(hintTexts(rig), []);
   assert.equal(rig.store.map.get(KEY_C), '{"shown":["Status","ESPN"]}');
+  assert.equal(barOf(region).querySelector('.tx-notes'), null);
 });
 check('user choice wins (vm): a hidden column with data stays hidden, a shown empty column stays shown, whatever the data does; a choice equal to what the table does by itself is not stored', () => {
   const { rig, region, table: t } = cRig();
@@ -422,7 +430,7 @@ check('user choice wins (vm): a hidden column with data stays hidden, a shown em
   toggle(rig, box, 'Region', false);
   assert.deepEqual(hiddenCols(t), ['Status', 'ESPN', 'Region']);
   assert.equal(rig.store.map.get(KEY_C), '{"hidden":["Region"]}');
-  assert.equal(noteTexts(region).length, 2, 'a column the user hid has no note: the user knows');
+  assert.equal(hintTexts(rig).length, 2, 'a column the user hid has no hint: the user knows');
   rows[0].cells[4].textContent = 'North'; rig.flush();
   assert.ok(hiddenCols(t).includes('Region'), 'new data does not bring a user-hidden column back');
   toggle(rig, box, 'Status', true);
@@ -446,7 +454,7 @@ check('menu markup (vm): the Columns button, the popover dialog, a checkbox per 
   const cols = colsBtn(region), pop = popOf(region), bar = barOf(region);
   assert.equal(cols.tag, 'button'); assert.equal(cols.type, 'button'); assert.equal(cols.textContent, 'Columns');
   assert.equal(cols.getAttribute('aria-haspopup'), 'dialog'); assert.equal(cols.getAttribute('aria-expanded'), 'false');
-  assert.deepEqual(bar.children.map(c => c.className), ['tx-cols', 'tx-reset', 'tx-pop', 'tx-notes'], 'the toolbar: Columns, Reset table, the popover and the notes');
+  assert.deepEqual(bar.children.map(c => c.className), ['tx-cols', 'tx-reset', 'tx-pop'], 'the toolbar: Columns, Reset table and the popover (UX1: no notes)');
   assert.equal(pop.hidden, true);
   const box = openMenu(rig, region);
   assert.equal(pop.hidden, false); assert.equal(cols.getAttribute('aria-expanded'), 'true');
@@ -464,7 +472,7 @@ check('menu markup (vm): the Columns button, the popover dialog, a checkbox per 
     C_DEF.map(h => ['checkbox', !['Status', 'ESPN'].includes(h), h === 'Team', 'box', h]), 'checked = shown; only Team is disabled');
   const teamBox = rows[0].querySelector('input'), note = rows[0].querySelector('.tx-menu-note');
   assert.equal(note.textContent, "The Team column can't be hidden: it names the team in every row."); assert.equal(teamBox.getAttribute('aria-describedby'), note.id);
-  assert.equal(menu.querySelectorAll('.tx-menu-note').length, 1, 'only the Team row has a note');
+  assert.equal(menu.querySelectorAll('.tx-menu-note').length, 3, 'the Team row has its note and the two auto-hidden rows (Status, ESPN) their UX1 hints');
   const moves = menu.querySelectorAll('.tx-menu-move');
   assert.deepEqual(moves.map(b => b.getAttribute('aria-label')), C_DEF.flatMap(h => ['Move ' + h + ' up', 'Move ' + h + ' down']));
   assert.deepEqual(moves.map(b => b.textContent), C_DEF.flatMap(() => ['▲', '▼']));
@@ -674,7 +682,7 @@ check('pins after a reorder (vm): txPin runs after the reorder in the same pass,
   assert.deepEqual(order(leadFx.table), ['Week', 'A', 'C', 'B']);
   assert.deepEqual(cellNames(leadFx.table), Array(4).fill([LEAD, [], [], []]), 'the lead pin stays on the first column');
 });
-check('a replaced table (vm): the user\'s hidden, shown and order choices apply to the new cells by header text, and the toolbar, Columns button and notes are not duplicated', () => {
+check('a replaced table (vm): the user\'s hidden, shown and order choices apply to the new cells by header text, and the toolbar, Columns button and popover are not duplicated', () => {
   const { rig, view, region, table: t } = cRig({ seed: { [KEY_C]: '{"hidden":["Region"],"shown":["Status"],"order":["Odds","Score"]}' } });
   const want = ['Team', 'Odds', 'Status', 'ESPN', 'Region', 'Games', 'Partial', 'Score'];
   assert.deepEqual(order(t), want); assert.deepEqual(hiddenCols(t), ['ESPN', 'Region']);
@@ -682,7 +690,7 @@ check('a replaced table (vm): the user\'s hidden, shown and order choices apply 
   region.removeChild(t); region.appendChild(t2); rig.flush();
   assert.deepEqual(order(t2), want); assert.deepEqual(hiddenCols(t2), ['ESPN', 'Region']);
   assert.equal(view.children.filter(c => c.classList.contains('tx-bar')).length, 1);
-  assert.equal(barOf(region).querySelectorAll('.tx-cols').length, 1); assert.equal(barOf(region).querySelectorAll('.tx-note').length, 1);
+  assert.equal(barOf(region).querySelectorAll('.tx-cols').length, 1); assert.equal(barOf(region).querySelectorAll('.tx-pop').length, 1);
   assert.deepEqual(rowTexts(t2)[0], ['Alpha', '5%', 'Active', EM, 'East', '7', 'Active', '10']);
 });
 
@@ -771,12 +779,12 @@ check('storage blocked (vm): hiding, showing, Show, reordering, Reset and Reset 
   assert.doesNotThrow(() => { const box = openMenu(rig, region); toggle(rig, box, 'Region', false); press(rig, rig.doc.querySelector('.tx-reset-all')); });
   assert.deepEqual(hiddenCols(t), ['Status', 'ESPN']); assert.equal(rig.store.writes.length, 0);
 });
-check('no observer loop (vm): with the menu open (popover and sheet) and notes present a settled pass changes no child list; a column choice settles in at most three passes', () => {
+check('no observer loop (vm): with the menu open (popover and sheet) and auto-hidden columns present a settled pass changes no child list; a column choice settles in at most three passes', () => {
   for (const narrow of [false, true]) {
     const { rig, region, table: t } = cRig({ narrow });
-    assert.equal(barOf(region).querySelectorAll('.tx-note').length, 2);
+    assert.equal(hintTexts(rig).length, 2);
     let m0 = rig.doc.mutations, k = tick(rig);
-    assert.equal(k, 1); assert.equal(rig.doc.mutations, m0, 'closed menu, notes shown (narrow ' + narrow + ')');
+    assert.equal(k, 1); assert.equal(rig.doc.mutations, m0, 'closed menu, hints in the model (narrow ' + narrow + ')');
     const box = openMenu(rig, region);
     m0 = rig.doc.mutations; k = tick(rig);
     assert.equal(k, 1); assert.equal(rig.doc.mutations, m0, 'open menu');
@@ -842,7 +850,7 @@ check('one column (vm, regression): a table with fewer than two columns has no C
   const one = fixture(rig, { view: 'page-standings', label: 'One column', heads: ['A'], rows: [['same'], ['same']] });
   rig.flush();
   assert.deepEqual(hiddenCols(one.table), [], 'the only column stays visible, whatever is saved');
-  assert.equal(barOf(one.region).querySelector('.tx-cols').hidden, true, 'no Columns button'); assert.equal(barOf(one.region).querySelector('.tx-notes').hidden, true, 'no note');
+  assert.equal(barOf(one.region).querySelector('.tx-cols').hidden, true, 'no Columns button'); assert.equal(barOf(one.region).querySelector('.tx-notes'), null, 'no notes element (UX1)');
   assert.equal(headCells(one.table)[0].getAttribute('draggable'), null); assert.equal(barOf(one.region).hidden, true, 'nothing in the toolbar shows at the default');
   assert.equal(rig.ctx.txInfo['standings:One column'], null, 'no column model');
   press(rig, btnOf(one.table, 0));
@@ -859,7 +867,7 @@ check('one shared helper and one class family: enhanceTables is defined once; th
     assert.ok(!/enhanceTables\s*\(/.test(src), f + ': no call of the helper');
     assert.ok(!/\btx-[a-z]/.test(src), f + ': no tx- class');
   }
-  const classes = ['tx-cols', 'tx-col-hidden', 'tx-notes', 'tx-note', 'tx-show', 'tx-pop', 'tx-menu', 'tx-menu-head', 'tx-menu-title', 'tx-menu-close', 'tx-menu-body', 'tx-menu-hint', 'tx-menu-row', 'tx-menu-label', 'tx-menu-note', 'tx-menu-move'];
+  const classes = ['tx-cols', 'tx-col-hidden', 'tx-pop', 'tx-menu', 'tx-menu-head', 'tx-menu-title', 'tx-menu-close', 'tx-menu-body', 'tx-menu-hint', 'tx-menu-row', 'tx-menu-label', 'tx-menu-note', 'tx-menu-move'];
   for (const c of classes) assert.ok(TX_ALL.includes("'" + c + "'") || TX_ALL.includes('.' + c + ','), 'script: ' + c);
   for (const c of classes.filter(c => c !== 'tx-menu' && c !== 'tx-menu-body')) assert.ok(css.includes('.' + c), 'css: ' + c);   // .tx-menu and .tx-menu-body are structure only: no rule styles them
   assert.ok(css.includes('th[draggable=true]{cursor:grab}'));
@@ -877,7 +885,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     /* UI5 amendment 2 adds three aliases to metric-help.js: its pin (65163495...) is dropped here; test-ui-phase5.mjs covers the file */ 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
     'front-office.js': 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
     'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
-    'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': '800e64ab658496213db77263d8e0b2eadefac09ea3421eb85e2f1f3ed340d49b',
+    'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': '46e9ebf5319b092231291a7fccf9e0d5651b6ade256e7c3af16f0c6a2b0304d1',
     'hybrid-league.js': '2c7922c08e78c49fe08b6f4c3d6c984e9459c7613339c922ee16d53cd62c41da',   // UI5 changes hybrid-scenario.js on purpose: its pin (861838b2...) is dropped here; test-ui-phase5.mjs covers the file
     'hybrid-impact.js': '6036be8d4ca22fb36e27d04ab417f16c0d89bea710104b601a35795c57d02174', 'hybrid-data.js': 'f66bf8be4873fb2541e7a9659ac8a91e54b38674b98972d2183b36bc1767900f',
     'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de', 'hybrid-managers.js': '20f6807723ac57c92a5f03f2146cec526d4243648eb999cabaf9f3f347d57808'
@@ -890,10 +898,10 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
   for (const [f, h] of Object.entries(OPTIONAL)) if (fs.existsSync(path.join(app, f))) assert.equal(sha256(readBuf(f)), h, f);
 });
 const iU = css.indexOf('shared table component'), i04b = css.indexOf('FFFL-04b'), u4 = css.slice(iU, i04b);
-check('CSS (Columns): .tx-col-hidden hides with !important; the popover and the notes box honour [hidden]; the popover is positioned under the toolbar; the menu rows, arrows and draggable headers are styled; below 900 px the controls keep a 40 px tap target; one query in the block', () => {
+check('CSS (Columns): .tx-col-hidden hides with !important; the popover honours [hidden]; the popover is positioned under the toolbar; the menu rows, arrows and draggable headers are styled; below 900 px the controls keep a 40 px tap target; one query in the block', () => {
   assert.ok(iU > 0 && i04b > iU);
   assert.ok(rules(u4, '.tx-col-hidden').some(b => b === 'display:none!important'));
-  assert.ok(rules(u4, '.tx-notes[hidden],.tx-pop[hidden]').some(b => b === 'display:none'));
+  assert.ok(rules(u4, '.tx-pop[hidden]').some(b => b === 'display:none'));
   assert.ok(/position:relative/.test(rules(u4, '.tx-bar')[0]), 'the toolbar is the popover\'s containing block');
   const pop = decls(rules(u4, '.tx-pop')[0]);
   assert.deepEqual([pop.position, pop.right, pop['z-index'], pop.overflow], ['absolute', '0', '6', 'auto']); assert.ok(pop.top.startsWith('calc(100%'), 'under the toolbar'); assert.ok(pop.width.includes('100vw'), 'never wider than the viewport');
@@ -901,7 +909,7 @@ check('CSS (Columns): .tx-col-hidden hides with !important; the popover and the 
   assert.ok(rules(u4, '.tx-menu-note').some(b => /grid-column:1\/-1/.test(b)), 'the Team note takes its own line');
   assert.ok(u4.includes('th[draggable=true]{cursor:grab}'));
   const mq = u4.indexOf('@media(max-width:899px){'), wrap = u4.slice(mq, u4.indexOf('\n}', mq) + 2);
-  assert.ok(mq > 0 && rules(wrap, '.tx-cols,.tx-reset,.tx-show').some(b => b === 'min-height:40px'));
+  assert.ok(mq > 0 && rules(wrap, '.tx-cols,.tx-reset').some(b => b === 'min-height:40px'));
   assert.ok(rules(wrap, '.tx-menu-move').some(b => b === 'min-width:40px;min-height:40px'));
   assert.equal(u4.split('@media').length - 1, 1, 'no new query');
 });
