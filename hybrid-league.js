@@ -43,7 +43,7 @@
     watchEmpty: 'No upcoming matchups in this snapshot.',
     standingsTitle: 'Current standings',
     standingsSub: 'Division winners take seeds 1–2; all ties by total points for.',
-    standingsHeads: Object.freeze(['Seed today', 'Team', 'Record', 'PF', 'PA']),
+    standingsHeads: Object.freeze(['Seed today', 'Team', 'Division', 'Record', 'PF', 'PA']),   // UI7b 5: Division (data.teams[].division) after Team
     gradesLink: 'Leaderboard',          // choice B: the grade table waits for FFFL-04
     gradesHref: 'index.html#foleague',
     rankingsTitle: 'CFP-style power rankings',
@@ -64,7 +64,7 @@
     none: 'No prior completed week.',
     unavailable: 'Previous-week archive unavailable. Ranking trends above still use completed game history.'
   });
-  const rankingsSub = cw => 'Current ranks use finalized games; projected final rank uses expected scoring distributions, not playoff seeds. Trend = change from Week ' +
+  const rankingsSub = cw => 'Current ranks use finalized games; projected final rank uses expected scoring distributions, not playoff seeds. ' + (cw > 1 ? 'Since W' + (cw - 1) : 'Trend') + ' = change from Week ' +   // UI7b decision A: the note uses the header's name (week 1 keeps "Trend")
     (cw - 1) + ' to Week ' + cw + '. All weeks are recalculated using the same formula.';
 
   const fteam = (base, id) => base.teams.find(t => t.id === id);
@@ -93,7 +93,8 @@
   // ---- Standings (the overview's third panel, app.js:44) ----
   function standingsModel(data) {
     const E = engine();
-    return E.seeds(E.standings(data)).map(t => ({ id: t.id, seed: t.seed, cut: t.seed === 8, record: rec(t), pf: t.pf, pa: t.pa }));
+    const division = id => (data.teams.find(x => x.id === id) || {}).division || '—';
+    return E.seeds(E.standings(data)).map(t => ({ id: t.id, seed: t.seed, division: division(t.id), cut: t.seed === 8, record: rec(t), pf: t.pf, pa: t.pa }));
   }
 
   // ---- Power rankings (app.js:45-47) ----
@@ -119,9 +120,10 @@
     });
     return {
       hasPrev, ranking,
-      columns: ['Rank', 'Team', ...(hasPrev ? ['W' + (cw - 1)] : []), 'Trend', 'Record', 'All-play', 'SOR surplus', 'PF', 'Score', 'W' + data.regularSeasonWeeks + ' projected rank'],
+      // UI7b 6: the change columns say what they compare against: "Since W<cw-1>" (rank change from the previous week) and "Since W<first of the shown weeks>"; with nothing to compare against (week 1) the old names stay
+      columns: ['Rank', 'Team', ...(hasPrev ? ['W' + (cw - 1)] : []), hasPrev ? 'Since W' + (cw - 1) : 'Trend', 'Record', 'All-play', 'SOR surplus', 'PF', 'Score', 'W' + data.regularSeasonWeeks + ' projected rank'],
       sub: rankingsSub(cw), rows,
-      history: { columns: ['Team', ...recent.map(w => 'W' + w), 'Movement'], weeks: recent, rows: hrows }
+      history: { columns: ['Team', ...recent.map(w => 'W' + w), recent.length > 1 ? 'Since W' + recent[0] : 'Movement'], weeks: recent, rows: hrows }
     };
   }
 
@@ -139,7 +141,8 @@
           deltaText: delta == null ? '—' : (delta > 0 ? '+' : '') + delta.toFixed(1) + ' pp', dir: dirOf(delta)
         };
       }),
-      note: old.sourceNotes?.[0] || 'Archived source snapshot.'
+      note: old.sourceNotes?.[0] || 'Archived source snapshot.',
+      noteLabel: 'Week ' + old.completedWeek + ' archive note: '   // UI7b 6: the note is the archive's own text; the label says whose it is
     };
   }
   // fetchFn: (url, {cache}) => Promise<{ok, json()}> (the browser's fetch). Resolves to { state:'none'|'ok'|'unavailable', text?, model? } and never rejects:
@@ -163,7 +166,13 @@
       defaultWeek: cw,
       options: data.weeks.map(w => ({
         week: w.week, label: 'Week ' + w.week + (w.week <= cw ? ' · final' : ''), final: w.week <= cw, notPlayed: w.week > cw, selected: w.week === cw,
-        games: w.games.map(g => ({ a: g.a, b: g.b, scoreA: g.scoreA ?? '—', scoreB: g.scoreB ?? '—' }))
+        games: w.games.map(g => {
+          // UI7b 7: result 'a' | 'b' | 'tie' for a played week with two numeric scores, else null (an unplayed week has no winner and no margin); scores print with one decimal.
+          const sa = g.scoreA ?? '—', sb = g.scoreB ?? '—', done = w.week <= cw && typeof sa === 'number' && typeof sb === 'number';
+          const result = !done ? null : sa > sb ? 'a' : sb > sa ? 'b' : 'tie';
+          return { a: g.a, b: g.b, scoreA: sa, scoreB: sb, textA: typeof sa === 'number' ? n(sa) : String(sa), textB: typeof sb === 'number' ? n(sb) : String(sb),
+            result, margin: !done ? '' : result === 'tie' ? 'Tie' : 'by ' + n(Math.abs(sa - sb)) };
+        })
       }))
     };
   }
@@ -246,7 +255,7 @@
     function renderStandings() {
       const rows = standingsModel(S.data), cut = ' Rows from seed 8 down are outside the playoff field.';
       C.standings.innerHTML = panel(TEXT.standingsTitle, table('Current standings by seed today.' + cut, TEXT.standingsHeads, rows.map(r =>
-        `<tr class="${r.cut ? 'cut' : ''}"><td class="pos">${r.seed}</td><td>${link(r.id)}</td><td>${esc(r.record)}</td><td>${n(r.pf)}</td><td>${n(r.pa)}</td></tr>`), 'Current standings') +
+        `<tr class="${r.cut ? 'cut' : ''}"><td class="pos">${r.seed}</td><td>${link(r.id)}</td><td>${esc(r.division)}</td><td>${esc(r.record)}</td><td>${n(r.pf)}</td><td>${n(r.pa)}</td></tr>`), 'Current standings') +
         `<div class="action-row pv-grades"><a class="button" href="${esc(TEXT.gradesHref)}">${esc(TEXT.gradesLink)}</a></div>`, TEXT.standingsSub);
     }
 
@@ -254,7 +263,7 @@
     function priorHtml(pm) {
       return table('Change since the previous week for each team: records, points for added and ESPN playoff odds.', pm.columns, pm.rows.map(r =>
         `<tr><td>${link(r.id)}</td><td>${esc(r.oldRecord)}</td><td>${esc(r.record)}</td><td>${n(r.pfAdded)}</td><td>${px(r.then)}</td><td>${px(r.now)}</td><td class="${r.dir}">${esc(r.deltaText)}</td></tr>`),
-      'Weekly snapshot comparison') + `<p>${esc(pm.note)}</p>`;
+      'Weekly snapshot comparison') + `<p>${esc(pm.noteLabel + pm.note)}</p>`;
     }
     function renderRankings() {
       const rm = rankingsModel(S.data), d = S.data;
@@ -278,22 +287,40 @@
     // ---- Results ----
     function renderResults() {
       const rm = resultsModel(S.data);
-      C.results.innerHTML = panel(TEXT.resultsTitle, `<div class="controls pv-controls"><select id="lgWeek" aria-label="${esc(TEXT.resultsLabel)}">` +
-        rm.options.map(o => `<option ${o.selected ? 'selected' : ''} value="${o.week}">${esc(o.label)}</option>`).join('') + '</select></div><div id="lgWeekResults"></div>');
+      // UI7b 7: "‹ Previous week" / "Next week ›" real buttons beside the select (the arrows are decoration, the name is the words)
+      C.results.innerHTML = panel(TEXT.resultsTitle, `<div class="controls pv-controls"><button type="button" id="lgPrevWeek" class="pv-weekstep"><span aria-hidden="true">‹</span> Previous week</button>` +
+        `<select id="lgWeek" aria-label="${esc(TEXT.resultsLabel)}">` +
+        rm.options.map(o => `<option ${o.selected ? 'selected' : ''} value="${o.week}">${esc(o.label)}</option>`).join('') +
+        '</select><button type="button" id="lgNextWeek" class="pv-weekstep">Next week <span aria-hidden="true">›</span></button></div><div id="lgWeekResults"></div>');
       showWeek(rm.defaultWeek, rm);
     }
+    // The one way a week is shown (the select, the buttons and the first render all come here): it also puts the select on that week and disables the button at either end.
     function showWeek(week, rm) {
-      const o = (rm || resultsModel(S.data)).options.find(x => x.week === week), el = $('lgWeekResults');
+      const R = rm || resultsModel(S.data), i = R.options.findIndex(x => x.week === week), o = R.options[i], el = $('lgWeekResults');
       if (!o || !el) return;
+      const sel = $('lgWeek'), prev = $('lgPrevWeek'), next = $('lgNextWeek');
+      if (sel) sel.value = String(week);
+      if (prev) prev.disabled = i <= 0;
+      if (next) next.disabled = i >= R.options.length - 1;
+      // winner's name and score bold (pv-win), loser's muted (pv-lose), a tie neither; an unplayed week has no result, so no class and no margin
+      const line = (id, text, side, res) => `<div class="pv-line${!res || res === 'tie' ? '' : res === side ? ' pv-win' : ' pv-lose'}"><strong>${link(id)}</strong><span class="pv-score">${esc(text)}</span></div>`;
       el.innerHTML = (o.notPlayed ? `<p class="pv-notplayed">${esc(TEXT.notPlayed)}</p>` : '') +
-        `<div class="pv-games">${o.games.map(g => `<div class="pv-match"><div class="pv-line"><strong>${link(g.a)}</strong><span class="pv-score">${esc(String(g.scoreA))}</span></div>` +
-          `<div class="pv-line"><strong>${link(g.b)}</strong><span class="pv-score">${esc(String(g.scoreB))}</span></div></div>`).join('')}</div>`;
+        `<div class="pv-games">${o.games.map(g => `<div class="pv-match">${line(g.a, g.textA, 'a', g.result)}${line(g.b, g.textB, 'b', g.result)}` +
+          `${g.result ? `<p class="pv-margin">${esc(g.margin)}</p>` : ''}</div>`).join('')}</div>`;
       mark();
+    }
+    function stepWeek(dir, btn) {
+      const sel = $('lgWeek'); if (!sel) return;
+      const rm = resultsModel(S.data), t = rm.options[rm.options.findIndex(x => x.week === +sel.value) + dir];
+      if (!t) return;
+      showWeek(t.week, rm);
+      if (btn && btn.disabled && typeof sel.focus === 'function') sel.focus();   // the pressed button just reached its end and is disabled: keep keyboard focus on the page
     }
 
     // ---- events (app.js:67-68) ----
     function onClick(e) {
       const b = e.target.closest('button');
+      if (b && (b.id === 'lgPrevWeek' || b.id === 'lgNextWeek')) { stepWeek(b.id === 'lgPrevWeek' ? -1 : 1, b); return; }
       if (!b || !b.dataset.team) return;
       opts.setFocus(b.dataset.team); opts.navigate('team');
       // The pressed button stays in a view that is about to be hidden: put keyboard focus on the page container (tabindex -1), as the 03a views do.

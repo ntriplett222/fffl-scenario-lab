@@ -495,8 +495,10 @@ check('9: rows of the teams selected in Team Playoff Outlooks get a teal row tin
   assert.ok(focusRow.includes('odds-outlook-selected-row') && focusRow.includes('color-mix'));
   assert.ok(!seedRows(['t2']).rows.find(r => r.includes('The Doug Judyz')).includes('color-mix'), 'the focus team not selected: no tint');
 });
-check('9 CSS: a row that is both selected and the focus row (tr.focused, added by the table helper) keeps the gold-bar mark and gets a combined teal-and-gold name cell, distinct from the plain focus colour', () => {
-  assert.ok(css.includes('.odds-heat tr.focused.odds-outlook-selected-row th{background:color-mix(in srgb,var(--gold) 14%,color-mix(in srgb,var(--teal) 24%,var(--panel)))!important}'));
+check('9 CSS: a row that is both selected and the focus row (tr.tx-focus, set by hybrid-preview.js txFocus; UI7b 13, was tr.focused) keeps the gold-bar mark and gets a combined teal-and-gold name cell, distinct from the plain focus colour', () => {
+  assert.ok(css.includes('.odds-heat tr.tx-focus.odds-outlook-selected-row th{background:color-mix(in srgb,var(--gold) 14%,color-mix(in srgb,var(--teal) 24%,var(--panel)))!important}'));
+  assert.ok(!css.includes('.odds-heat tr.focused.odds-outlook-selected-row'), 'the selector no longer targets tr.focused');
+  assert.ok(js.includes("classList.toggle('tx-focus'"), 'hybrid-preview.js sets the class tx-focus the selector uses');
   assert.ok(css.includes('.tx-can tr.focused .tx-pin-first,.tx-can tr.watched .tx-pin-first{box-shadow:inset 3px 0 0 var(--gold)}'), 'the focus bar rule is untouched');
   assert.ok(css.includes('.tx-can tbody tr.focused .tx-pin,.tx-can tbody tr.watched .tx-pin{background:#173943}'), 'the plain focus colour differs from the combined one');
 });
