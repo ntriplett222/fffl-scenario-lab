@@ -49,6 +49,11 @@
     modelNoteA: 'Next-week model: 50% historical average + 50% adjusted projection, with historical score deviations resampled independently. Future weeks with ESPN projections use the same 50/50 blend; otherwise historical scores. When live inputs are available, Week ',
     modelNoteB: ' uses ESPN projected finish and remaining-scoring-weight uncertainty; finalized CFP and standings remain unchanged. Exact ties count half a win; identical record and PF use stable ID as a provisional fallback (league secondary tiebreaker unknown). Model estimates are not ESPN odds.',
     importRejected: 'Import rejected: ',   // app.js:62 pick(): alert('Import rejected: '+e.message)
+    // Preview-only wording (not in app.js; UI7b designs 11, 12 and 10):
+    commissioner: 'Commissioner tools',
+    notesA: 'Source notes published with the Week ',
+    notesB: ' snapshot:',
+    noAdjustment: '—',
     // Preview-only wording (not in app.js):
     noInput: 'Data & Settings needs the published snapshot, which could not be loaded. Open Data & Settings in the original app instead.'
   });
@@ -68,12 +73,13 @@
       };
     }
     const assumptions = data.projections
-      ? { heads: TEXT.assumptionHeads.slice(), rows: data.teams.map(t => { const x = data.projections.teams[t.id]; return [t.name, n(x.starter), n(x.adjusted), x.note]; }) }
+      ? { heads: TEXT.assumptionHeads.slice(), rows: data.teams.map(t => { const x = data.projections.teams[t.id], s = n(x.starter), a = n(x.adjusted); return [t.name, s, a === s ? TEXT.noAdjustment : a, x.note]; }) }   // UI7b 10: Adjusted only where it differs from Starter at the shown precision
       : null;
     return {
       published: TEXT.publishedA + source + TEXT.publishedB + data.completedWeek + TEXT.publishedC,
       espn,
       notes: (data.sourceNotes || []).slice(),
+      notesLabel: TEXT.notesA + data.completedWeek + TEXT.notesB,
       assumptions,
       modelNote: TEXT.modelNoteA + (data.completedWeek + 1) + TEXT.modelNoteB
     };
@@ -96,8 +102,8 @@
   // app.js:31, the "Preferences & archives" panel.
   function preferencesHtml(entries, selected) {
     return panel(TEXT.prefsTitle,
-      `<div class="controls"><label>${esc(TEXT.archiveLabel)} <select id="archive" aria-label="${esc(TEXT.archiveAria)}">${archiveOptionsHtml(entries, selected)}</select></label></div>` +
-      `<p>${esc(TEXT.archiveNote)}</p>`);
+      `<div class="pv-prefs-row"><div class="controls"><label>${esc(TEXT.archiveLabel)} <select id="archive" aria-label="${esc(TEXT.archiveAria)}">${archiveOptionsHtml(entries, selected)}</select></label></div>` +
+      `<p>${esc(TEXT.archiveNote)}</p></div>`);   // UI7b 9: one short row (label, select and note); CSS wraps it on phones
   }
   // app.js:60, the "Data & weekly updates" panel. Preview weekly JSON and the two Export buttons work.
   function updatesHtml(data, source) {
@@ -107,12 +113,16 @@
     const assumptions = m.assumptions ? table(TEXT.assumptionsTitle, m.assumptions.heads, m.assumptions.rows.map(r => [
       r[0], r[1], r[2], { html: `<td style="white-space:normal;min-width:170px">${esc(r[3])}</td>` }
     ])) : `<p>${esc(TEXT.noProjections)}</p>`;
-    return panel(TEXT.updatesTitle,
-      `<p>${esc(m.published)}</p>` +
-      `<div class="controls"><button type="button" class="primary" id="importData">${esc(TEXT.importData)}</button>` +
+    // UI7b 11: the three buttons and the local-import note sit in a disclosure that is closed by default; the buttons keep their ids (the mount's click handler finds them by id).
+    const tools = `<details class="pv-tools"><summary>${esc(TEXT.commissioner)}</summary>` +
+      `<div class="controls"><button type="button" id="importData">${esc(TEXT.importData)}</button>` +
       `<button type="button" id="exportData">${esc(TEXT.exportData)}</button><button type="button" id="exportTemplate">${esc(TEXT.exportTemplate)}</button></div>` +
-      `<p>${esc(TEXT.localNote)}</p>` + espn +
-      `<h3>${esc(TEXT.assumptionsTitle)}</h3><p>${m.notes.map(x => esc(x)).join('<br>')}</p>` + assumptions +
+      `<p>${esc(TEXT.localNote)}</p></details>`;
+    // UI7b 12: the notes are labelled with the snapshot week and listed; no notes, no label and no list.
+    const notes = m.notes.length ? `<p class="pv-notes-label">${esc(m.notesLabel)}</p><ul class="pv-notes">${m.notes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    return panel(TEXT.updatesTitle,
+      `<p>${esc(m.published)}</p>` + tools + espn +
+      `<h3>${esc(TEXT.assumptionsTitle)}</h3>` + notes + assumptions +
       `<p>${esc(m.modelNote)}</p>`);
   }
   // The whole container: input is { data, label[, archive] } (the preview's shared input; archive is the history path it was loaded from, if any); entries is the
@@ -241,6 +251,9 @@
         try {
           C.innerHTML = viewHtml(input, S.entries); S.built = true;
           const again = keep ? C.querySelector('#' + keep) : null;
+          // The Commissioner tools disclosure is rebuilt closed and a control inside a closed <details> cannot take focus: open the one that holds it first.
+          const box = again && typeof again.closest === 'function' ? again.closest('details') : null;
+          if (box) box.open = true;
           if (again && typeof again.focus === 'function') again.focus({ preventScroll: true });
         }
         catch (err) {

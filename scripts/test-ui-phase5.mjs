@@ -281,8 +281,8 @@ check('app.js, classic.html and every other frozen file are byte-identical to th
     'front-office.js': 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
     'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
     'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': 'b730d92e8374c80eec24cd2b1b630ff0bb7e902fb233eff101ad58ca7ef8ad80',
-    'hybrid-league.js': '397e72240c63cc008769d9ce2a4b206fbacf4211f0f08e08374b46061dc17d63',   // hybrid-preview.js is not listed: the amendment changes its TX_RANK line, checked on its own below
-    'hybrid-impact.js': '8ee9e7c9578c12300b4e8b3d64ee5fcdc2016c8bb1e532645ed31af0cce9aaf4', 'hybrid-data.js': 'f66bf8be4873fb2541e7a9659ac8a91e54b38674b98972d2183b36bc1767900f',
+    'hybrid-league.js': 'eae0086fee1b42b5f48f79bc44bb4cff1a10b34a046aa356a8fbb0e845ebe1c9',   // hybrid-preview.js is not listed: the amendment changes its TX_RANK line, checked on its own below
+    'hybrid-impact.js': '8ee9e7c9578c12300b4e8b3d64ee5fcdc2016c8bb1e532645ed31af0cce9aaf4', 'hybrid-data.js': 'bef4d9fa0e9d63c4a0ba56526d27a85c76a70decd1eef3316a67b65b8082543c',
     'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de', 'hybrid-managers.js': '20f6807723ac57c92a5f03f2146cec526d4243648eb999cabaf9f3f347d57808'
   };
   const OPTIONAL = { 'README.md': '9bdb974d7d8244227a30deef8326e45552bb0c61af07e1fd1262c27809d86d04' };
@@ -598,7 +598,7 @@ check('TX_RANK: the only header whose result changes is "Sim. seed"; every other
 });
 
 // ---------------------------------------------------------------- metric-help.js: the three aliases (amendment 2)
-check('metric-help.js: "Sim. seed", "Sim. record" and "Sim. odds" resolve to the Seed, Record and Playoff probability entries (case and a trailing colon ignored), each claimed by one entry, the old aliases resolve as before, and the file differs from the baseline (sha256 65163495... in S1) only in those three alias strings', () => {
+check('metric-help.js: "Sim. seed", "Sim. record" and "Sim. odds" resolve to the Seed, Record and Playoff probability entries (case and a trailing colon ignored), each claimed by one entry, the old aliases resolve as before, and the file differs from the baseline (sha256 65163495... in S1) only in those three alias strings and the two UI7b edits', () => {
   const src = read('metric-help.js');
   // the source: three alias strings, each one alias longer at its end; putting the old strings back gives the baseline bytes
   const PAIRS = [["'Actual record|Current record|Sim. record'", "'Actual record|Current record'"], ["'Modeled playoff odds|Playoff qualification|Playoffs|Odds|Sim. odds'", "'Modeled playoff odds|Playoff qualification|Playoffs|Odds'"],
@@ -606,6 +606,10 @@ check('metric-help.js: "Sim. seed", "Sim. record" and "Sim. odds" resolve to the
   let reverted = src;
   for (const [n, o] of PAIRS) { assert.equal(count(src, n), 1, 'new alias string once: ' + n); assert.equal(count(src, o), 0, 'old alias string gone: ' + o); reverted = reverted.split(n).join(o); }
   assert.equal(src.length - reverted.length, '|Sim. record'.length + '|Sim. odds'.length + '|Sim. seed'.length);
+  // the two UI7b edits (design 4: "percentage points" in the Spoiler watch help; design 6: lookup() maps "Since W<n>" to the Trend entry), each present once; putting them back too gives the S1 baseline bytes
+  const UI7B = [["postseason probability by at least 10 percentage points.", "postseason probability by at least 10 points."], ["/^since w\\d+$/.test(n)?map.get('trend'):", ""]];
+  for (const [n, o] of UI7B) { assert.equal(count(reverted, n), 1, 'UI7b string once: ' + n); reverted = reverted.split(n).join(o); }
+  assert.equal(count(reverted, 'since w'), 0, 'the Since W<n> lookup is gone');
   assert.equal(sha256(Buffer.from(reverted, 'utf8')), '6516349502be56969a787dca54e20f74ba23af88849d0a2e37ba43b4d2eec6d6');
   // the module's entry list and lookup, loaded in a vm without the DOM part (everything from "const entries" up to "let dialog")
   const body = src.slice(src.indexOf('const entries=[]'), src.indexOf('let dialog'));

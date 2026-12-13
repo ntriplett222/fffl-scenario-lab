@@ -59,7 +59,7 @@ check('static titles, subtitles, headers and notes appear verbatim in app.js', (
   const T = L.TEXT;
   for (const k of ['fieldTitle', 'fieldSub', 'expectedSummary', 'expectedNote', 'bracketTitle', 'watchTitle', 'watchSub', 'watchEmpty', 'standingsTitle', 'standingsSub',
     'rankingsTitle', 'historyTitle', 'historyNote', 'priorTitle', 'howTitle', 'howNote', 'resultsTitle']) assert.ok(inSrc(T[k]), k + ': ' + T[k]);
-  for (const h of [...T.fieldHeads, ...T.expectedHeads, ...T.standingsHeads]) assert.ok(appSrc.includes("'" + h + "'"), 'header ' + h);
+  for (const h of [...T.fieldHeads, ...T.expectedHeads, ...T.standingsHeads.filter(x => x !== 'Division')]) assert.ok(appSrc.includes("'" + h + "'"), 'header ' + h);   // UI7b 5: Division is new (no app.js counterpart)
   for (const [a, b] of T.howMetrics) assert.ok(appSrc.includes(`metric('${a}','${b}')`), a + ' ' + b);
   assert.ok(appSrc.includes('aria-label="' + T.resultsLabel + '"'));
   for (const k of ['loading', 'none', 'unavailable']) assert.ok(appSrc.includes(L.PRIOR[k]), k);
@@ -240,9 +240,9 @@ check('cfpScore: half-even on exact halves, ordinary rounding elsewhere, float n
 const ranking = E.cfps(data), previous = E.cfps({ ...data, completedWeek: data.completedWeek - 1 }), projected = E.projectedCFP(data);
 const rm = L.rankingsModel(data);
 check('power rankings: columns, subtitle, rank, previous rank, trend, record, all-play, SOR, PF, score, projected rank', () => {
-  assert.deepStrictEqual(plain(rm.columns), ['Rank', 'Team', 'W12', 'Trend', 'Record', 'All-play', 'SOR surplus', 'PF', 'Score', 'W14 projected rank']);
+  assert.deepStrictEqual(plain(rm.columns), ['Rank', 'Team', 'W12', 'Since W12', 'Record', 'All-play', 'SOR surplus', 'PF', 'Score', 'W14 projected rank']);   // UI7b 6
   assert.equal(rm.hasPrev, true);
-  assert.equal(rm.sub, 'Current ranks use finalized games; projected final rank uses expected scoring distributions, not playoff seeds. Trend = change from Week 12 to Week 13. All weeks are recalculated using the same formula.');
+  assert.equal(rm.sub, 'Current ranks use finalized games; projected final rank uses expected scoring distributions, not playoff seeds. Since W12 = change from Week 12 to Week 13. All weeks are recalculated using the same formula.');
   assert.equal(rm.rows.length, 12);
   rm.rows.forEach((r, i) => {
     const t = ranking[i], old = previous.find(x => x.id === t.id), delta = old.rank - t.rank;
@@ -262,7 +262,7 @@ check('trend arrows follow the previous week for another completed week (11 to 1
   assert.equal(r12.columns[2], 'W11');
 });
 check('ranking history: last four weeks (W10-W13), rank per week and movement', () => {
-  assert.deepStrictEqual(plain(rm.history.columns), ['Team', 'W10', 'W11', 'W12', 'W13', 'Movement']);
+  assert.deepStrictEqual(plain(rm.history.columns), ['Team', 'W10', 'W11', 'W12', 'W13', 'Since W10']);   // UI7b 6
   assert.deepStrictEqual(plain(rm.history.weeks), [10, 11, 12, 13]);
   const byWeek = { 10: E.cfps({ ...data, completedWeek: 10 }), 11: E.cfps({ ...data, completedWeek: 11 }), 12: E.cfps({ ...data, completedWeek: 12 }), 13: ranking };
   assert.equal(rm.history.rows.length, 12);

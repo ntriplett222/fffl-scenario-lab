@@ -355,7 +355,7 @@ check('storage: hybrid-preview.js keeps its two keys and no new field; the only 
 check('CSS: the Live impact rules are scoped to #page-impact (or im-table) and add no rule for Home or Front Office', () => {
   const iMark = css.indexOf('FFFL-03c');
   assert.ok(iMark > 0, 'a FFFL-03c block exists');
-  const block = css.slice(css.indexOf('*/', iMark) + 2);   // the rules after the block's own comment
+  const block = css.slice(css.indexOf('*/', iMark) + 2, css.lastIndexOf('/*', css.indexOf('FFFL-UI7b')));   // the rules after the block's own comment, up to where the UI7b block starts
   assert.ok(block.length > 60, 'the block has rules');
   const rules = [...block.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)].map(x => x[1].trim()).filter(Boolean);
   assert.ok(rules.length > 0);

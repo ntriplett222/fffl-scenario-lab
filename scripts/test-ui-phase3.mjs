@@ -989,7 +989,7 @@ check('CSS placement: the Phase 3 rules sit after the Phase 2 chrome and before 
   assert.ok(rs.length >= 8);
   for (const r of rs) for (const sel of r.split(',')) assert.ok(/#page-updates|#updates|\.nav-toggle|\.nav-js/.test(sel), 'scoped: ' + sel.trim());
   // FFFL-03c block
-  const after = css.slice(css.indexOf('*/', iImpact) + 2);
+  const after = css.slice(css.indexOf('*/', iImpact) + 2, css.lastIndexOf('/*', css.indexOf('FFFL-UI7b')));   // UI7b: the block ends where the UI7b block (its own comment) starts
   assert.ok(after.length > 60);
   const impactRules = [...after.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)].map(x => x[1].trim()).filter(Boolean);
   assert.ok(impactRules.length > 0);

@@ -88,7 +88,7 @@ const MODEL = w => 'Next-week model: 50% historical average + 50% adjusted proje
 
 // What app.js:60 prints, from a plain view { teams, completedWeek, label, overlay, standingsCheck, sourceNotes, projections }: the text and the table cells.
 function expectedData(v) {
-  let t = 'Data & weekly updates' + 'Published data: ' + v.label + '. Completed week ' + v.completedWeek + '.' + 'Preview weekly JSON' + 'Export current snapshot' + 'Export next-week packet template' + LOCAL;
+  let t = 'Data & weekly updates' + 'Published data: ' + v.label + '. Completed week ' + v.completedWeek + '.' + 'Commissioner tools' + 'Preview weekly JSON' + 'Export current snapshot' + 'Export next-week packet template' + LOCAL;   // UI7b 11: the disclosure's summary comes first
   const cells = [];
   if (v.overlay) {
     const ov = v.overlay, ks = Object.keys(ov.projectionWeeks), odds = Object.values(v.standingsCheck).some(x => x.espnPlayoffPct != null);
@@ -99,15 +99,27 @@ function expectedData(v) {
   }
   // the ESPN table sits between its intro and "Input assumptions": split the cells there
   const espnCells = cells.slice();
-  t += espnCells.join('') + 'Input assumptions' + (v.sourceNotes || []).join('');
+  t += espnCells.join('') + 'Input assumptions' + ((v.sourceNotes || []).length ? NOTES(v.completedWeek) + v.sourceNotes.join('') : '');   // UI7b 12: the label comes with the list; no notes, no label
   const asm = [];
   if (v.projections) {
     asm.push('Team', 'Starter', 'Adjusted', 'Assumption');
-    for (const tm of v.teams) { const x = v.projections.teams[tm.id]; asm.push(tm.name, one(x.starter), one(x.adjusted), String(x.note ?? '')); }
+    for (const tm of v.teams) { const x = v.projections.teams[tm.id]; asm.push(tm.name, one(x.starter), one(x.adjusted) === one(x.starter) ? '—' : one(x.adjusted), String(x.note ?? '')); }   // UI7b 10: Adjusted only where it differs
     t += asm.join('');
   } else t += 'No current lineup projections; forecast is historical only.';
   t += MODEL(v.completedWeek + 1);
-  return { text: t, cells: [...espnCells, ...asm] };
+  return { text: t, cells: [...espnCells, ...asm], espnLen: espnCells.length };
+}
+const NOTES = w => 'Source notes published with the Week ' + w + ' snapshot:';
+// The original's updates() stays the reference for everything UI7b designs 10-12 do not change: take out the "Commissioner tools" and source-notes labels from the text and the
+// Adjusted column (index 2 of each assumptions row, which follow the espnLen ESPN cells) from the cells, then compare.
+// mapCells(html, fn): the same <th>/<td> cells in the same order as cellsOf; fn(inner, i) returns the new inner HTML of cell i.
+const mapCells = (html, fn) => { let i = -1; return html.replace(/(<(th|td)\b[^>]*>)([\s\S]*?)(<\/\2>)/g, (m, open, tag, inner, close) => open + fn(inner, ++i) + close); };
+const isAdj = (i, exp) => i >= exp.espnLen && (i - exp.espnLen) % 4 === 2;
+const maskAdj = (html, exp) => mapCells(html, (inner, i) => isAdj(i, exp) ? '#' : inner);   // the Adjusted cells (text and cells alike) are the only thing UI7b 10 changes
+function sameAsOriginal(mine, orig, exp, completedWeek) {
+  const noAdj = cells => cells.filter((c, i) => !isAdj(i, exp));
+  assert.equal(textOf(maskAdj(mine, exp)).replace('Commissioner tools', '').replace(NOTES(completedWeek), ''), textOf(maskAdj(orig, exp)));
+  assert.deepStrictEqual(noAdj(cellsOf(mine)), noAdj(cellsOf(orig)));
 }
 // The original's own code: app.js lines 2, 3, 7 (helpers) and 60 (updates), and 63 (template), run in a vm with `data` and `source` set.
 function originalUpdates(data, source) {
@@ -152,15 +164,22 @@ check('ESPN forecast inputs table: headers, all 12 teams, every column, from dat
 check('input assumptions: the sourceNotes and the per-team starter / adjusted / assumption table from the overlay week', () => {
   const m = D.model(data, input.label), p = espn.projectionWeeks[nextWeek];
   assert.deepStrictEqual(plain(m.assumptions.heads), ['Team', 'Starter', 'Adjusted', 'Assumption']);
-  assert.deepStrictEqual(plain(m.assumptions.rows), snapshot.teams.map(t => [t.name, one(p.teams[t.id].starter), one(p.teams[t.id].adjusted), p.teams[t.id].note]));
+  assert.deepStrictEqual(plain(m.assumptions.rows), snapshot.teams.map(t => [t.name, one(p.teams[t.id].starter), one(p.teams[t.id].adjusted) === one(p.teams[t.id].starter) ? '—' : one(p.teams[t.id].adjusted), p.teams[t.id].note]));
 });
 check('rendered text and table cells of the Data & weekly updates panel equal the independent expectation and the original updates()', () => {
   const mine = D.updatesHtml(data, input.label), exp = expectedData(pinnedView);
   assert.equal(textOf(mine), exp.text);
   assert.deepStrictEqual(cellsOf(mine), exp.cells);
-  const orig = originalUpdates(data, input.label);
-  assert.equal(textOf(mine), textOf(orig));
-  assert.deepStrictEqual(cellsOf(mine), cellsOf(orig));
+  sameAsOriginal(mine, originalUpdates(data, input.label), exp, data.completedWeek);   // UI7b: was the full text and cell equality with the original
+});
+check('sameAsOriginal still fails when anything but the Adjusted column, the "Commissioner tools" label and the source-notes label differs from the original', () => {
+  const mine = D.updatesHtml(data, input.label), orig = originalUpdates(data, input.label), exp = expectedData(pinnedView);
+  sameAsOriginal(mine, orig, exp, data.completedWeek);   // the real pair passes
+  const starter = mapCells(mine, (inner, i) => i === exp.espnLen + 5 ? inner + '9' : inner);   // first team's Starter cell
+  const note = mine.replace('Next-week model', 'Next-week modal');
+  assert.notEqual(starter, mine); assert.notEqual(note, mine);
+  assert.throws(() => sameAsOriginal(starter, orig, exp, data.completedWeek), 'a changed Starter value must fail');
+  assert.throws(() => sameAsOriginal(note, orig, exp, data.completedWeek), 'a changed word of the model note must fail');
 });
 check('Preferences & archives panel: heading, label, options (Latest published plus data/history/index.json) and note', () => {
   const html = D.preferencesHtml(entries);
@@ -197,9 +216,7 @@ for (const [name, d] of Object.entries(cases)) {
     const mine = D.updatesHtml(d, label), exp = expectedData(viewOf(d, label));
     assert.equal(textOf(mine), exp.text);
     assert.deepStrictEqual(cellsOf(mine), exp.cells);
-    const orig = originalUpdates(d, label);
-    assert.equal(textOf(mine), textOf(orig));
-    assert.deepStrictEqual(cellsOf(mine), cellsOf(orig));
+    sameAsOriginal(mine, originalUpdates(d, label), exp, d.completedWeek);   // UI7b: was the full text and cell equality with the original
     if (name.startsWith('no overlay')) assert.ok(!mine.includes('ESPN forecast inputs'));
     if (name.startsWith('no projections')) assert.ok(mine.includes('<p>No current lineup projections; forecast is historical only.</p>') && !mine.includes('Assumption'));
     if (name.startsWith('missing')) assert.ok(cellsOf(mine).includes('—') && mine.includes('Available ESPN playoff odds come from the finalized snapshot.'));
@@ -221,7 +238,7 @@ check('controls (FFFL-03e): archive select, Preview weekly JSON and both Export 
   assert.ok(!/\sdisabled/.test(by('importData')) && !/\sdisabled/.test(by('exportData')) && !/\sdisabled/.test(by('exportTemplate')), 'all three enabled');
   assert.ok(html.includes('<button type="button" id="exportData">Export current snapshot</button><button type="button" id="exportTemplate">Export next-week packet template</button>'));
   assert.ok(!html.includes('aria-describedby') && !html.includes('updates-note'), 'no note is referenced');
-  assert.ok(by('importData').includes('class="primary"'));
+  assert.ok(!by('importData').includes('class="primary"'), 'UI7b 11: Preview weekly JSON is a normal button');   // was: includes class="primary"
   assert.ok(!/<option[^>]*selected/.test(html), 'Latest published is the default');
   const withArchive = D.viewHtml({ data, label: 'Historical published snapshot', archive: entries[0].path }, entries);
   assert.ok(withArchive.includes(`<option value="${entries[0].path}" selected>${entries[0].label}</option>`), 'the archive the input came from is selected');
@@ -434,12 +451,12 @@ check('metric help classes (regression): inside the ported containers hybrid-pre
   assert.equal((fn.match(/\bmark\(\);/g) || []).length, 1, 'marked once at mount');
   assert.ok(/\n\s*wireMetricClasses\(\);/.test(js), 'called from init');
 });
-check('Data layout (regression): the original two-column grid and its one-column rule at 760px, scoped to #updates, before the Live impact block', () => {
+check('Data layout (UI7b 9; was the original two-column grid and its one-column rule at 760px): one full-width column scoped to #updates, before the Live impact block', () => {
   const iNew = css.indexOf('FFFL-03d'), iImpact = css.indexOf('FFFL-03c');
-  const iGrid = css.indexOf('#updates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}');
+  const iGrid = css.indexOf('#updates{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}');
   const iPanel = css.indexOf('#updates>.panel.hybrid-card{min-width:0;margin:0}');
-  const iOne = css.indexOf('@media(max-width:760px){#updates{grid-template-columns:minmax(0,1fr);gap:10px}}');
-  assert.ok(iNew > 0 && iGrid > iNew && iPanel > iGrid && iOne > iPanel && iImpact > iOne, 'present, in this order, before FFFL-03c');
+  assert.ok(iNew > 0 && iGrid > iNew && iPanel > iGrid && iImpact > iPanel, 'present, in this order, before FFFL-03c');
+  assert.ok(!css.includes('#updates{display:grid;grid-template-columns:repeat(2'), 'no two-column grid');
 });
 check('storage: hybrid-preview.js keeps its two keys and writes only them plus the UI4a table key family (fffl-table-v1:)', () => {
   assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3);

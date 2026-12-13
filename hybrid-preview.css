@@ -207,9 +207,9 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .pv-chip{display:inline-block;padding:1px 8px;border-radius:999px;background:#40321f;border:1px solid #ac8b56;color:#ffdf9c;font-size:11px;font-weight:800;letter-spacing:.03em;vertical-align:middle}/* no text-transform: the original .chip has none, so "Pivotal" reads "Pivotal" (FFFL-03b R1) */
 #ported-page .pv-link{min-height:0;padding:3px 2px;background:none;border:0;border-radius:3px;color:var(--teal);font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 #ported-page .pv-link:hover{color:#ffe6a3}
-.pv-seedchart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:170px;margin:14px 0}
-.pv-col{display:grid;grid-template-rows:18px minmax(0,1fr) 18px;min-width:0;text-align:center;font-size:11px;color:var(--muted)}
-.pv-col i{align-self:end;display:block;width:100%;background:var(--teal);border-radius:3px 3px 0 0}.pv-col.out i{background:#7f95a0}
+.pv-seedchart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:186px;padding-top:16px;margin:14px 0}/* UI7b 1: the 16px of padding is the room for the % label of a full-height bar (the label rides its bar's top edge) */
+.pv-col{display:grid;grid-template-rows:minmax(0,1fr) 18px;min-width:0;text-align:center;font-size:11px;color:var(--muted)}
+.pv-col i{position:relative;align-self:end;display:block;width:100%;background:var(--teal);border-radius:3px 3px 0 0}.pv-col.out i{background:#7f95a0}
 
 /* What-If */
 .wi-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.wi-header h2{font-size:22px}.wi-header p{color:#d8e7ea}
@@ -301,7 +301,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .pv-weeks .pv-end .pv-odds{white-space:nowrap}
 .pv-bar.pv-split{display:flex;justify-content:space-between}.pv-bar .pv-seg{flex:0 1 auto;min-width:0}.pv-bar .pv-seg-a{background:var(--teal)}.pv-bar .pv-seg-b{background:var(--gold)}
 /* UI7a design 9: a Seeding row that is both selected in Team Playoff Outlooks (teal tint, set inline by odds-tracker.js so classic.html shows it too) and the focus row keeps both: the gold bar of the focus row and a teal-and-gold name cell. */
-.odds-heat tr.focused.odds-outlook-selected-row th{background:color-mix(in srgb,var(--gold) 14%,color-mix(in srgb,var(--teal) 24%,var(--panel)))!important}
+.odds-heat tr.tx-focus.odds-outlook-selected-row th{background:color-mix(in srgb,var(--gold) 14%,color-mix(in srgb,var(--teal) 24%,var(--panel)))!important}
 /* UI7a design 11: What-If cards in one grid row have equal heights (the cards stretch to the row; the top line has the same height with or without the x button, which only a picked card has). */
 .wi-grid{align-items:stretch}.wi-card{align-self:stretch}.wi-meta{min-height:42px}
 .pv-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
@@ -602,9 +602,8 @@ th[draggable=true]{cursor:grab}
 #page-updates{min-width:0}
 #page-updates .updates-switch{margin:0 0 12px;align-items:center}
 #page-updates .updates-switch p{margin:0}
-#updates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+#updates{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
 #updates>.panel.hybrid-card{min-width:0;margin:0}
-@media(max-width:760px){#updates{grid-template-columns:minmax(0,1fr);gap:10px}}
 #updates .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
 #updates .primary{background:linear-gradient(112deg,#ffe7a0,#edbd50);color:#14222a;border-color:#ffe29a;font-weight:750}
 #updates h3{margin:16px 0 6px}
@@ -629,3 +628,42 @@ th[draggable=true]{cursor:grab}
 /* UI7a design 10: the no-live-scoring line and the "Show all teams" disclosure that holds the table until a change exists. */
 #page-impact .im-note{margin:12px 0 4px}
 #page-impact .im-all{margin-top:6px}
+
+/* ===== FFFL-UI7b · Teams, League, Managers search (designs 1-8) and Data & Settings (designs 9-12; design 13 is in the Seeding rules above) ===== */
+/* 1 Seed chart: the % label is a child of its bar and sits on the bar's top edge, so it moves with the bar's height */
+.pv-pct{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);padding-bottom:2px;font-size:11px;font-style:normal;line-height:1;white-space:nowrap;color:var(--muted)}
+.pv-place{align-self:center}
+/* 2 Schedule & paths: If WIN teal, If LOSS red; the win-chance bar (teal share on the neutral track) beside "N% win" */
+.pv-metric.pv-ifwin b{color:var(--teal)}.pv-metric.pv-ifloss b{color:var(--red)}
+.pv-oddswrap,.pv-impact{display:inline-flex;align-items:center;gap:8px}
+.pv-winbar,.pv-impbar{display:inline-block;flex:none;width:72px;height:8px;background:#071b22;border-radius:8px;overflow:hidden}
+.pv-winbar i,.pv-impbar i{display:block;height:100%;background:var(--teal)}
+/* 3 Rooting guide: the bar is the impact relative to the largest impact in the list (set inline) */
+/* 4 Jerk Role: the rule is one muted line under the matchups */
+.pv-rule{margin:10px 0 0}
+/* 7 Results: 3 cards per row from 1100px, 2 from 600px, 1 below; winner bold, loser muted, a tie neither; the margin line; the week buttons */
+.pv-games{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+@media(min-width:600px){.pv-games{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.pv-games{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pv-games .pv-match{padding:8px 12px;border:1px solid #37515a;border-radius:8px}
+#ported-page .pv-games .pv-line .pv-link,#ported-page .pv-games .pv-line .pv-score{font-weight:400}
+#ported-page .pv-games .pv-line.pv-win .pv-link,#ported-page .pv-games .pv-line.pv-win .pv-score{font-weight:800}
+#ported-page .pv-games .pv-line.pv-lose .pv-link,#ported-page .pv-games .pv-line.pv-lose .pv-score{color:var(--muted)}
+.pv-margin{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.pv-weekstep{white-space:nowrap}
+/* 8 Managers search: the same height, border, radius, background and focus ring as the page's selects (the base button,select rule and #ported-page min-height) */
+#page-managers .mg-controls input[type=search]{min-height:40px;font:inherit;color:var(--text);background:#112630;border:1px solid var(--line);border-radius:7px;padding:7px 11px;color-scheme:dark}
+#page-managers .mg-controls input[type=search]:focus-visible{outline:2px solid #ffe6a3;outline-offset:3px}
+
+/* 9 Data & Settings: one column (the #updates rule above), so the ESPN table gets the full width; the Preferences panel is one short row (label + select, then the note), wrapping on phones */
+#updates .pv-prefs-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+#updates .pv-prefs-row .controls{margin:6px 0}
+#updates .pv-prefs-row p{margin:6px 0;flex:1 1 280px}
+/* 11 Commissioner tools: the disclosure (closed by default) holds the three buttons and the local-import note */
+#updates .pv-tools{margin:12px 0}
+#updates .pv-tools>summary{cursor:pointer;font-weight:650}
+#updates .pv-tools[open]>summary{margin-bottom:4px}
+/* 12 Source notes: the label and the list under Input assumptions */
+#updates .pv-notes-label{margin:6px 0 4px}
+#updates .pv-notes{margin:0 0 12px;padding-left:20px}
+#updates .pv-notes li{margin:2px 0}
