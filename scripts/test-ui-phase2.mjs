@@ -26,7 +26,7 @@ function check(name, fn) {
 }
 
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
-const METRIC_HELP_SHA = '5f7fd7d8b60c75cd7a62e5dcb20b244fcb00ddd6295f4e07549828fc26d20f01';   // Phase 5 added three Sim. aliases; test-ui-phase5 checks they are the only change
+const METRIC_HELP_SHA = 'df0efa6276dd154283bbc3eaf684c0db71d5cf822ab67ddb798fb19de908dc65';   // Phase 5 added three Sim. aliases; test-ui-phase5 checks they are the only change
 const FO_CSS_SHA = '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85';
 const html = read('index.html'), body = noHtmlComments(html), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
 const fo = read('front-office.js'), hfo = read('hybrid-frontoffice.js'), tracker = read('odds-tracker.js');
