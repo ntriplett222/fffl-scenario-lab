@@ -667,3 +667,46 @@ th[draggable=true]{cursor:grab}
 #updates .pv-notes-label{margin:6px 0 4px}
 #updates .pv-notes{margin:0 0 12px;padding-left:20px}
 #updates .pv-notes li{margin:2px 0}
+
+/* ===== FFFL-UI7c · Front Office (designs 1–13) ===== */
+/* 1 Report card disclosures: "Investigate your season" and "Manager outcome profile" keep their h2 in the summary of a details that is closed on load; the summary lays out as a row with its own marker. */
+.fo-disclosure>details>summary{display:flex;align-items:center;gap:.6rem;cursor:pointer;list-style:none}
+.fo-disclosure>details>summary::-webkit-details-marker{display:none}
+.fo-disclosure>details>summary::before{content:"▸";flex:none;color:#75dfce;font-size:1rem}
+.fo-disclosure>details[open]>summary::before{content:"▾"}
+.fo-disclosure>details>summary h2{margin:0}
+.fo-disclosure>details[open]>summary{margin-bottom:6px}
+.fo-disclosure>details>summary:focus-visible{outline:2px solid #ffe6a3;outline-offset:3px}
+/* 2 Grade basis "?": a small round disclosure after the category name; its panel (the data's basis text) opens under it and wraps. */
+.fo-basis{display:inline-block;vertical-align:middle;margin-left:.4rem}
+.fo-basis>summary{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid #34505b;border-radius:50%;color:#75dfce;background:#112630;font-size:12px;font-weight:800;cursor:pointer;list-style:none}
+.fo-basis>summary::-webkit-details-marker{display:none}
+.fo-basis[open]>summary{border-color:#f4cc68;color:#f4cc68}
+.fo-basis>summary:focus-visible{outline:2px solid #f4cc68;outline-offset:2px}
+.fo-basis-text{display:block;max-width:22rem;margin-top:.4rem;white-space:normal;overflow-wrap:break-word;line-height:1.4;font-size:13px;color:#b5c8d1}
+/* 4 Draft value vs. round peers: teal above zero, red below zero, neutral at zero or missing (no class). */
+.fo-table .fo-pos{color:#75dfce}
+.fo-table .fo-neg{color:#ffaba2}
+/* 5 Verified unavailable: the column takes the width its text needs (the .fo-fit box inside each cell is as wide as its text, at most 16rem minus the cell padding), wrapping inside it; the starters column takes the rest. */
+.fo-scroll .fo-table th.fo-col-unavail,.fo-scroll .fo-table td.fo-col-unavail{width:1%;min-width:0;max-width:none}
+.fo-col-unavail .fo-fit{width:max-content;max-width:calc(16rem - 24px);white-space:normal;overflow-wrap:break-word;line-height:1.35}
+.fo-scroll .fo-table th.fo-col-fill,.fo-scroll .fo-table td.fo-col-fill{width:100%;min-width:24ch;max-width:none}
+/* 6 Departures with no observed gap: a plain disclosure under the main table. */
+.fo-zero-gap{margin:12px 0}
+.fo-zero-gap>summary{cursor:pointer;padding:4px 0;color:#75dfce;font-weight:650}
+.fo-zero-gap[open]>summary{margin-bottom:4px}
+/* 8 Weekly schedule outcomes: Result W is teal, L red, T neutral (no colour of its own). */
+.fo-table .fo-res-w{color:#75dfce}
+.fo-table .fo-res-l{color:#ffaba2}
+.fo-table .fo-res-t{color:inherit}
+/* 9 All-play win share: a decorative bar before the percentage. Its box (inline-block, 64px, middle, 8px right margin) is the track's own inline style in front-office.js, so it also renders in classic.html, which does not load this file; the look is the existing .fo-track from front-office.css and the fill width is the share in percent of the 64px. */
+/* 11 Outcome vs. schedule luck: at 1100px and wider the plot (about 60%) and the team table (about 40%) share one row; the plot's 690/750px cap is lifted inside the row only. Row 1 is for the table's own toolbar (the table helper's toolbar, inserted right before its region and display:none while hidden, then row 1 is empty and 0px high; the row holds only the plot, that toolbar and the region, so the toolbar is whatever is neither of the other two); the plot and the region both start in row 2, so their tops are equal whether or not the toolbar shows. Below 1100px both stack as before. */
+@media (min-width:1100px){
+.fo-plotrow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:auto auto;column-gap:16px;row-gap:0;align-items:start}
+.fo-plotrow .fo-luckplot{max-width:none;width:100%;margin:0;grid-column:1;grid-row:2}
+.fo-plotrow>:not(.fo-luckplot):not(.fo-scroll){grid-column:2;grid-row:1}
+.fo-plotrow>.fo-scroll{grid-column:2;grid-row:2;margin-top:0}
+}
+/* 12 Waiver opportunity evidence: the two "Unknown" values are one muted line under the KPIs. */
+.fo-note.fo-unknown{margin:6px 0 10px;color:#b5c8d1}
+/* 13 League awards: the eyebrow keeps its element and class (.fo-award-no); only its text changed. */

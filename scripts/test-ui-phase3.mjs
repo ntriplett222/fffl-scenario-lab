@@ -936,7 +936,7 @@ const GRADE_LEAGUE = [
 ].join('\n');
 check('Leaderboard: gradeLeague (the table below the leaderboard) is unchanged from HEAD (whitespace-normalised literal copy)', () => {
   const norm = s => s.replace(/\s+/g, ' ').trim();
-  const i = fo.indexOf('function gradeLeague(p,names){'), j = fo.indexOf('function gradeCard(x,profile){');
+  const i = fo.indexOf('function gradeLeague(p,names){'), j = fo.indexOf('const ordinal=n=>');   // UI7c design 3 put ordinal() and weekRank() between gradeLeague and gradeCard; gradeLeague ends where they begin
   assert.ok(i >= 0 && j > i);
   assert.equal(norm(fo.slice(i, j)), norm(GRADE_LEAGUE));
   assert.ok(fo.includes("(Object.values(p.teams).some(z=>z.reportCard)?gradeLeague(p,names):'')"), 'still called after the Leaderboard table');

@@ -26,7 +26,7 @@ function check(name, fn) {
 }
 
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
-const FO_SHA = 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1';
+const FO_SHA = '4b063e8d28cb4f5d98b12ec3c172213b81424cfe07b72c32ed56a4350f4247cf';
 const js = read('hybrid-preview.js'), css = read('hybrid-preview.css'), fo = read('front-office.js'), tracker = read('odds-tracker.js'), mgr = read('hybrid-managers.js');
 const MINUS = '−', EN = '–', EM = '—';
 
@@ -423,7 +423,7 @@ function lbRig(o = {}) { const rig = mkRig(o), lb = mountLeaderboard(rig, o); ri
 function drRig(o = {}) { const rig = mkRig(o), dr = mountDraft(rig, o); rig.flush(); return { rig, dr }; }
 
 // ================================================================ 1 static: unchanged files, one helper, storage, mapping
-check('classic.html and front-office.js are byte-identical to the Phase 3 baseline (sha256 0f1e2739... and aad2af17...)', () => {
+check('classic.html is byte-identical to the Phase 3 baseline (sha256 0f1e2739...) and front-office.js is the FFFL-UI7c version (sha256 4b063e8d..., the Phase 3 baseline aad2af17... plus the UI7c edits)', () => {
   assert.equal(sha256(readBuf('classic.html')), CLASSIC_SHA);
   assert.equal(sha256(readBuf('front-office.js')), FO_SHA);
 });

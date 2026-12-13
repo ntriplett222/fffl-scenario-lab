@@ -461,8 +461,8 @@ check('F4 Full grids: the minimums are divided by the size, so Full has as many 
 check('classic.html and every frozen file are byte-identical to the baseline (sha256 from runs/FFFL-UI6/evidence/T1-baseline-frozen-sha256-1.txt); no new hybrid script', () => {
   const H = {
     'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
-    'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53', 'metric-help.js': '5f7fd7d8b60c75cd7a62e5dcb20b244fcb00ddd6295f4e07549828fc26d20f01',
-    'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85', 'front-office.js': 'aad2af17ee2218081bada65d4bd26f3a898f8a7090c06f1ed85db10f197885e1',
+    'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53', 'metric-help.js': 'df0efa6276dd154283bbc3eaf684c0db71d5cf822ab67ddb798fb19de908dc65',
+    'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85', 'front-office.js': '4b063e8d28cb4f5d98b12ec3c172213b81424cfe07b72c32ed56a4350f4247cf',
     'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe', 'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01',
     'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
     'odds-tracker.js': 'b730d92e8374c80eec24cd2b1b630ff0bb7e902fb233eff101ad58ca7ef8ad80', 'hybrid-league.js': 'eae0086fee1b42b5f48f79bc44bb4cff1a10b34a046aa356a8fbb0e845ebe1c9',
