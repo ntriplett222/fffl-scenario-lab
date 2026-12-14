@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readBuf = f => fs.readFileSync(path.join(app, f));
@@ -27,7 +28,7 @@ function check(name, fn) {
 }
 
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
-const html = read('index.html'), body = noHtmlComments(html), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
+const html = read('index.html'), body = noHtmlComments(html), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 const fo = read('front-office.js'), leagueSrc = read('hybrid-league.js'), tracker = read('odds-tracker.js');
 const season = JSON.parse(read('data/season-2026.json'));
 // The Phase 3 navigation rules of hybrid-preview.css: from their comment to the comment of the table helper.

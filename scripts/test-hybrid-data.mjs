@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
@@ -353,7 +354,7 @@ await checkAsync('mount: the template button alerts the original message at the 
 });
 
 // ---------------------------------------------------------------- static checks of the preview files
-const html = read('index.html'), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
+const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 check('Data & Settings page (FFFL-03e, UI2 page header): h1, "View in original app" link, no Back to Home, no Refresh and no switching note in the wrapper, the container, inside #ported-page; Refresh is in the header', () => {
   assert.ok(html.includes('<div id="page-updates" class="ported-view hidden">'));
   assert.ok(html.includes('<h1 class="pv-title">Data &amp; Settings</h1>'));

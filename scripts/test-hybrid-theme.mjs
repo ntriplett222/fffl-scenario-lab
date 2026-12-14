@@ -7,6 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
@@ -20,7 +21,7 @@ function check(name, fn) {
 }
 
 const style = read('style.css'), index = read('classic.html');
-const css = read('hybrid-preview.css'), html = read('index.html');
+const css = resolveTokens(read('hybrid-preview.css')), html = read('index.html');
 
 // ---------------------------------------------------------------- extraction (string search and anchored patterns only)
 const ART_OPEN = '--stadium-art:url("';

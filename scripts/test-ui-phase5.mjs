@@ -9,6 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readBuf = f => fs.readFileSync(path.join(app, f));
@@ -23,7 +24,7 @@ function check(name, fn) {
   catch (e) { failed++; console.log('FAIL ' + name + ': ' + (e && e.message ? e.message.split('\n')[0] : e)); }
 }
 
-const scenSrc = read('hybrid-scenario.js'), scen = code(scenSrc), css = read('hybrid-preview.css');
+const scenSrc = read('hybrid-scenario.js'), scen = code(scenSrc), css = resolveTokens(read('hybrid-preview.css'));
 const PILL = '<span class="wi-sim" role="img" aria-label="Simulated">SIM</span>';
 // Labels of the page before Phase 5 (the rename table of the card). None may remain in the rendered page or in the code.
 const OLD_LABELS = ['Projected place', 'Final record', 'Playoff odds', 'Live playoff picture', 'LIVE SCENARIO', 'Projected standings', '✓ WIN'];

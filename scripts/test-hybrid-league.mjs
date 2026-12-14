@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
@@ -374,7 +375,7 @@ check('results: a 0 score stays 0, a null score is "—", and the default follow
 });
 
 // ---------------------------------------------------------------- routes, links and R1 (static checks of the preview files)
-const html = read('index.html'), js = read('hybrid-preview.js'), css = read('hybrid-preview.css'), scen = read('hybrid-scenario.js');
+const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css')), scen = read('hybrid-scenario.js');
 check('preview page (UI2): each new route has a page with h1, a "View in original app" link to classic.html#<id>, no Back to Home, and a sub-page chip (plus its group nav item) inside the preview', () => {
   const titles = { overview: 'Playoff picture', standings: 'Standings', rankings: 'Power rankings', results: 'Results' }, groupNav = { overview: ['Playoffs', 'overview trends seeding impact'], standings: ['League', 'standings rankings results managers'] };
   for (const [id, title] of Object.entries(titles)) {

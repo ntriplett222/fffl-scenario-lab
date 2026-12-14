@@ -10,6 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readBuf = f => fs.readFileSync(path.join(app, f));
@@ -28,7 +29,7 @@ function check(name, fn) {
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
 const METRIC_HELP_SHA = 'df0efa6276dd154283bbc3eaf684c0db71d5cf822ab67ddb798fb19de908dc65';   // Phase 5 added three Sim. aliases; test-ui-phase5 checks they are the only change
 const FO_CSS_SHA = '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85';
-const html = read('index.html'), body = noHtmlComments(html), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
+const html = read('index.html'), body = noHtmlComments(html), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 const fo = read('front-office.js'), hfo = read('hybrid-frontoffice.js'), tracker = read('odds-tracker.js');
 
 // The 22 route views of the hybrid, in the order of the nav groups.

@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
@@ -417,7 +418,7 @@ check('hybrid-managers.js: the table cells are all escaped; only static markup r
   assert.ok(src.includes('esc(r.name)') && src.includes('esc(r.division)') && src.includes('esc(r.record)') && src.includes('esc(r.streak)'));
   assert.ok(src.includes('esc(cm.coverage)') && src.includes('esc(r.name)') && src.includes('esc(r.how)'));
 });
-const html = read('index.html'), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
+const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 check('preview page (UI2): #managers has a page with the h1 "Managers", the two "View ... in original app" links, no Back to Home, the container and a League chip (no nav item)', () => {
   assert.ok(html.includes('<div id="page-managers" class="ported-view hidden">'));
   assert.ok(html.includes('<h1 class="pv-title">Managers</h1>') && !html.includes('League managers</h1>'));

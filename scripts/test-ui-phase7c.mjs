@@ -15,6 +15,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
@@ -26,7 +27,7 @@ function check(name, fn) {
 }
 
 // ---------------------------------------------------------------- sources and data
-const foSrc = read('front-office.js'), css = read('hybrid-preview.css');
+const foSrc = read('front-office.js'), css = resolveTokens(read('hybrid-preview.css'));
 const SEASON = JSON.parse(read('data/season-2026.json')), P0 = JSON.parse(read('data/front-office.json'));
 const D = { season: SEASON.season, teams: SEASON.teams, regularSeasonWeeks: SEASON.regularSeasonWeeks, completedWeek: SEASON.completedWeek };
 const NAMES = Object.fromEntries(D.teams.map(t => [t.id, t.name]));
