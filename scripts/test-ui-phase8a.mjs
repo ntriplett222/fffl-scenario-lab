@@ -5,7 +5,7 @@
 //     non-zero radius or positive margin/padding/gap length is literal; the excluded kinds (colours in ::backdrop rules included: they stay literal by the user's decision,
 //     the one ::backdrop rule holds #02090dd9) are counted and printed; the analyser itself runs on crafted CSS;
 //   4 resolveTokens (scripts/css-tokens.mjs) on crafted input;
-//   5 the 19 tests (the 18 existing ones and test-ui-phase8b.mjs) that read hybrid-preview.css now read it through resolveTokens (their source text is scanned).
+//   5 the 20 tests (the 18 existing ones, test-ui-phase8b.mjs and test-ui-phase8c.mjs) that read hybrid-preview.css now read it through resolveTokens (their source text is scanned).
 // Run from app/:  node scripts/test-ui-phase8a.mjs
 // Node built-ins only (plus ./css-tokens.mjs). One PASS line per check; exit code 1 on any failure. What needs a browser (identical computed styles) is left to the operator (N5).
 import fs from 'node:fs';
@@ -456,15 +456,15 @@ check('resolveTokens is a pure function: the same input gives the same output tw
 
 // ================================================================ 5 the existing tests read the stylesheet through resolveTokens
 const TESTS = ['test-ui-phase1.mjs', 'test-ui-phase2.mjs', 'test-ui-phase3.mjs', 'test-ui-phase4a.mjs', 'test-ui-phase4b.mjs', 'test-ui-phase5.mjs', 'test-ui-phase6.mjs',
-  'test-ui-phase7a.mjs', 'test-ui-phase7b.mjs', 'test-ui-phase7c.mjs', 'test-ui-phase8b.mjs', 'test-ui-ux1.mjs', 'test-hybrid-data.mjs', 'test-hybrid-theme.mjs', 'test-hybrid-impact.mjs',
+  'test-ui-phase7a.mjs', 'test-ui-phase7b.mjs', 'test-ui-phase7c.mjs', 'test-ui-phase8b.mjs', 'test-ui-phase8c.mjs', 'test-ui-ux1.mjs', 'test-hybrid-data.mjs', 'test-hybrid-theme.mjs', 'test-hybrid-impact.mjs',
   'test-hybrid-switch.mjs', 'test-hybrid-managers.mjs', 'test-hybrid-league.mjs', 'test-hybrid-release.mjs'];
 const IMPORT_LINE = "import { resolveTokens } from './css-tokens.mjs';";
 const READS = /\b(?:read|readBuf)\(\s*['"]hybrid-preview\.css['"]/g;
 const FS_READS = /readFileSync\([^)]*hybrid-preview\.css/g;
 const WRAPPED = /\bresolveTokens\(\s*read\(\s*'hybrid-preview\.css'\s*\)\s*\)/g;
-check('the 19 listed tests are exactly the test-*.mjs files in scripts/ that read hybrid-preview.css (test-ui-phase8b.mjs added by UI8b 5)', () => {
-  eq(TESTS.length, 19, 'tests listed');
-  eq(new Set(TESTS).size, 19,'distinct names in the list (no name twice)');
+check('the 20 listed tests are exactly the test-*.mjs files in scripts/ that read hybrid-preview.css (test-ui-phase8b.mjs added by UI8b 5, test-ui-phase8c.mjs by UI8c 2d)', () => {
+  eq(TESTS.length, 20, 'tests listed');
+  eq(new Set(TESTS).size, 20,'distinct names in the list (no name twice)');
   const found = fs.readdirSync(path.join(app, 'scripts'))
     .filter(f => /^test-.*\.mjs$/.test(f) && f !== 'test-ui-phase8a.mjs')
     .filter(f => { const s = read('scripts/' + f); return /\b(?:read|readBuf)\(\s*['"]hybrid-preview\.css['"]/.test(s) || /readFileSync\([^)]*hybrid-preview\.css/.test(s); })

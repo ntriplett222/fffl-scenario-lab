@@ -463,13 +463,13 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
   const H = {
     'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
     'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53', 'metric-help.js': 'df0efa6276dd154283bbc3eaf684c0db71d5cf822ab67ddb798fb19de908dc65',
-    'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85', 'front-office.js': '4b063e8d28cb4f5d98b12ec3c172213b81424cfe07b72c32ed56a4350f4247cf',
+    'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85', 'front-office.js': '47eb7267d1292b604987655fdf46ee93f6113fb289cbf5e5f7bab9da667ec778',
     'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe', 'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01',
     'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
-    'odds-tracker.js': 'b730d92e8374c80eec24cd2b1b630ff0bb7e902fb233eff101ad58ca7ef8ad80', 'hybrid-league.js': 'bdcd947787c97451064502df8e1f56e0a1eaf6d62c53b286012e061ffee9b078',   // UI8b 3, 4 re-pin league, scenario, impact, data and managers (old pins eae0086f, 0ec25c92, 8ee9e7c9, bef4d9fa, 20f68077)
-    'hybrid-scenario.js': '12c9701d0c8c0a6fb081937421a8d2812ee08c098d963841023a3e9a91279c94', 'hybrid-impact.js': '4f3dad1a6b7f96932cb3b318586e8c16324330334e3af39e2973485790addda9',
-    'hybrid-data.js': '7081846174e672f0e3dbfe6790eca25e25548ab9c3f0dbe1bd885428aecf5dbe', 'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de',
-    'hybrid-managers.js': 'b9705c71891eae225920d969354a39e09a0c455002deb88f0204045e15f451a0'
+    'odds-tracker.js': '6a042005013ae6aa9d906f57006812b42d6da23432b3e50a5345b7d299516986', 'hybrid-league.js': '78f64e0689036f0fa2fb066e1e47f986fabcc4715ebe6bce716e7a94ba691c29',   // UI8c re-pins front-office, odds-tracker, league, scenario, impact, data and managers (old pins 4b063e8d, b730d92e, bdcd9477, 12c9701d, 4f3dad1a, 70818461, b9705c71). UI8b 3, 4 re-pin league, scenario, impact, data and managers (old pins eae0086f, 0ec25c92, 8ee9e7c9, bef4d9fa, 20f68077)
+    'hybrid-scenario.js': 'e9da1fa0f30dc42362d185e0f5322d9e166449441a7b52a33f41593e5c0d796d', 'hybrid-impact.js': 'd54b1e2b2d129738292ab0e78073b0afe09d1d385c84bb3eea5d113827d66b0b',
+    'hybrid-data.js': '80419aba82c890b2d67713caa01e7ab46b272dd76dcc5586f5f87acc2b033f25', 'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de',
+    'hybrid-managers.js': '633b5d029215d346644a7f46cad0c14f53fe588cdb824c5b16df3350db773b1b'
   };
   for (const [f, h] of Object.entries(H)) assert.equal(sha256(readBuf(f)), h, f);
   assert.equal(Object.keys(H).length, 17);

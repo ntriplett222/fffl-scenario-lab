@@ -77,7 +77,7 @@
     const { data, base, projectedField, actual } = m, s = projectedField;
     const field = s.map(t => {
       const a = actual.find(x => x.id === t.id), f = fteam(base, t.id), ep = data.standingsCheck[t.id].espnPlayoffPct;
-      return { id: t.id, seed: t.seed, division: t.seed <= 2, cut: t.seed === 8, record: rec(a), chance: t.distribution[t.seed - 1], play: f.play, espn: ep == null ? '—' : ep + '%' };
+      return { id: t.id, seed: t.seed, division: t.seed <= 2, cut: t.seed === 8, record: rec(a), chance: t.distribution[t.seed - 1], play: f.play, espn: FFFL_FORMAT.pct(ep) };
     });
     const expected = base.projected.map(t => ({ id: t.id, seed: t.seed, place: '#' + t.seed, record: rec(t) }));
     const bracket = {
@@ -110,7 +110,7 @@
       const old = previous.find(x => x.id === t.id), delta = old ? old.rank - t.rank : 0;
       return {
         id: t.id, rank: t.rank, prevRank: hasPrev ? (old?.rank ?? null) : null, delta, trend: deltaLabel(delta, '—'), trendSpoken: spoken(delta), dir: dirOf(delta),
-        record: rec(t), allPlay: 100 * t.allPlay, sor: t.sor, sorText: (t.sor >= 0 ? '+' : '') + t.sor.toFixed(2), pf: t.pf, score: cfpScore(t.power),
+        record: rec(t), allPlay: 100 * t.allPlay, sor: t.sor, sorText: FFFL_FORMAT.signed(t.sor, 2), pf: t.pf, score: cfpScore(t.power),
         projectedRank: projected.find(x => x.id === t.id).rank
       };
     });
@@ -138,7 +138,7 @@
         const o = ps.find(x => x.id === t.id), a = old.standingsCheck[t.id].espnPlayoffPct, b = data.standingsCheck[t.id].espnPlayoffPct, delta = a == null || b == null ? null : b - a;
         return {
           id: t.id, oldRecord: rec(o), record: rec(t), pfAdded: t.pf - o.pf, then: a, now: b, delta,
-          deltaText: delta == null ? '—' : (delta > 0 ? '+' : '') + delta.toFixed(1) + ' pp', dir: dirOf(delta)
+          deltaText: delta == null ? '—' : FFFL_FORMAT.pp(delta), dir: dirOf(delta)
         };
       }),
       note: old.sourceNotes?.[0] || 'Archived source snapshot.',
@@ -304,7 +304,7 @@
       if (prev) prev.disabled = i <= 0;
       if (next) next.disabled = i >= R.options.length - 1;
       // winner's name and score bold (pv-win), loser's muted (pv-lose), a tie neither; an unplayed week has no result, so no class and no margin
-      const line = (id, text, side, res) => `<div class="pv-line${!res || res === 'tie' ? '' : res === side ? ' pv-win' : ' pv-lose'}"><strong>${link(id)}</strong><span class="pv-score">${esc(text)}</span></div>`;
+      const line = (id, text, side, res) => `<div class="pv-line${!res ? '' : res === 'tie' ? ' ds-tie' : res === side ? ' pv-win' : ' pv-lose'}"><strong>${link(id)}</strong><span class="pv-score">${esc(text)}</span></div>`;
       el.innerHTML = (o.notPlayed ? `<p class="pv-notplayed">${esc(TEXT.notPlayed)}</p>` : '') +
         `<div class="pv-games">${o.games.map(g => `<div class="pv-match">${line(g.a, g.textA, 'a', g.result)}${line(g.b, g.textB, 'b', g.result)}` +
           `${g.result ? `<p class="pv-margin">${esc(g.margin)}</p>` : ''}</div>`).join('')}</div>`;

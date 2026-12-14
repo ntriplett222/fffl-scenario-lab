@@ -34,11 +34,13 @@
 
   // Formatting helpers: same rules as app.js:2 (esc, p, px, n, rec) and :8 (seedsLabel).
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const p = x => x == null ? '—' : x === 0 ? '0%' : x === 100 ? '100%' : x < .1 ? '<0.1%' : x > 99.9 ? '>99.9%' : x.toFixed(1) + '%';
+  // FFFL-UI8c: the number rules live in number-format.js (FFFL_FORMAT, read at call time); these keep their names and delegate.
+  // n keeps today's 0.0 for a null (Number(null) = 0); anything else that is not a number shows "—".
+  const p = x => FFFL_FORMAT.pct(x);
   const px = x => esc(p(x));
-  const n = x => Number(x).toFixed(1);
-  const rec = t => `${t.wins}–${t.losses}${t.ties ? '–' + t.ties : ''}`;
-  const seedsLabel = x => x > 7 ? `#${x} / out` : `#${x}`;
+  const n = x => FFFL_FORMAT.score(x === null ? 0 : x);
+  const rec = t => FFFL_FORMAT.record(t.wins, t.losses, t.ties);
+  const seedsLabel = x => FFFL_FORMAT.seed(x, !(x > 7));
   const deltaLabel = (d, zero) => d > 0 ? '↑' + d : d < 0 ? '↓' + (-d) : zero;
 
   // ---- forecast input (app.js:15 refresh) ----
@@ -319,8 +321,8 @@
           `<div class="pv-metrics">${metric(rec(t), 'Current record')}${metric(n(t.pf), 'Points for')}${metric(px(t.play), 'Modeled playoff odds')}${metric('#' + r.rank, 'CFP rank')}</div>` +
           `<div class="pv-metrics pv-metrics-5">${metric(seedsLabel(t.best), 'Best observed in simulation')}${metric(seedsLabel(tm.projectedSeed), 'Projected seed')}` +
           `${metric(seedsLabel(t.likelySeed), `Most common seed / place (${px(t.distribution[t.likelySeed - 1])})`)}${metric(seedsLabel(t.worst), 'Worst observed in simulation')}` +
-          `${metric(esc(t.modeRecord), `Most common final record (${px(t.modeRecordPct)})`)}</div>` +
-          `<div class="pv-seedchart">${t.distribution.map((v, i) => `<div class="pv-col ${i > 6 ? 'out' : ''}" title="Place ${i + 1}: ${px(v)}"><i style="height:${v.toFixed(2)}%">${v >= 1 ? `<span class="pv-pct">${Math.round(v)}%</span>` : ''}</i><span class="pv-place">${i + 1}</span></div>`).join('')}</div>` +   // UI7b 1: the % label is inside its bar and rides its top edge (no fixed label row); under 1% has no label
+          `${metric(esc(String(t.modeRecord ?? '').replace(/-/g, '–')), `Most common final record (${px(t.modeRecordPct)})`)}</div>` +
+          `<div class="pv-seedchart">${t.distribution.map((v, i) => `<div class="pv-col ${i > 6 ? 'out' : ''}" title="Place ${i + 1}: ${px(v)}"><i style="height:${v.toFixed(2)}%">${v >= 1 ? `<span class="pv-pct">${px(v)}</span>` : ''}</i><span class="pv-place">${i + 1}</span></div>`).join('')}</div>` +   // UI7b 1: the % label is inside its bar and rides its top edge (no fixed label row); under 1% has no label
           '<p>Observed seed range is not a mathematical guarantee or proof of elimination.</p>') + sourceNote();
         // UI7b 2: If WIN teal, If LOSS red (classes pv-ifwin / pv-ifloss); a win-chance bar (the focus team's share, teal on the neutral track) beside "N% win", with a text equivalent
         const pct = v => Math.max(0, Math.min(100, Number(v) || 0)).toFixed(2) + '%';
@@ -329,15 +331,15 @@
           `<div class="pv-match"><div class="pv-row"><strong>W${x.g.week} vs ${link(x.opp)} ${x.pivotal ? '<span class="pv-chip">Pivotal</span>' : ''}</strong>` +
           `<span class="pv-oddswrap">${Number.isFinite(x.prob) ? `<span class="pv-winbar" role="img" aria-label="${esc('Win chance: ' + p(x.prob))}"><i style="width:${pct(x.prob)}"></i></span>` : ''}<span class="pv-odds">${px(x.prob)} win</span></span></div>` +
           `<div class="pv-metrics">${tile('pv-ifwin', px(x.win[tm.focus]), 'If WIN · ' + metricName)}${tile('pv-ifloss', px(x.loss[tm.focus]), 'If LOSS · ' + metricName)}</div>` +
-          `<p class="pv-small">Mean finish swing: ${x.swing.toFixed(2)} places.</p></div>`).join('') : 'Regular season complete.') + sourceNote();
+          `<p class="pv-small">Mean finish swing: ${FFFL_FORMAT.score(x.swing, 2)} places.</p></div>`).join('') : 'Regular season complete.') + sourceNote();
         const next = tm.next, guideMax = Math.max(0, ...tm.guide.map(x => x.impact));
         // UI7b 4: the matchups first, then the rule as one muted line under them
         const jerkRule = '<p class="pv-small pv-rule">Own playoff benefit under 10 percentage points; opponent postseason impact at least 10 percentage points.</p>';
         C.rooting.innerHTML = panel('Rooting guide · ' + (next ? 'Week ' + next.week : 'Final'), tm.guide.length ?
-          tm.guide.map(x => `<div class="pv-row"><span>${link(x.who)} over ${link(oppOf(x.g, x.who))}</span><span class="pv-impact"><span class="pv-impbar" role="img" aria-label="${esc('Impact ' + x.impact.toFixed(1) + ' pp of the largest ' + guideMax.toFixed(1) + ' pp')}"><i style="width:${guideMax > 0 ? pct(100 * x.impact / guideMax) : pct(0)}"></i></span><span class="pv-odds">${x.impact.toFixed(1)} pp</span></span></div>`).join('') +   // UI7b 3: bar = impact / largest impact in the list
+          tm.guide.map(x => `<div class="pv-row"><span>${link(x.who)} over ${link(oppOf(x.g, x.who))}</span><span class="pv-impact"><span class="pv-impbar" role="img" aria-label="${esc('Impact ' + FFFL_FORMAT.score(x.impact) + ' pp of the largest ' + FFFL_FORMAT.score(guideMax) + ' pp')}"><i style="width:${guideMax > 0 ? pct(100 * x.impact / guideMax) : pct(0)}"></i></span><span class="pv-odds">${FFFL_FORMAT.score(x.impact)} pp</span></span></div>`).join('') +   // UI7b 3: bar = impact / largest impact in the list
           '<p>Each result considered independently, ranked by modeled impact on ' + metricName.toLowerCase() + '.</p>' : 'No remaining games.') +
           (tm.showSpoilers ? panel('Jerk Role / spoiler watch', tm.spoilers.length ? tm.spoilers.map(x =>
-            `<div class="pv-match"><strong>W${x.g.week} vs ${link(x.o)}</strong><p>Opponent ${x.of === 'bye' ? 'bye' : x.of === 'top4' ? 'top-four' : 'playoff'} odds: ${px(x.ob)} → ${px(x.oa)} if you win. Your playoff benefit: ${x.own.toFixed(1)} pp.</p></div>`).join('') + jerkRule :
+            `<div class="pv-match"><strong>W${x.g.week} vs ${link(x.o)}</strong><p>Opponent ${x.of === 'bye' ? 'bye' : x.of === 'top4' ? 'top-four' : 'playoff'} odds: ${px(x.ob)} → ${px(x.oa)} if you win. Your playoff benefit: ${FFFL_FORMAT.score(x.own)} pp.</p></div>`).join('') + jerkRule :
             '<p>No pure spoiler matchup meets the threshold; winning may primarily help your own playoff path.</p>' + jerkRule) : '') + sourceNote();
       });
       // After-render hook (FFFL-04a): the writes above replaced everything in #team, so the preview re-applies the Team outlook grade card here.

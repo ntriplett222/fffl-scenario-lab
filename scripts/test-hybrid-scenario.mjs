@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ctx = vm.createContext({});
-for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js']) {
+for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js']) {
   vm.runInContext(fs.readFileSync(path.join(app, f), 'utf8'), ctx, { filename: f });
 }
 const E = ctx.FFFL, S = ctx.FFFL_HYBRID_SCENARIO;
@@ -36,10 +36,11 @@ check('run counts: 20000 baseline, 10000 worker, 5000 fallback', () => {
   assert.deepStrictEqual(plain(S.RUNS), { baseline: 20000, worker: 10000, fallback: 5000 });
 });
 check('formatting helpers follow app.js:2 (p rule, rec, n, seedsLabel, esc)', () => {
-  assert.equal(S.p(null), '—'); assert.equal(S.p(0), '0%'); assert.equal(S.p(100), '100%'); assert.equal(S.p(0.05), '<0.1%');
+  assert.equal(S.p(null), '—'); assert.equal(S.p(0), '0%'); assert.equal(S.p(100), '100%'); assert.equal(S.p(0.05), '0.1%'); assert.equal(S.p(0.04), '<0.1%');
   assert.equal(S.p(99.95), '>99.9%'); assert.equal(S.p(12.34), '12.3%');
   assert.equal(S.rec({ wins: 9, losses: 4, ties: 0 }), '9–4'); assert.equal(S.rec({ wins: 8, losses: 4, ties: 1 }), '8–4–1');
-  assert.equal(S.n(7), '7.0'); assert.equal(S.seedsLabel(7), '#7'); assert.equal(S.seedsLabel(8), '#8 / out');
+  assert.equal(S.n(7), '7.0'); assert.equal(S.seedsLabel(7), '#7'); assert.equal(S.seedsLabel(8), '8th · Out');
+  for (const [s, t] of [[9, '9th · Out'], [10, '10th · Out'], [11, '11th · Out'], [12, '12th · Out']]) assert.equal(S.seedsLabel(s), t);
   assert.equal(S.esc('<b a="1">&\'x</b>'), '&lt;b a=&quot;1&quot;&gt;&amp;&#39;x&lt;/b&gt;'); assert.equal(S.esc(null), '');
 });
 

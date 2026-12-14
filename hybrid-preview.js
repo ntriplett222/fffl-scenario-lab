@@ -64,7 +64,7 @@
   }
   function a(label, href, cls) { var n = el('a', cls || 'text-link', label); n.href = href; return n; }
   // Same rule as the original app's p() (app.js:2): 0 and 100 are exact, <0.1 and >99.9 are clamped labels.
-  function pct(x) { return x == null ? '—' : x === 0 ? '0%' : x === 100 ? '100%' : x < 0.1 ? '<0.1%' : x > 99.9 ? '>99.9%' : x.toFixed(1) + '%'; }
+  function pct(x) { return FFFL_FORMAT.pct(x); }
   // The one time format of the page (UI2): "Dec 9, 4:02 PM" in the browser's time zone, no seconds. Newer engines put a narrow no-break space before AM or PM; it becomes a plain space.
   function fmtShort(ms) {
     if (!Number.isFinite(ms)) return 'unknown time';
@@ -301,7 +301,7 @@
     ordered.forEach(function (t, i) { t.seed = i + 1; t.inField = i + 1 <= field; });
     return { byId: rec, ordered: ordered };
   }
-  function recText(t) { return t.w + '–' + t.l + (t.t ? '–' + t.t : ''); }
+  function recText(t) { return FFFL_FORMAT.record(t.w, t.l, t.t); }
 
   // ---- freshness ---------------------------------------------------------
   // Stale rule reused from the original app: ESPN forecast older than (pollMinutes||5)+15 minutes is "refresh overdue"
@@ -480,7 +480,7 @@
       add(c, el('div', 'readout', pct(o.play)), p('Chance to make the playoffs (latest poll, week ' + st.odds.week + ')'));
     }
     var stats = el('div', 'mini-stats');
-    add(stats, mini(recText(t), 'Record'), mini('#' + t.seed + (t.inField ? '' : ' (out)'), 'Current seed'), mini(o && o.bye != null ? pct(o.bye) : '—', 'First-round bye'));
+    add(stats, mini(recText(t), 'Record'), mini(FFFL_FORMAT.seed(t.seed, t.inField), 'Current seed'), mini(o && o.bye != null ? pct(o.bye) : '—', 'First-round bye'));
     add(c, stats, p('Current seed uses record, then points for. It is not the same as the modeled odds.'));
     return card('Team spotlight · ' + t.name, c);
   }
@@ -499,7 +499,7 @@
         add(play, add(b, f), pct(o.play));
       } else play.textContent = '—';
       return { focused: t.id === ui.team, cut: !t.inField && i > 0 && ord[i - 1].inField,
-        cells: [String(t.seed), teamCell(t), recText(t), t.pf.toFixed(1), play, o && o.bye > 0 ? pct(o.bye) : '—'] };
+        cells: [String(t.seed), teamCell(t), recText(t), FFFL_FORMAT.score(t.pf), play, o && o.bye > 0 ? pct(o.bye) : '—'] };
     });
     cap = 'Seeds after week ' + st.season.completedWeek + ' (record, then points for)' + (o0 ? '; odds from the latest published poll (week ' + o0.week + ')' : '') + '.' +
       (field > 0 && field < ord.length ? ' The line under seed ' + field + ' is the playoff cutoff: seeds below it are outside the field.' : '');
@@ -516,7 +516,7 @@
     return c;
   }
   // A starter total is shown only when it is a finite number; anything else reads "—" (an absent or malformed projection never reaches toFixed).
-  function starterText(pr, id) { return pr && pr[id] && Number.isFinite(pr[id].starter) ? pr[id].starter.toFixed(1) : '—'; }
+  function starterText(pr, id) { return pr && pr[id] && Number.isFinite(pr[id].starter) ? FFFL_FORMAT.score(pr[id].starter) : '—'; }
   function nextGame() {
     var s = st.season, t = team(), wk = s.weeks.filter(function (w) { return w.week === s.completedWeek + 1; })[0], g = wk && wk.games.filter(function (x) { return x.a === t.id || x.b === t.id; })[0], c = el('div');
     if (!g) {
@@ -534,10 +534,9 @@
   }
   // UI7a design 3: Gap = your projected starters minus theirs, one decimal, a real minus sign (U+2212) and a plus for a lead; "—" when either total is missing; 0.0 carries no sign.
   function gapText(pr, mine, theirs) {
-    var x = pr && pr[mine] ? pr[mine].starter : null, y = pr && pr[theirs] ? pr[theirs].starter : null, d, s;
+    var x = pr && pr[mine] ? pr[mine].starter : null, y = pr && pr[theirs] ? pr[theirs].starter : null;
     if (!Number.isFinite(x) || !Number.isFinite(y)) return '—';
-    d = x - y; s = Math.abs(d).toFixed(1);
-    return s === '0.0' ? s : (d < 0 ? '−' : '+') + s;
+    return FFFL_FORMAT.signed(x - y);
   }
   // UI7a design 3: Win chance = this game's pA or pB for the focus team from the shared 20,000-run baseline (FFFL_HYBRID_SCENARIO.sharedBaseline, base.games {week, a, b, pA, pB}), the same cache and
   // the same numbers as the Playoff picture's matchup watch (hybrid-league.js overviewModel). Nothing runs unless the Regular Season phase is built (buildPhase clears `win` for every phase). A cached
@@ -576,7 +575,7 @@
   }
   function seasonSummary() {
     var t = team(), c = el('div'), stats = el('div', 'mini-stats');
-    add(stats, mini(recText(t), 'Record'), mini(t.pf.toFixed(1), 'Points for'), mini(t.pa.toFixed(1), 'Points against'));
+    add(stats, mini(recText(t), 'Record'), mini(FFFL_FORMAT.score(t.pf), 'Points for'), mini(FFFL_FORMAT.score(t.pa), 'Points against'));
     add(c, stats, p('Standing: #' + t.seed + ' of ' + st.standings.ordered.length + ' by record, then points for (through week ' + st.season.completedWeek + ').'));
     return card('Your season · ' + t.name, c);
   }
@@ -586,7 +585,7 @@
       add(c, el('div', 'callout unavailable', 'Schedule luck unavailable: data/front-office.json could not be read for this team.'));
     } else {
       var stats = el('div', 'mini-stats'), l = row.scheduleLuckWins;
-      add(stats, mini(String(row.wins), 'Actual wins'), mini(row.allPlayExpectedWins.toFixed(1), 'All-play expected wins'), mini((l > 0 ? '+' : '') + l.toFixed(1), 'Schedule luck (wins)'));
+      add(stats, mini(String(row.wins), 'Actual wins'), mini(FFFL_FORMAT.score(row.allPlayExpectedWins), 'All-play expected wins'), mini(FFFL_FORMAT.signed(l), 'Schedule luck (wins)'));
       add(c, stats, p(l > 0.25 ? 'The schedule helped: more wins than all-play expectation.' : l < -0.25 ? 'The schedule hurt: fewer wins than all-play expectation.' : 'Wins are close to all-play expectation.'));
       if (fo.completedWeek !== st.season.completedWeek) add(c, p('Front Office report covers week ' + fo.completedWeek + ', not week ' + st.season.completedWeek + '.'));
     }

@@ -21,7 +21,9 @@
   if (!H || typeof H.esc !== 'function' || typeof H.n !== 'function') return;   // hybrid-scenario.js must load first; the preview then reports this module as missing
 
   /* ===================== Pure part ===================== */
-  const { esc, n } = H;
+  const { esc } = H;
+  // R2 (UI8c): a score with one decimal and the real minus sign, from the shared formatter. Only null keeps today's "0.0" (Number(null)); undefined and NaN show "—"; the comparison in model() uses this same function on both sides.
+  const n = x => root.FFFL_FORMAT.score(x === null ? 0 : x);
 
   // Wording copied from app.js:31 (Preferences & archives) and :60 (Data & weekly updates). The model note and the ESPN intro are split where app.js inserts a value.
   const TEXT = Object.freeze({

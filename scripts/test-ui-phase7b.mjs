@@ -26,7 +26,7 @@ const slice = (src, a, b) => { const i = src.indexOf(a); assert.ok(i >= 0, 'foun
 
 // ---------------------------------------------------------------- loading: the same vm context the League tests use (no DOM), plus the source texts
 const ctx = vm.createContext({});
-for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js', 'hybrid-data.js']) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js', 'hybrid-data.js']) vm.runInContext(read(f), ctx, { filename: f });
 const E = ctx.FFFL, H = ctx.FFFL_HYBRID_SCENARIO, L = ctx.FFFL_HYBRID_LEAGUE, D = ctx.FFFL_HYBRID_DATA;
 const snapshot = JSON.parse(read('data/season-2026.json')), espn = JSON.parse(read('data/espn-current.json'));
 const data = H.buildInput(snapshot, { json: espn }).data;
@@ -61,7 +61,7 @@ const cols = html => [...html.matchAll(/<div class="(pv-col[^"]*)" title="([^"]*
 check('1 seed chart: each % label is inside its own bar (it rides the bar top), no label under 1%, the place number sits under the bar, no fixed label row', () => {
   const c = cols(renderTeam(baseTm()).team.innerHTML);
   assert.equal(c.length, 12);
-  const labels = ['100%', '40%', null, '1%', null, null, '13%', '7%', '3%', '2%', '2%', null];
+  const labels = ['100%', '40.3%', null, '1.0%', null, null, '12.5%', '7.5%', '3.0%', '2.0%', '1.5%', null];   // UI8c R1: one decimal (exact 100 stays bare); labels still start at 1%
   c.forEach((x, i) => {
     const v = DIST[i], h = v.toFixed(2) + '%';
     const want = `<i style="height:${h}">${labels[i] ? `<span class="pv-pct">${labels[i]}</span>` : ''}</i><span class="pv-place">${i + 1}</span>`;
@@ -71,7 +71,7 @@ check('1 seed chart: each % label is inside its own bar (it rides the bar top), 
     assert.equal(x.title, 'Place ' + (i + 1) + ': ' + H.px(v));
   });
   assert.equal(c[2].inner.includes('pv-pct'), false, '0.99% has no label');
-  assert.equal(c[3].inner.includes('<span class="pv-pct">1%</span>'), true, 'exactly 1% has one');
+  assert.equal(c[3].inner.includes('<span class="pv-pct">1.0%</span>'), true, 'exactly 1% has one');
 });
 check('1 seed chart CSS: the label is absolutely placed on the bar top (bottom:100%), the bar is its positioning box, the column has no 18px label row', () => {
   assert.match(css, /\.pv-pct\{position:absolute;[^}]*bottom:100%/);
@@ -269,7 +269,7 @@ check('7 Results render: winner name and score bold (pv-win), loser muted (pv-lo
   assert.equal(c.length, g.length);
   assert.ok(c[0].startsWith(lineHtml(' pv-win', g[0].a, '66.0') + lineHtml(' pv-lose', g[0].b, '53.5') + '<p class="pv-margin">by 12.5</p></div>'), c[0]);
   assert.ok(c[1].startsWith(lineHtml(' pv-lose', g[1].a, '80.0') + lineHtml(' pv-win', g[1].b, '100.0') + '<p class="pv-margin">by 20.0</p></div>'), c[1]);
-  assert.ok(c[2].startsWith(lineHtml('', g[2].a, '91.5') + lineHtml('', g[2].b, '91.5') + '<p class="pv-margin">Tie</p></div>'), c[2]);
+  assert.ok(c[2].startsWith(lineHtml(' ds-tie', g[2].a, '91.5') + lineHtml(' ds-tie', g[2].b, '91.5') + '<p class="pv-margin">Tie</p></div>'), c[2]);
   assert.ok(c[3].startsWith(lineHtml('', g[3].a, '70.0') + lineHtml('', g[3].b, '—') + '</div>') && !c[3].includes('pv-margin'), c[3]);
   assert.ok(!L1.els.lgWeekResults.innerHTML.includes('Not played yet') && L1.calls.mark === 1);
   assert.match(css, /\.pv-line\.pv-win \.pv-link,#ported-page \.pv-games \.pv-line\.pv-win \.pv-score\{font-weight:800\}/);
@@ -432,7 +432,7 @@ check('11 the mount\'s click handler still finds the buttons by id inside the co
 check('11 correction D1: a rebuild with focus on a Commissioner tools button reopens the disclosure and focuses the new button; with focus elsewhere (or nowhere) the disclosure stays closed', () => {
   const doc = { activeElement: null, createElement: () => ({ appendChild() {} }) };
   const dctx = vm.createContext({ document: doc });
-  for (const f of ['hybrid-scenario.js', 'hybrid-data.js']) vm.runInContext(read(f), dctx, { filename: f });
+  for (const f of ['number-format.js', 'hybrid-scenario.js', 'hybrid-data.js']) vm.runInContext(read(f), dctx, { filename: f });
   const all = new Set(); let els = {}, box = null, html = '';
   const make = (id, inBox) => { const el = { id, focused: 0, focus() { doc.activeElement = this; this.focused++; }, closest: sel => sel === 'details' ? inBox : null }; all.add(el); return el; };
   const C = {

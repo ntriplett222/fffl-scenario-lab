@@ -36,7 +36,7 @@ async function checkAsync(name, fn) {
 
 // ---------------------------------------------------------------- the modules, no DOM
 const ctx = vm.createContext({});
-for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-data.js', 'hybrid-league.js']) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-data.js', 'hybrid-league.js']) vm.runInContext(read(f), ctx, { filename: f });
 const S = ctx.FFFL_HYBRID_SCENARIO, D = ctx.FFFL_HYBRID_DATA, E = ctx.FFFL;
 const appSrc = read('app.js'), appLines = appSrc.split('\n');
 const lineOf = prefix => { const l = appLines.find(x => x.startsWith(prefix)); assert.ok(l, 'app.js line starting ' + prefix); return l; };
@@ -261,7 +261,7 @@ check('baseline: it is cached per data object, so a switch to a new snapshot get
 // ---------------------------------------------------------------- a new input resets the league views and the scenario module
 function leagueRig() {
   const c = vm.createContext({ document: { createElement: () => ({ children: [], className: '', textContent: '', appendChild(x) { this.children.push(x); } }), getElementById: () => null }, fetch: () => Promise.reject(new Error('no network')) });
-  for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js']) vm.runInContext(read(f), c, { filename: f });
+  for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js']) vm.runInContext(read(f), c, { filename: f });
   const el = () => ({ innerHTML: '', addEventListener() {}, replaceChildren(n) { this.shown = n; } });
   return { c, C: { overview: el(), standings: el(), rankings: el(), results: el() } };
 }
@@ -321,7 +321,7 @@ function scenarioRig() {
     document: { createElement: () => fakeEl(), getElementById: id => (els[id] = els[id] || fakeEl()), activeElement: null },
     setTimeout: fn => { timers.push(fn); return timers.length; }, clearTimeout() {}, location: { protocol: 'http:' }
   });
-  for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js']) vm.runInContext(read(f), c, { filename: f });
+  for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js']) vm.runInContext(read(f), c, { filename: f });
   const C = { scenario: fakeEl(), team: fakeEl(), schedule: fakeEl(), rooting: fakeEl() };
   // Runs the pending timers: the 30 ms build timer. The 140 ms estimate timer that a pick starts is dropped by inputChanged (its version no longer matches), so it does nothing here.
   const run = () => { while (timers.length) timers.splice(0).forEach(fn => fn()); };

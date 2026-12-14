@@ -929,7 +929,7 @@ const GRADE_LEAGUE = [
   "    ['Team','Overall outcome grade','Roster management grade','Season results','Recent form','Management evidence weight','Draft/keeper games missed while held','Locked-exit gap removed',",
   "      ...keys.map(k=>k==='lineups'&&graded?'Injury-adjusted lineups':gradeNames[k]||k)],",
   "    rows.map(({id,x,profile,injury})=>[teamButton(id,names),gradeMark(profile.overall,2),gradeMark(profile.management,2),",
-  "      gradeMark(profile.season?.grade,2),gradeMark(profile.recent?.grade,2),`${x.reportCard.coveredWeight}%`,",
+  "      gradeMark(profile.season?.grade,2),gradeMark(profile.recent?.grade,2),wt(x.reportCard.coveredWeight),",   // UI8c: R1 weight text through wt()
   "      injury.availabilityCoverage?String(injury.held):'—',Number.isFinite(injury.removed)?num(injury.removed)+' pts':'—',",
   "      ...keys.map(k=>gradeComparison(x.reportCard.categories[k],k==='lineups'&&x.lineupGrading?.originalLineup))])),",
   "    'The overall grade combines roster management, season results and recent form. Management evidence weight shows the share of the management categories that could be scored.');",

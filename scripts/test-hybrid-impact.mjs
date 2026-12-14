@@ -16,7 +16,7 @@ import { resolveTokens } from './css-tokens.mjs';
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
 const ctx = vm.createContext({});
-for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-impact.js']) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-impact.js']) vm.runInContext(read(f), ctx, { filename: f });
 const E = ctx.FFFL, S = ctx.FFFL_HYBRID_SCENARIO, I = ctx.FFFL_HYBRID_IMPACT;
 const readJSON = f => JSON.parse(read('data/' + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another Object.prototype: compare as plain JSON
@@ -66,14 +66,22 @@ check('TEXT: title, intro, the eight headers, closing note and unavailable sente
 
 // ---------------------------------------------------------------- independent helpers (own code, not the module's)
 const escHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-function pctText(x) {   // the original's p() rule, app.js:2
+function pctText(x) {   // UI8c R1: 1 decimal; exact 0 and 100 are bare; a value whose 1-decimal text is 0.0 or 100.0 shows <0.1% / >99.9%
   if (x == null) return '—';
   if (x === 0) return '0%';
   if (x === 100) return '100%';
-  if (x < 0.1) return '<0.1%';
-  if (x > 99.9) return '>99.9%';
-  return x.toFixed(1) + '%';
+  const t = x.toFixed(1);
+  if (Number(t) === 0) return '<0.1%';
+  if (t === '100.0') return '>99.9%';
+  return t + '%';
 }
+// UI8c R4 with pp: the sign comes from the ROUNDED text; a rounded zero has no sign; a negative uses U+2212
+function ppText(d) {
+  const t = d.toFixed(1), r = Number(t);
+  return (r === 0 ? '0.0' : r > 0 ? '+' + t : '−' + t.slice(1)) + ' pp';
+}
+// UI8c correction round (attempt 2), R4: the up/down class also comes from the rounded value; a change that shows 0.0 pp has no class
+function clsText(d) { const r = Number(d.toFixed(1)); return r > 0 ? 'up' : r < 0 ? 'down' : ''; }
 const cellPct = x => escHtml(pctText(x));
 const one = x => Number(x).toFixed(1);
 
@@ -88,7 +96,7 @@ function expectedRows(ref, refCmp, states, names) {
         earned: s.score == null ? '—' : one(s.score), espnFinish: s.projected == null ? '—' : one(s.projected),
         weight: s.remainingFraction == null ? '—' : cellPct(s.remainingFraction * 100),
         pregame: cellPct(p.play), live: cellPct(t.play), diff,
-        impact: (diff > 0 ? '+' : '') + diff.toFixed(1) + ' pp', cls: diff > 0 ? 'up' : diff < 0 ? 'down' : ''
+        impact: ppText(diff), cls: clsText(diff)
       }
     };
   });
@@ -187,9 +195,9 @@ for (const j of jobs) {
       assert.equal(r.pregame, cellPct(pre), 'pregame ' + tag);
       assert.equal(r.live, cellPct(live), 'live ' + tag);
       assert.equal(r.diff, live - pre, 'diff ' + tag);
-      assert.equal(r.impact, (live - pre > 0 ? '+' : '') + (live - pre).toFixed(1) + ' pp', 'impact ' + tag);
-      assert.equal(r.cls, live - pre > 0 ? 'up' : live - pre < 0 ? 'down' : '', 'class ' + tag);
-      assert.ok(/^(\+|-)?\d+\.\d pp$/.test(r.impact), 'impact shape ' + tag);
+      assert.equal(r.impact, ppText(live - pre), 'impact ' + tag);
+      assert.equal(r.cls, clsText(live - pre), 'class ' + tag);
+      assert.ok(/^(\+|−)?\d+\.\d pp$/.test(r.impact), 'impact shape ' + tag);
     });
   });
   check(label + ': rows are in order of absolute impact, largest first', () => {
@@ -243,7 +251,7 @@ check('impactModel cell rules on crafted inputs: dashes, tiny and exact percenta
       teams: [{ id: 'a', name: 'A <b>' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }, { id: 'd', name: 'D' }, { id: 'e', name: 'E' }],
       liveModel: { teams: {
         a: st('live', 50, 101.26, 0.5, 2, 9), b: st('pregame', null, null, null, 0, 9), c: st('locked', 99, 99, 0, 9, 9),
-        d: st('live', 10.04, 0, 0.0005, 1, 8), e: st('unavailable', null, null, null, 0, 9)
+        d: st('live', 10.04, 0, 0.0004, 1, 8), e: st('unavailable', null, null, null, 0, 9)
       } }
     },
     base: { teams: [{ id: 'a', play: 60 }, { id: 'b', play: 40 }, { id: 'c', play: 100 }, { id: 'd', play: 0.04 }, { id: 'e', play: 20 }] }
@@ -252,8 +260,8 @@ check('impactModel cell rules on crafted inputs: dashes, tiny and exact percenta
   const rows = I.impactModel(m, compare);
   const want = [
     { id: 'a', name: 'A <b>', state: 'live · 2/9 done', earned: '50.0', espnFinish: '101.3', weight: '50.0%', pregame: '57.5%', live: '60.0%', diff: 2.5, impact: '+2.5 pp', cls: 'up' },
-    { id: 'b', name: 'B', state: 'pregame · 0/9 done', earned: '—', espnFinish: '—', weight: '—', pregame: '42.5%', live: '40.0%', diff: -2.5, impact: '-2.5 pp', cls: 'down' },
-    { id: 'e', name: 'E', state: 'unavailable · 0/9 done', earned: '—', espnFinish: '—', weight: '—', pregame: '20.0%', live: '20.0%', diff: 20 - 20.03, impact: '-0.0 pp', cls: 'down' },
+    { id: 'b', name: 'B', state: 'pregame · 0/9 done', earned: '—', espnFinish: '—', weight: '—', pregame: '42.5%', live: '40.0%', diff: -2.5, impact: '−2.5 pp', cls: 'down' },
+    { id: 'e', name: 'E', state: 'unavailable · 0/9 done', earned: '—', espnFinish: '—', weight: '—', pregame: '20.0%', live: '20.0%', diff: 20 - 20.03, impact: '0.0 pp', cls: '' },
     { id: 'c', name: 'C', state: 'locked · 9/9 done', earned: '99.0', espnFinish: '99.0', weight: '0%', pregame: '100%', live: '100%', diff: 0, impact: '0.0 pp', cls: '' },
     { id: 'd', name: 'D', state: 'live · 1/8 done', earned: '10.0', espnFinish: '0.0', weight: '&lt;0.1%', pregame: '&lt;0.1%', live: '&lt;0.1%', diff: 0, impact: '0.0 pp', cls: '' }
   ];
