@@ -219,7 +219,7 @@ check('regression (test-hybrid-data.mjs:449): the FFFL-03d CSS block keeps only 
 check('regression (test-hybrid-switch.mjs:261): hybrid-league.js mounted with containers that have no querySelectorAll renders, reopens from cache and takes a focus change without throwing', () => {
   assert.ok(league.includes("if (!C[v] || typeof C[v].querySelectorAll !== 'function') return;"), 'the guard is in mark()');
   const ctx = vm.createContext({ document: { createElement: () => ({ children: [], className: '', textContent: '', appendChild(x) { this.children.push(x); } }), getElementById: () => null }, fetch: () => Promise.reject(new Error('no network')) });
-  for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js']) vm.runInContext(read(f), ctx, { filename: f });
   const el = () => ({ innerHTML: '', addEventListener() {}, replaceChildren(n) { this.shown = n; } });
   const C = { overview: el(), standings: el(), rankings: el(), results: el() };
   const input = { data: JSON.parse(JSON.stringify(season)), label: 'test' };

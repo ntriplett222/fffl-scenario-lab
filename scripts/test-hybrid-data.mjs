@@ -14,7 +14,7 @@ import { resolveTokens } from './css-tokens.mjs';
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
 const ctx = vm.createContext({});
-for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-data.js']) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-data.js']) vm.runInContext(read(f), ctx, { filename: f });
 const S = ctx.FFFL_HYBRID_SCENARIO, D = ctx.FFFL_HYBRID_DATA;
 const readJSON = f => JSON.parse(read('data/' + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another prototype: compare as plain JSON
@@ -293,7 +293,7 @@ function fakeBrowser(listJson) {
     alert: m => log.alerts.push(m), setTimeout: fn => { log.timers.push(fn); },
     fetch: url => { log.fetches.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve(listJson) }); }
   });
-  for (const f of ['hybrid-scenario.js', 'hybrid-data.js']) vm.runInContext(read(f), c2, { filename: f });
+  for (const f of ['number-format.js', 'hybrid-scenario.js', 'hybrid-data.js']) vm.runInContext(read(f), c2, { filename: f });
   const click = b => handler({ target: { closest: () => b } });
   return { log, C, sel, click, mod: c2.FFFL_HYBRID_DATA };
 }

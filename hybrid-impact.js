@@ -56,6 +56,12 @@
     return c;
   }
 
+  // R4 (UI8c): the up/down class follows the ROUNDED text of the cell, so -0.04 ("0.0 pp") gets no class, like an exact 0.
+  function impactClass(diff) {
+    const c = root.FFFL_FORMAT.pp(diff).charAt(0);
+    return c === '+' ? 'up' : c === '−' ? 'down' : '';
+  }
+
   // Rows exactly as app.js:17 builds them. m: the shared baseline model ({ data, base, ... }); compare: the pregame forecast. Sorted by absolute impact,
   // largest first (Array sort is stable, so equal impacts keep the forecast's team order as in the original).
   function impactModel(m, compare) {
@@ -73,13 +79,13 @@
       pregame: px(p.play),
       live: px(t.play),
       diff,
-      impact: `${diff > 0 ? '+' : ''}${diff.toFixed(1)} pp`,
-      cls: diff > 0 ? 'up' : diff < 0 ? 'down' : ''
+      impact: root.FFFL_FORMAT.pp(diff),
+      cls: impactClass(diff)
     }));
   }
 
-  // UI7a design 10: true when no live scoring has moved any team, i.e. every row's change displays as 0.0 pp (a change of -0.04 shows "-0.0 pp", so it counts as none).
-  function isFlat(rows) { return rows.length > 0 && rows.every(r => Number(r.diff.toFixed(1)) === 0); }
+  // UI7a design 10: true when no live scoring has moved any team, i.e. every row's change displays as 0.0 pp (a change of -0.04 shows "0.0 pp", so it counts as none). The test reads the same formatter as the cell, so the two always agree.
+  function isFlat(rows) { return rows.length > 0 && rows.every(r => root.FFFL_FORMAT.pp(r.diff) === '0.0 pp'); }
 
   const api = { TEXT, hasLive, hasPregame, pregameForecast, impactModel, isFlat };
   root.FFFL_HYBRID_IMPACT = api;

@@ -14,7 +14,7 @@ import { resolveTokens } from './css-tokens.mjs';
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
 const ctx = vm.createContext({});
-for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js']) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js']) vm.runInContext(read(f), ctx, { filename: f });
 const E = ctx.FFFL, S = ctx.FFFL_HYBRID_SCENARIO, L = ctx.FFFL_HYBRID_LEAGUE;
 const readJSON = f => JSON.parse(read('data/' + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another Object.prototype: compare as plain JSON
@@ -105,6 +105,21 @@ function seeded(r) {                                                         // 
 }
 const trendText = d => d > 0 ? '↑' + d : d < 0 ? '↓' + (-d) : '—';
 const dirText = d => d > 0 ? 'up' : d < 0 ? 'down' : '';
+// UI8c (own code, not the module's): R1 percentage text, R4 signed text with the sign taken from the ROUNDED value (zero has no sign, a negative uses U+2212)
+function pctText(x) {
+  if (x == null) return '—';
+  if (x === 0) return '0%';
+  if (x === 100) return '100%';
+  const t = x.toFixed(1);
+  if (Number(t) === 0) return '<0.1%';
+  if (t === '100.0') return '>99.9%';
+  return t + '%';
+}
+function signedText(x, digits) {
+  const t = x.toFixed(digits), r = Number(t);
+  return r === 0 ? (0).toFixed(digits) : r > 0 ? '+' + t : '−' + t.slice(1);
+}
+const ppText = d => signedText(d, 1) + ' pp';
 function halfEven(power) {                                                   // one decimal of power*1000, ties to even
   const x = power * 1000, fl = Math.floor(x), fr = x - fl;
   const r = Math.abs(fr - 0.5) < 1e-9 ? (fl % 2 === 0 ? fl : fl + 1) : Math.round(x);
@@ -167,7 +182,7 @@ check('projected field: order, seed, chance of this seed, playoffs, current reco
     assert.equal(r.play, t.play, r.id + ' playoffs');
     assert.equal(r.record, lit(rawTally[t.id]), r.id + ' current record');
     const ep = data.standingsCheck[t.id].espnPlayoffPct;
-    assert.equal(r.espn, ep == null ? '—' : ep + '%', r.id + ' ESPN');
+    assert.equal(r.espn, pctText(ep), r.id + ' ESPN');
   });
 });
 check('Division chips on seeds 1-2 only; the cut line is on seed 8 only', () => {
@@ -180,7 +195,7 @@ check('ESPN column: missing odds read "—"; 0, small and near-100 values print 
   d2.standingsCheck[ids[2]].espnPlayoffPct = 99.96; d2.standingsCheck[ids[3]].espnPlayoffPct = 0.04; d2.standingsCheck[ids[4]].espnPlayoffPct = 100;
   delete d2.standingsCheck[ids[5]].espnPlayoffPct;
   const r = L.overviewModel({ ...m, data: d2 }).field.map(x => x.espn);
-  assert.deepStrictEqual(plain(r.slice(0, 6)), ['—', '0%', '99.96%', '0.04%', '100%', '—']);
+  assert.deepStrictEqual(plain(r.slice(0, 6)), ['—', '0%', '>99.9%', '<0.1%', '100%', '—']);   // UI8c R1: one decimal, near-0 and near-100 as <0.1% / >99.9%
 });
 check('expected-score standings equal base.projected (place, team, forecast record)', () => {
   assert.equal(om.expected.length, 12);
@@ -251,7 +266,7 @@ check('power rankings: columns, subtitle, rank, previous rank, trend, record, al
     assert.equal(r.prevRank, old.rank); assert.equal(r.delta, delta); assert.equal(r.trend, trendText(delta)); assert.equal(r.dir, dirText(delta));
     assert.equal(r.trendSpoken, delta > 0 ? 'up ' + delta : delta < 0 ? 'down ' + (-delta) : 'no change');
     assert.equal(r.record, `${t.wins}–${t.losses}${t.ties ? '–' + t.ties : ''}`); assert.equal(r.record, lit(rawTally[t.id]));
-    assert.equal(r.allPlay, 100 * t.allPlay); assert.equal(r.sorText, (t.sor >= 0 ? '+' : '') + t.sor.toFixed(2));
+    assert.equal(r.allPlay, 100 * t.allPlay); assert.equal(r.sorText, signedText(t.sor, 2));
     assert.equal(r.pf, t.pf); assert.equal(r.score, halfEven(t.power)); assert.equal(r.projectedRank, projected.find(x => x.id === t.id).rank);
   });
 });
@@ -295,7 +310,7 @@ check('weekly comparison with the pinned week-12 archive: records, PF added, ESP
     assert.equal(r.id, t.id); assert.equal(r.oldRecord, lit(oldT[t.id])); assert.equal(r.record, lit(rawTally[t.id]));
     assert.ok(Math.abs(r.pfAdded - (rawTally[t.id].pf - oldT[t.id].pf)) < 1e-9);
     assert.equal(r.then, a); assert.equal(r.now, b); assert.equal(r.delta, delta);
-    assert.equal(r.deltaText, delta == null ? '—' : (delta > 0 ? '+' : '') + delta.toFixed(1) + ' pp'); assert.equal(r.dir, dirText(delta));
+    assert.equal(r.deltaText, delta == null ? '—' : ppText(delta)); assert.equal(r.dir, dirText(delta));
   });
   assert.equal(typeof raw.sourceNotes[0], 'string'); assert.ok(raw.sourceNotes[0].length > 0);
   assert.equal(pm.note, raw.sourceNotes[0]);
@@ -309,7 +324,7 @@ check('weekly comparison edge cases: missing ESPN odds, unchanged and negative c
   const pm = L.priorComparisonModel(data, old2, ranking);
   assert.equal(pm.rows[0].deltaText, '—'); assert.equal(pm.rows[0].delta, null);
   if (data.standingsCheck[ids[1]].espnPlayoffPct != null) { assert.equal(pm.rows[1].deltaText, '0.0 pp'); assert.equal(pm.rows[1].dir, ''); }
-  if (data.standingsCheck[ids[2]].espnPlayoffPct != null) { assert.equal(pm.rows[2].deltaText, '-3.0 pp'); assert.equal(pm.rows[2].dir, 'down'); }
+  if (data.standingsCheck[ids[2]].espnPlayoffPct != null) { assert.equal(pm.rows[2].deltaText, '−3.0 pp'); assert.equal(pm.rows[2].dir, 'down'); }
   assert.equal(pm.note, 'Archived source snapshot.');
   const old3 = plain(old12); delete old3.sourceNotes;
   assert.equal(L.priorComparisonModel(data, old3, ranking).note, 'Archived source snapshot.');

@@ -74,6 +74,7 @@ function mkEnv({ season = mkSeason(), odds = mkOdds(), fo = mkFo(), team = 't3',
   const timers = [], listeners = [];
   const ctx = vm.createContext({ document: doc, Node: N, setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; },
     window: { addEventListener: (t, f) => listeners.push({ t, f }), removeEventListener: (t, f) => { const i = listeners.findIndex(x => x.t === t && x.f === f); if (i >= 0) listeners.splice(i, 1); } } });
+  vm.runInContext(read('number-format.js'), ctx, { filename: 'number-format.js' });   // UI8c: the slice's pct() and recText() read FFFL_FORMAT
   vm.runInContext(SRC, ctx, { filename: 'hybrid-preview.js (Home slice)' });
   const S = scenario ? mkScenario(games) : null;
   if (S) ctx.FFFL_HYBRID_SCENARIO = S;
@@ -256,7 +257,7 @@ check('3: a cached baseline is read at once (no timer, no second forecast); the 
   const env = mkEnv(); env.S.cache.add(env.ctx.st.input.data);
   assert.equal(tiles(env.build('season'))[3][0], '61.3%'); assert.deepEqual([env.timers.length, env.S.calls.shared], [0, 1]);
   const fmt = v => { const e = mkEnv({ games: [{ week: 3, a: 't3', b: 't4', pA: v, pB: 0 }] }); e.S.cache.add(e.ctx.st.input.data); return tiles(e.build('season'))[3][0]; };
-  assert.deepEqual([0, 0.05, 99.95, 100, 50].map(fmt), ['0%', '<0.1%', '>99.9%', '100%', '50.0%']);
+  assert.deepEqual([0, 0.04, 0.05, 99.95, 100, 50].map(fmt), ['0%', '<0.1%', '0.1%', '>99.9%', '100%', '50.0%']);   // UI8c R1: 0.05 rounds to 0.1; 0.04 and 99.95 still show <0.1% / >99.9%
 });
 check('3: a failed forecast shows "—" with the label "Win chance", is not retried for the same input, and a new input tries again; a missing game or a non-number is "—" too', () => {
   const env = mkEnv(); env.S.fail = true; const w = env.build('season'); env.fire();
@@ -512,6 +513,7 @@ function mountImpact(live, pre) {
   const H = { esc: escH, px: v => v.toFixed(1) + '%', n: v => v.toFixed(1), RUNS: { baseline: 20000 }, sharedBaseline: () => base, hasBaseline: () => true };
   const C = { innerHTML: '', replaceChildren() {} };
   const ctx = vm.createContext({ FFFL_HYBRID_SCENARIO: H, FFFL: { copy: o => ({ ...o }), forecast: () => pregame }, document: { createElement: () => ({ appendChild() {} }) }, setTimeout: f => { f(); return 0; } });
+  vm.runInContext(read('number-format.js'), ctx, { filename: 'number-format.js' });   // UI8c: the pp text and isFlat read FFFL_FORMAT
   vm.runInContext(impact, ctx, { filename: 'hybrid-impact.js' });
   ctx.FFFL_HYBRID_IMPACT.mount({ container: C, getInput: () => input }).open();
   return { html: C.innerHTML, I: ctx.FFFL_HYBRID_IMPACT };
@@ -534,7 +536,7 @@ check('10: when a change exists the table is shown as before (no note, no disclo
   assert.ok(html.includes('<div class="table-region" role="region" tabindex="0"') && html.includes('<table class="simple-table lg-table im-table">'));
   assert.deepEqual(tbodyNames(html).slice(0, 4), ['Team 5', 'Team 9', 'Team 1', 'Team 2']);
   assert.equal(tbodyNames(html).length, 12);
-  assert.ok(html.includes('+10.0 pp') && html.includes('-5.0 pp'));
+  assert.ok(html.includes('+10.0 pp') && html.includes('−5.0 pp'));   // UI8c R4: the real minus sign
   assert.ok(I.isFlat([{ diff: -0.04 }, { diff: 0 }]) && !I.isFlat([{ diff: 0 }, { diff: 0.06 }]) && !I.isFlat([]));
 });
 check('10 CSS: the note and the disclosure are scoped to #page-impact', () => {

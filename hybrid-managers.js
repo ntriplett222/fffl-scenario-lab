@@ -165,7 +165,7 @@
       departures: x.departures.length,
       trades: x.trades.length,
       sources: SOURCE_ORDER.map(k => ({ key: k, label: sourceLabel(k), points: sbs[k], text: Number.isFinite(sbs[k]) ? n(sbs[k]) + ' pts' : '—' })),
-      coverage: x.reportCard && Number.isFinite(x.reportCard.coveredWeight) ? x.reportCard.coveredWeight + '%' : '—',
+      coverage: x.reportCard && Number.isFinite(x.reportCard.coveredWeight) ? FFFL_FORMAT.pct(x.reportCard.coveredWeight) : '—',
       rosterWeek: w,
       roster: stints.filter(s => s.lastObservedWeek === w).map(s => ({ name: s.name, source: s.source, how: sourceLabel(s.source) })).sort((a, b) => a.name.localeCompare(b.name))
     };

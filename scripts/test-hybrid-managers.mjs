@@ -14,7 +14,7 @@ import { resolveTokens } from './css-tokens.mjs';
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
 const ctx = vm.createContext({});
-for (const f of ['engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-managers.js']) vm.runInContext(read(f), ctx, { filename: f });
+for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-managers.js']) vm.runInContext(read(f), ctx, { filename: f });
 const E = ctx.FFFL, S = ctx.FFFL_HYBRID_SCENARIO, M = ctx.FFFL_HYBRID_MANAGERS;
 const readJSON = f => JSON.parse(read('data/' + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another Object.prototype: compare as plain JSON (on BOTH sides)
@@ -64,7 +64,18 @@ check('input: pinned snapshot is week 13 of 14 with the ESPN overlay applied; fr
 
 // ---------------------------------------------------------------- independent expectations (own code, raw data, engine calls)
 const esc2 = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const pctText = x => x == null ? '—' : x === 0 ? '0%' : x === 100 ? '100%' : x < 0.1 ? '<0.1%' : x > 99.9 ? '>99.9%' : x.toFixed(1) + '%';
+// UI8c R1 (own code, not the module's): 1 decimal; exact 0 and 100 are bare; a value whose 1-decimal text is 0.0 or 100.0 shows <0.1% / >99.9%
+function pctText(x) {
+  if (x == null) return '—';
+  if (x === 0) return '0%';
+  if (x === 100) return '100%';
+  const t = x.toFixed(1);
+  if (Number(t) === 0) return '<0.1%';
+  if (t === '100.0') return '>99.9%';
+  return t + '%';
+}
+// UI8c R2 + R4: 1 decimal; a rounded zero has no sign; a negative uses U+2212
+const scoreText = x => { const t = x.toFixed(1); return Number(t) === 0 ? '0.0' : t.charAt(0) === '-' ? '−' + t.slice(1) : t; };
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 function tally(d) {                                                          // standings from the raw weeks
   const r = Object.fromEntries(d.teams.map(t => [t.id, { id: t.id, division: t.division, wins: 0, losses: 0, ties: 0, pf: 0, pa: 0 }]));
@@ -324,9 +335,9 @@ check('card figures for all 12 teams: acquisitions, departures, trades, points b
     assert.deepStrictEqual(plain(cm.sources.map(s => s.label)), ['Draft', 'Keeper', 'Waivers', 'Free agency', 'Trade', 'Unverified source']);
     for (const s of cm.sources) {
       assert.equal(s.points, x.summary.pointsBySource[s.key], t.id + ' ' + s.key);
-      assert.equal(s.text, x.summary.pointsBySource[s.key].toFixed(1) + ' pts', t.id + ' ' + s.key + ' text');
+      assert.equal(s.text, scoreText(x.summary.pointsBySource[s.key]) + ' pts', t.id + ' ' + s.key + ' text');
     }
-    const cov = x.reportCard && typeof x.reportCard.coveredWeight === 'number' ? x.reportCard.coveredWeight + '%' : '—';
+    const cov = x.reportCard && typeof x.reportCard.coveredWeight === 'number' ? pctText(x.reportCard.coveredWeight) : '—';
     assert.equal(cm.coverage, cov, t.id + ' coverage');
     assert.equal(cm.rosterWeek, 13); assert.equal(cm.week, 13); assert.equal(cm.stale, false);
     const want = x.stints.filter(s => s.lastObservedWeek === 13).map(s => ({ name: s.name, source: s.source, how: LABELS[s.source] }));

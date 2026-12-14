@@ -214,7 +214,7 @@ function expectedRank(scores, mine) {
 const BUTTON13 = ' <button type="button" class="fo-team" data-fo-week="13">Review lineup ›</button></p>';
 function weekLineFor(P, id, names) {
   const w = P.teams[id].weeks.at(-1), best = w.verifiedExit?.optimalPoints ?? w.optimalPoints;
-  const word = w.actual > w.opponentPoints ? 'Won' : w.actual < w.opponentPoints ? 'Lost' : 'Tied';
+  const word = w.actual > w.opponentPoints ? '<span class="ds-win">Won</span>' : w.actual < w.opponentPoints ? '<span class="ds-loss">Lost</span>' : '<span class="ds-tie">Tied</span>';   // UI8c: the outcome word is classed (unconditional)
   const rank = expectedRank(scoresOf(P, w.week), w.actual);
   const lead = `<p><strong>Week ${w.week}</strong> · ${word} ${n1(w.actual)}–${n1(w.opponentPoints)} to ${esc(names[w.opponent] || w.opponent)}${rank ? ' · ' + rank : ''} (${(w.allPlayExpectedWin * 100).toFixed(2)}% all-play)`;
   const bestText = Number.isFinite(best) ? ` · Best legal lineup ${n1(best)} pts (${n1(best - w.actual)} pts of hindsight upside)` : '';
@@ -250,18 +250,19 @@ async function weekCase(c, league) {
 }
 const otherId = IDS.find(k => k !== TEAM);
 const ddEsc = { ...D, teams: D.teams.map(t => t.id === OPP ? { ...t, name: 'Bob & "Co" <1>' } : t) };
+const WON = '<span class="ds-win">Won</span>', LOST = '<span class="ds-loss">Lost</span>', TIED = '<span class="ds-tie">Tied</span>';   // UI8c: classed outcome word, raw HTML compared
 const CASES = [
-  { key: 'win, rank 1', mine: 200, opp: 100, others: lo(11), lead: 'Won 200.0–100.0 to', rank: 'highest score of the week' },
-  { key: 'loss, last rank', mine: 10, opp: 100.5, others: lo(11), lead: 'Lost 10.0–100.5 to', rank: 'lowest score of the week' },
-  { key: 'tie, third', mine: 120, opp: 120, others: [130, 125, 90, 91, 92, 93, 94, 95, 96, 97, 98], lead: 'Tied 120.0–120.0 to', rank: '3rd-highest of 12 scores this week' },
-  { key: 'shared rank', mine: 120, opp: 99.5, others: [130, 125, 120, 90, 91, 92, 93, 94, 95, 96, 97], lead: 'Won 120.0–99.5 to', rank: 'tied for 3rd-highest of 12 scores this week' },
-  { key: 'shared top', mine: 200, opp: 100, others: [200, ...lo(10)], lead: 'Won 200.0–100.0 to', rank: 'tied for highest score of the week' },
-  { key: 'shared bottom', mine: 50, opp: 80, others: [50, ...lo(10)], lead: 'Lost 50.0–80.0 to', rank: 'tied for lowest score of the week' },
-  { key: 'another team has a null score', mine: 200, opp: 100, others: [null, ...lo(10)], lead: 'Won 200.0–100.0 to', rank: '' },
-  { key: 'another team has no week-13 entry', mine: 200, opp: 100, others: lo(11), mut: P => { P.teams[otherId].weeks[12].week = 99; }, lead: 'Won 200.0–100.0 to', rank: '' },
+  { key: 'win, rank 1', mine: 200, opp: 100, others: lo(11), lead: WON + ' 200.0–100.0 to', rank: 'highest score of the week' },
+  { key: 'loss, last rank', mine: 10, opp: 100.5, others: lo(11), lead: LOST + ' 10.0–100.5 to', rank: 'lowest score of the week' },
+  { key: 'tie, third', mine: 120, opp: 120, others: [130, 125, 90, 91, 92, 93, 94, 95, 96, 97, 98], lead: TIED + ' 120.0–120.0 to', rank: '3rd-highest of 12 scores this week' },
+  { key: 'shared rank', mine: 120, opp: 99.5, others: [130, 125, 120, 90, 91, 92, 93, 94, 95, 96, 97], lead: WON + ' 120.0–99.5 to', rank: 'tied for 3rd-highest of 12 scores this week' },
+  { key: 'shared top', mine: 200, opp: 100, others: [200, ...lo(10)], lead: WON + ' 200.0–100.0 to', rank: 'tied for highest score of the week' },
+  { key: 'shared bottom', mine: 50, opp: 80, others: [50, ...lo(10)], lead: LOST + ' 50.0–80.0 to', rank: 'tied for lowest score of the week' },
+  { key: 'another team has a null score', mine: 200, opp: 100, others: [null, ...lo(10)], lead: WON + ' 200.0–100.0 to', rank: '' },
+  { key: 'another team has no week-13 entry', mine: 200, opp: 100, others: lo(11), mut: P => { P.teams[otherId].weeks[12].week = 99; }, lead: WON + ' 200.0–100.0 to', rank: '' },
   { key: 'own score null', mine: null, opp: 100, others: lo(11), lead: 'Result unavailable vs', rank: '' },
-  { key: 'opponent id without a team name', mine: 200, opp: 100, others: lo(11), mut: P => { P.teams[TEAM].weeks[12].opponent = 'zzz'; }, lead: 'Won 200.0–100.0 to', rank: 'highest score of the week', name: 'zzz' },
-  { key: 'opponent name is escaped', mine: 200, opp: 100, others: lo(11), dd: ddEsc, lead: 'Won 200.0–100.0 to', rank: 'highest score of the week', name: 'Bob &amp; &quot;Co&quot; &lt;1&gt;' }
+  { key: 'opponent id without a team name', mine: 200, opp: 100, others: lo(11), mut: P => { P.teams[TEAM].weeks[12].opponent = 'zzz'; }, lead: WON + ' 200.0–100.0 to', rank: 'highest score of the week', name: 'zzz' },
+  { key: 'opponent name is escaped', mine: 200, opp: 100, others: lo(11), dd: ddEsc, lead: WON + ' 200.0–100.0 to', rank: 'highest score of the week', name: 'Bob &amp; &quot;Co&quot; &lt;1&gt;' }
 ];
 const WK = {};
 for (const c of CASES) WK[c.key] = await weekCase(c);
@@ -294,8 +295,8 @@ check('3 Week line, opponent name: names[opponent] when there is one (escaped), 
   }
 });
 check('3 Week line, ordinals: 2nd-11th of 12 scores, and 11th, 12th, 13th, 21st, 22nd, 23rd of 24 scores (a league of 24 teams built from the pinned data)', () => {
-  for (const p of Object.keys(ORDS12)) assert.ok(live(ORD_HTML['12:' + p]).includes(lineLit('Won 150.0–100.0 to', OPPN, ORDS12[p] + '-highest of 12 scores this week')), '12 teams, place ' + p);
-  for (const p of Object.keys(ORDS24)) assert.ok(live(ORD_HTML['24:' + p]).includes(lineLit('Won 150.0–100.0 to', OPPN, ORDS24[p] + '-highest of 24 scores this week')), '24 teams, place ' + p);
+  for (const p of Object.keys(ORDS12)) assert.ok(live(ORD_HTML['12:' + p]).includes(lineLit(WON + ' 150.0–100.0 to', OPPN, ORDS12[p] + '-highest of 12 scores this week')), '12 teams, place ' + p);
+  for (const p of Object.keys(ORDS24)) assert.ok(live(ORD_HTML['24:' + p]).includes(lineLit(WON + ' 150.0–100.0 to', OPPN, ORDS24[p] + '-highest of 24 scores this week')), '24 teams, place ' + p);
   for (const p of Object.keys(ORDS12)) assert.equal(ordinal(+p), ORDS12[p], 'the test\'s own ordinal helper agrees');
   for (const p of Object.keys(ORDS24)) assert.equal(ordinal(+p), ORDS24[p]);
 });

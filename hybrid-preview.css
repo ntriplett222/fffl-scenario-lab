@@ -903,3 +903,9 @@ tr.focused .fo-team[data-fo-team],.fo-award.focused .fo-team[data-fo-team]:only-
 .pv-metric b.ds-win{color:var(--teal)}
 .pv-metric b.ds-loss{color:var(--red)}
 .pv-metric b.ds-tie{color:var(--muted)}
+
+/* ===== FFFL-UI8c · number rules ===== */
+/* Tabular figures for the tiles and lists that show formatted numbers and do not already have them (tables, the Front Office tiles and grades, .pv-score, .pv-odds, .wi-stat b and the odds lists are set elsewhere): the Managers and mini tiles, the award value, the points total, the swap rows and the grade header figure. */
+.pv-metric b,.mini-stats strong,.fo-award-value,.fo-total,.fo-swap b,.fo-grade-head strong{font-variant-numeric:tabular-nums}
+/* Shared-lead award: the focus team's button is teal and bold. The module sets ds-team-focus on the matching team button of every award; this has five classes, as many as the older focus rule that matches only a single leader, and the same flag, so it wins the plain team-button rule above. */
+.fo-award.focused .fo-team[data-fo-team].ds-team-focus{color:var(--teal)!important;font-weight:700!important}
