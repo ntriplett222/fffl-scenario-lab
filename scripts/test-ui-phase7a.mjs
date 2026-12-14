@@ -10,6 +10,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
@@ -20,7 +21,7 @@ function check(name, fn) {
   catch (e) { failed++; console.log('FAIL ' + name + ': ' + (e && e.message ? e.message.split('\n')[0] : e)); }
 }
 
-const js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
+const js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 const between = (a, b) => { const i = js.indexOf(a); assert.ok(i >= 0, 'found ' + a); const j = js.indexOf(b, i); assert.ok(j > i, 'found ' + b); return js.slice(i, j); };
 const MINUS = '−';
 

@@ -11,6 +11,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readBuf = f => fs.readFileSync(path.join(app, f));
@@ -149,7 +150,7 @@ check('no "hybrid preview" or preview tag in the page: title, markup, noscript t
   assert.ok(/<title>FFFL Scenario Lab<\/title>/.test(visible), 'static title');
   assert.equal(/hybrid preview/i.test(visible), false, 'index.html text');
   assert.equal(/preview-tag/.test(visible), false, 'tag markup');
-  assert.equal(/preview-tag/.test(read('hybrid-preview.css')), false, 'tag CSS');
+  assert.equal(/preview-tag/.test(resolveTokens(read('hybrid-preview.css'))), false, 'tag CSS');
   assert.ok(/<noscript>[\s\S]*?<\/noscript>/.test(visible) && !/preview/i.test(visible.match(/<noscript>[\s\S]*?<\/noscript>/)[0]), 'noscript text');
 });
 check('page titles are "<view> · FFFL Scenario Lab" for all 22 pages; no "hybrid preview" in any string of the scripts', () => {

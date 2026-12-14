@@ -16,6 +16,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
@@ -383,7 +384,7 @@ check('scenario module (vm, fake DOM): picks carried over a same-snapshot switch
 });
 
 // ---------------------------------------------------------------- static checks of the preview files
-const html = read('index.html'), js = read('hybrid-preview.js'), css = read('hybrid-preview.css'), jsCode = code(js), dataCode = code(read('hybrid-data.js'));
+const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css')), jsCode = code(js), dataCode = code(read('hybrid-data.js'));
 // Front Office on an imported snapshot (app.js:32, :34 pass the preview flag; hybrid-frontoffice.js is frozen and always passes false): the helpers of hybrid-preview.js run in a vm.
 check('Front Office after an import: the module is opened with the preview flag and no grade card is added; a published or archived input uses the normal path', () => {
   const i = js.indexOf('function previewInput()'), j = js.indexOf('function wireRefresh()');

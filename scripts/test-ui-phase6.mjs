@@ -9,6 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readBuf = f => fs.readFileSync(path.join(app, f));
@@ -22,7 +23,7 @@ function check(name, fn) {
   catch (e) { failed++; console.log('FAIL ' + name + ': ' + (e && e.message ? e.message.split('\n')[0] : e)); }
 }
 
-const html = read('index.html'), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
+const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 const KEY = 'fffl-hybrid-preview-v1';
 const attrs = s => Object.fromEntries([...s.matchAll(/([\w-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const MINUS = '−';

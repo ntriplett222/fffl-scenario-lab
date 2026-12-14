@@ -12,6 +12,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readBuf = f => fs.readFileSync(path.join(app, f));
@@ -27,7 +28,7 @@ function check(name, fn) {
 
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
 const FO_SHA = '4b063e8d28cb4f5d98b12ec3c172213b81424cfe07b72c32ed56a4350f4247cf';
-const js = read('hybrid-preview.js'), css = read('hybrid-preview.css'), fo = read('front-office.js'), tracker = read('odds-tracker.js'), mgr = read('hybrid-managers.js');
+const js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css')), fo = read('front-office.js'), tracker = read('odds-tracker.js'), mgr = read('hybrid-managers.js');
 const MINUS = '−', EN = '–', EM = '—';
 
 const between = (a, b) => { const i = js.indexOf(a); assert.ok(i >= 0, 'found ' + a); const j = js.indexOf(b, i); assert.ok(j > i, 'found ' + b); return js.slice(i, j); };

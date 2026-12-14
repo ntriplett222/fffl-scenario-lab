@@ -11,6 +11,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
@@ -260,7 +261,7 @@ check('impactModel cell rules on crafted inputs: dashes, tiny and exact percenta
 });
 
 // ---------------------------------------------------------------- static checks of the preview files
-const html = read('index.html'), js = read('hybrid-preview.js'), css = read('hybrid-preview.css');
+const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 check('nav (UI2, seven groups): the short labels, every kept id, href and data-views; Trends, Rankings, Results, Managers and Original app are no longer nav items; the aria-label keeps the full names', () => {
   assert.ok(html.includes('<a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact">Playoffs</a>'), 'Playoffs');
   assert.ok(!html.includes('id="nav-trends"') && html.includes('<a class="button" id="sub-trends" data-view="trends" href="index.html#trends">Playoff Trends</a>'), 'Trends is a Playoffs chip');
