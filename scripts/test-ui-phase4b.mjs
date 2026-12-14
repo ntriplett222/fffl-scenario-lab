@@ -887,9 +887,9 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     'front-office.js': '4b063e8d28cb4f5d98b12ec3c172213b81424cfe07b72c32ed56a4350f4247cf', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
     'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
     'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': 'b730d92e8374c80eec24cd2b1b630ff0bb7e902fb233eff101ad58ca7ef8ad80',
-    'hybrid-league.js': 'eae0086fee1b42b5f48f79bc44bb4cff1a10b34a046aa356a8fbb0e845ebe1c9',   // UI5 changes hybrid-scenario.js on purpose: its pin (861838b2...) is dropped here; test-ui-phase5.mjs covers the file
-    'hybrid-impact.js': '8ee9e7c9578c12300b4e8b3d64ee5fcdc2016c8bb1e532645ed31af0cce9aaf4', 'hybrid-data.js': 'bef4d9fa0e9d63c4a0ba56526d27a85c76a70decd1eef3316a67b65b8082543c',
-    'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de', 'hybrid-managers.js': '20f6807723ac57c92a5f03f2146cec526d4243648eb999cabaf9f3f347d57808'
+    'hybrid-league.js': 'bdcd947787c97451064502df8e1f56e0a1eaf6d62c53b286012e061ffee9b078',   // UI5 changes hybrid-scenario.js on purpose: its pin (861838b2...) is dropped here; test-ui-phase5.mjs covers the file. UI8b 3, 4 re-pin league, impact, data and managers (old pins eae0086f, 8ee9e7c9, bef4d9fa, 20f68077)
+    'hybrid-impact.js': '4f3dad1a6b7f96932cb3b318586e8c16324330334e3af39e2973485790addda9', 'hybrid-data.js': '7081846174e672f0e3dbfe6790eca25e25548ab9c3f0dbe1bd885428aecf5dbe',
+    'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de', 'hybrid-managers.js': 'b9705c71891eae225920d969354a39e09a0c455002deb88f0204045e15f451a0'
   };
   const OPTIONAL = {
     'README.md': '9bdb974d7d8244227a30deef8326e45552bb0c61af07e1fd1262c27809d86d04', '.github/workflows/espn-publish.yml': '40f9359a1461119f515a68f93a25b4499e87a6e3d3c49d03d6f04644e7e723a8',

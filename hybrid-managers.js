@@ -188,6 +188,11 @@
     };
     const q = sel => C.querySelector(sel);
     const metric = (a, b) => `<div class="pv-metric"><b>${esc(a)}</b><span>${esc(b)}</span></div>`;
+    // UI8b designs 3 and 4: class names only. A streak that starts with W, L or T takes the win, loss or tie colour (its text is unchanged); a team name in a table cell or a card title is .ds-team, and .ds-team-focus marks the focus team.
+    const streakClass = s => { const c = String(s).charAt(0); return c === 'W' ? 'ds-win' : c === 'L' ? 'ds-loss' : c === 'T' ? 'ds-tie' : ''; };
+    const streakCell = s => streakClass(s) ? `<span class="${streakClass(s)}">${esc(s)}</span>` : esc(s);
+    const streakMetric = s => `<div class="pv-metric"><b${streakClass(s) ? ` class="${streakClass(s)}"` : ''}>${esc(s)}</b><span>Streak</span></div>`;
+    const teamClass = id => 'ds-team' + (id === S.focus ? ' ds-team-focus' : '');
     function message(text) {
       const s = document.createElement('section'), p = document.createElement('p');
       s.className = 'panel hybrid-card pv-panel'; p.textContent = text; s.appendChild(p);
@@ -215,8 +220,8 @@
       const body = rows.map(r => {
         const mine = r.id === S.focus;
         return `<tr class="${mine ? 'focused' : ''}"><td><input type="checkbox" data-compare="${esc(r.id)}" data-fid="cmp:${esc(r.id)}" aria-label="Compare ${esc(r.name)}"${S.selected.has(r.id) ? ' checked' : ''}></td>` +
-          `<td class="pos">#${r.place}</td><td>${esc(r.name)}${mine ? ' <span class="pv-chip">Focus</span>' : ''}</td><td class="pv-muted">${esc(r.manager)}</td>` +
-          `<td>${esc(r.division)}</td><td>${esc(r.record)}</td><td>${esc(n(r.pf))}</td><td>${esc(n(r.pa))}</td><td>${esc(r.streak)}</td><td class="pv-odds">${r.oddsText}</td></tr>`;
+          `<td class="pos">#${r.place}</td><td><span class="${teamClass(r.id)}">${esc(r.name)}</span>${mine ? ' <span class="pv-chip">Focus</span>' : ''}</td><td class="pv-muted">${esc(r.manager)}</td>` +
+          `<td>${esc(r.division)}</td><td>${esc(r.record)}</td><td>${esc(n(r.pf))}</td><td>${esc(n(r.pa))}</td><td>${streakCell(r.streak)}</td><td class="pv-odds">${r.oddsText}</td></tr>`;
       }).join('');
       return `<div class="table-region" role="region" tabindex="0" aria-label="${esc(TEXT.tableTitle)}"><table class="simple-table lg-table mg-table"><caption class="pv-sr">${esc(TEXT.tableCaption)}</caption>` +
         `<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="pv-small">${esc(TEXT.seedNote)}</p>`;
@@ -249,8 +254,8 @@
           `<p>Evidence coverage <strong>${esc(cm.coverage)}</strong></p>` +
           `<h4>Roster</h4><p class="pv-small">${esc(rosterNote(cm.rosterWeek))}</p>${rosterHtml(cm, r.name)}`;
       }
-      return `<article class="mg-card"><h3>${esc(r.name)}</h3><p class="pv-small">${esc(r.division)} division · Manager: ${esc(r.manager)}</p>` +
-        `<div class="pv-metrics mg-stats">${metric(r.record, 'Record')}${metric(n(r.pf), 'Points for')}${metric(r.streak, 'Streak')}${metric('#' + r.seed, 'Seed today')}${metric('#' + r.place, 'Projected place')}</div>` +
+      return `<article class="mg-card"><h3 class="${teamClass(r.id)}">${esc(r.name)}</h3><p class="pv-small">${esc(r.division)} division · Manager: ${esc(r.manager)}</p>` +
+        `<div class="pv-metrics mg-stats">${metric(r.record, 'Record')}${metric(n(r.pf), 'Points for')}${streakMetric(r.streak)}${metric('#' + r.seed, 'Seed today')}${metric('#' + r.place, 'Projected place')}</div>` +
         `<div class="action-row mg-links">${TEXT.cardLinks.map(([v, label]) => `<button type="button" class="button" data-mg-go="${v}" data-team="${esc(r.id)}" data-fid="go:${v}:${esc(r.id)}">${esc(label)}</button>`).join('')}</div>` +
         status + `<details class="pv-details" data-mg-details="${esc(r.id)}"${S.open.has(r.id) ? ' open' : ''}><summary data-fid="sum:${esc(r.id)}">${esc(TEXT.breakdown)}</summary>${body}</details></article>`;
     }
@@ -316,6 +321,12 @@
     function focusChanged(id) {
       S.focus = id;
       if (S.built) updateTable();   // the highlighted row follows the team focus
+      // The cards are not drawn again on a focus change: the focus mark (UI8b design 3) on each card title is moved in place; a card is found by its details element.
+      const cards = S.built ? q('#mgCards') : null;
+      if (cards && typeof cards.querySelectorAll === 'function') cards.querySelectorAll('.mg-card').forEach(c => {
+        const d = c.querySelector('[data-mg-details]'), h = c.querySelector('h3');
+        if (d && h) h.classList.toggle('ds-team-focus', d.dataset.mgDetails === id);
+      });
     }
 
     // ---- events ----

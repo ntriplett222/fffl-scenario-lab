@@ -415,7 +415,7 @@ check('hybrid-managers.js: no manager-identity field is named, and nothing is st
   assert.ok(!/front-office\.js"|FFFL_FRONT_OFFICE/.test(src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')), 'does not load or mount front-office.js');
 });
 check('hybrid-managers.js: the table cells are all escaped; only static markup reaches innerHTML unescaped', () => {
-  assert.ok(src.includes('esc(r.name)') && src.includes('esc(r.division)') && src.includes('esc(r.record)') && src.includes('esc(r.streak)'));
+  assert.ok(src.includes('esc(r.name)') && src.includes('esc(r.division)') && src.includes('esc(r.record)') && src.includes('streakCell(r.streak)') && src.includes('${esc(s)}</span>') && src.includes(': esc(s);'));   // UI8b 4: the streak cell goes through streakCell, which still escapes the text (in the coloured span and in the plain case)
   assert.ok(src.includes('esc(cm.coverage)') && src.includes('esc(r.name)') && src.includes('esc(r.how)'));
 });
 const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));

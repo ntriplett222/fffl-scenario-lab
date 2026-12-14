@@ -81,7 +81,9 @@ check('TEXT: every static string appears verbatim in app.js (:31, :16, :60) and 
 const escHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const decode = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const textOf = html => decode(html.replace(/<[^>]*>/g, ''));   // textContent: tags removed, entities decoded
-const cellsOf = html => [...html.matchAll(/<(th|td)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(m => decode(m[2]));
+// UI8b 3: a team-name cell is wrapped as one <span class="ds-team"> (or "ds-team ds-team-focus") holding the whole cell text; the wrapper is taken off so the cell text is compared as before. Any other markup in a cell is kept and compared exactly.
+const unTeam = inner => inner.replace(/^<span class="ds-team(?: ds-team-focus)?">([^<]*)<\/span>$/, '$1');
+const cellsOf = html => [...html.matchAll(/<(th|td)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(m => decode(unTeam(m[2])));
 const one = x => Number(x).toFixed(1);
 const dash = v => v == null ? '—' : one(v);
 const LOCAL = 'Local imports are validated and affect only this tab. To publish to everyone, commit the validated snapshot to the GitHub repository using the included import script. Refresh restores the published version.';

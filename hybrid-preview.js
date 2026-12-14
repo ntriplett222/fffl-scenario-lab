@@ -465,6 +465,12 @@
     add(t, body); add(wrap, t);
     return wrap;
   }
+  // UI8b design 3: a team name in a table cell is a span with class ds-team (and ds-team-focus for the header's focus team); the cell text, including " (focus)", is unchanged.
+  function teamCell(t) {
+    var isFocus = t.id === ui.team, td = el('td');
+    add(td, el('span', 'ds-team' + (isFocus ? ' ds-team-focus' : ''), t.name), isFocus ? ' (focus)' : null);
+    return td;
+  }
   function spotlight() {
     var t = team(), o = oddsFor(t.id), c = el('div');
     if (!o) {
@@ -493,7 +499,7 @@
         add(play, add(b, f), pct(o.play));
       } else play.textContent = '—';
       return { focused: t.id === ui.team, cut: !t.inField && i > 0 && ord[i - 1].inField,
-        cells: [String(t.seed), t.name + (t.id === ui.team ? ' (focus)' : ''), recText(t), t.pf.toFixed(1), play, o && o.bye > 0 ? pct(o.bye) : '—'] };
+        cells: [String(t.seed), teamCell(t), recText(t), t.pf.toFixed(1), play, o && o.bye > 0 ? pct(o.bye) : '—'] };
     });
     cap = 'Seeds after week ' + st.season.completedWeek + ' (record, then points for)' + (o0 ? '; odds from the latest published poll (week ' + o0.week + ')' : '') + '.' +
       (field > 0 && field < ord.length ? ' The line under seed ' + field + ' is the playoff cutoff: seeds below it are outside the field.' : '');
@@ -505,7 +511,7 @@
   // UI7a design 3: the Front Office card is top-aligned in its grid row (class fo-card, see the CSS) instead of stretching to the taller card beside it.
   function frontOfficeCard(text) {
     var c = card('Front Office', p(text || 'Manager report card, draft and keeper returns, roster moves, lineup review, leaderboard and awards stay available all year.'),
-      actions(a('Report card', L.office, 'button primary'), a('Leaderboard', L.leaderboard, 'button'), a('League awards', L.awards, 'button')));
+      actions(a('Report card', L.office, 'button'), a('Leaderboard', L.leaderboard, 'button'), a('League awards', L.awards, 'button')));
     c.className += ' fo-card';
     return c;
   }
@@ -524,7 +530,7 @@
         ' Gap is your total minus theirs. Win chance is from the 20,000-run forecast, the same number as the matchup watch on Playoff picture.'));
       winBegin({ input: st.input, team: t.id, opp: oppId, week: wk.week, value: wv, label: wl });
     }
-    return card('Next game and lineup', c, actions(a('Rooting guide', L.rooting, 'button primary'), a('Lineups', L.lineups, 'button')));
+    return card('Next game and lineup', c, actions(a('Rooting guide', L.rooting, 'button'), a('Lineups', L.lineups, 'button')));
   }
   // UI7a design 3: Gap = your projected starters minus theirs, one decimal, a real minus sign (U+2212) and a plus for a lead; "—" when either total is missing; 0.0 carries no sign.
   function gapText(pr, mine, theirs) {
@@ -587,7 +593,7 @@
     return card('Schedule luck', c, actions(a('Skill & opportunity', L.opportunity, 'button')));   // UI7a design 1: Schedule luck is the hero's button in this phase
   }
   // `extra` (optional) is a node placed between the text and the buttons.
-  function linkCard(title, text, links, extra) { return card(title, p(text), extra, actions.apply(null, links.map(function (l, i) { return a(l[0], l[1], i ? 'button' : 'button primary'); }))); }
+  function linkCard(title, text, links, extra) { return card(title, p(text), extra, actions.apply(null, links.map(function (l, i) { return a(l[0], l[1], 'button'); }))); }
   // UI7a design 4: Roster depth shows the focus team's weeksWithoutBackup for QB, K and D/ST (the position names in data/front-office.json teams[id].assessment.depth[]) as
   // "<n> of <weeksCovered> weeks without a backup"; one link to Skill & opportunity; without usable data the text is a one-line unavailable note.
   var DEPTH_POS = ['QB', 'K', 'D/ST'];
@@ -928,7 +934,8 @@
     if (!Im || !Im.mount || !globalThis.FFFL || !globalThis.FFFL_ODDS) { impactMessage('The Live impact module (engine.js, hybrid-scenario.js and hybrid-impact.js) could not be loaded. Open Live impact in the original app instead.'); return; }
     impact = Im.mount({
       container: $('impact'),
-      getInput: function () { return st.input; }
+      getInput: function () { return st.input; },
+      getFocus: function () { return ui.team; }   // UI8b design 3: the focus team's name gets ds-team-focus
     });
     if (ui.view === 'impact') impact.open();
   }
@@ -948,6 +955,7 @@
     dataView = D.mount({
       container: $('updates'),
       getInput: function () { return st.input; },
+      getFocus: function () { return ui.team; },   // UI8b design 3: the focus team's name gets ds-team-focus
       onArchive: archiveSwitch,   // FFFL-03e: the archive select; this file fetches and switches
       onImport: importSwitch      // FFFL-03e: Preview weekly JSON hands over the parsed file
     });
@@ -1088,6 +1096,8 @@
     if (ported) ported.focusChanged(id);
     if (league) league.focusChanged(id);
     if (managers) managers.focusChanged(id);
+    if (impact && typeof impact.focusChanged === 'function') impact.focusChanged(id);   // UI8b design 3: moves ds-team-focus in place
+    if (dataView && typeof dataView.focusChanged === 'function') dataView.focusChanged(id);   // UI8b design 3: same for the Data & Settings tables
     if (front) frontFocusChanged(id);
   }
   function setupTeams() {
