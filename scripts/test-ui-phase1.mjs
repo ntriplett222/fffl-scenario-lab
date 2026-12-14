@@ -172,7 +172,7 @@ check('1.10 index.html: "League awards" in the sub-nav and the original-app link
   assert.ok(index.includes('Metric help (FFFL-04a, choice B1), unchanged'), 'metric-help.js really is unchanged');
 });
 check('1.10 hybrid-preview.js: one label per destination in the Home links and PAGE.foawards', () => {
-  for (const s of ["a('Report card', L.office, 'button primary')", "a('Leaderboard', L.leaderboard, 'button')", "a('League awards', L.awards, 'button')",
+  for (const s of ["a('Report card', L.office, 'button')", "a('Leaderboard', L.leaderboard, 'button')", "a('League awards', L.awards, 'button')",
     "a('Lineups', L.lineups, 'button')",
     "['Playoff picture', L.overview], ['What-If', L.whatif]", "['Schedule & paths', L.schedule], ['Team outlook', L.team]",
     "['Draft & keepers', L.draft], ['Roster moves', L.moves]", "['Report card', L.office], ['Schedule luck', L.luck]",

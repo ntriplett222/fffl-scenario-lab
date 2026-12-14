@@ -1,11 +1,11 @@
 // FFFL-UI8a host test: UI handoff Phase 8, part a (design tokens in hybrid-preview.css, no visual change).
-//   1 resolving the tokens gives back today's stylesheet byte for byte (sha256);
+//   1 resolving the tokens leaves no var(--ds- in the text (the old byte-for-byte sha256 pin of 8a is retired by UI8b 5);
 //   2 the token block: first in the file, one heading, one :root rule, every token defined once, names, literal values, each token used, every --ds- name in use defined;
 //   3 coverage of design 2, re-implemented here (not the Python tool): outside the exclusions no colour, font-size length (direct arguments of clamp/min/max included),
 //     non-zero radius or positive margin/padding/gap length is literal; the excluded kinds (colours in ::backdrop rules included: they stay literal by the user's decision,
 //     the one ::backdrop rule holds #02090dd9) are counted and printed; the analyser itself runs on crafted CSS;
 //   4 resolveTokens (scripts/css-tokens.mjs) on crafted input;
-//   5 the 18 existing tests that read hybrid-preview.css now read it through resolveTokens (their source text is scanned).
+//   5 the 19 tests (the 18 existing ones and test-ui-phase8b.mjs) that read hybrid-preview.css now read it through resolveTokens (their source text is scanned).
 // Run from app/:  node scripts/test-ui-phase8a.mjs
 // Node built-ins only (plus ./css-tokens.mjs). One PASS line per check; exit code 1 on any failure. What needs a browser (identical computed styles) is left to the operator (N5).
 import fs from 'node:fs';
@@ -31,7 +31,6 @@ function check(name, fn) {
   catch (e) { failed++; console.log('FAIL ' + name + ': ' + (e && e.message ? e.message.split('\n')[0] : e)); }
 }
 
-const ORIGINAL_SHA = 'd670c50ddff9e0b0af7f84df6fabf7b2a3bd536e4094a60d5855b14340010bd5';   // hybrid-preview.css at advisor-core b9a3482 (upstream 40eed03e)
 const HEAD = '/* ===== FFFL-UI8a · design tokens ===== */';
 const OPEN = HEAD + '\n:root{\n';
 const NAME_RE = /^--ds-(color|fs|space|radius)-[a-z0-9-]+$/;
@@ -248,10 +247,10 @@ let coverageCache = null;
 const coverage = () => coverageCache || (coverageCache = computeCoverage(theBlock().rest));
 
 // ================================================================ 1 the textual proof
-check('resolveTokens(hybrid-preview.css) is byte-identical to the stylesheet before the tokens (sha256 d670c50d...)', () => {
-  assert.notEqual(sha256(RAW), ORIGINAL_SHA, 'the file on disk has tokens, so it differs from the old one: its sha256 is ' + sha256(RAW));
+check('resolveTokens(hybrid-preview.css) leaves no var(--ds-: the file on disk has tokens, the resolved text has none (UI8b 5: the d670c50d pin is retired)', () => {
+  assert.ok(RAW.includes('var(--ds-'), 'the file on disk uses the tokens: its sha256 is ' + sha256(RAW));
   const resolved = resolveTokens(RAW);
-  eq(sha256(resolved), ORIGINAL_SHA, 'sha256 of resolveTokens(hybrid-preview.css), ' + resolved.length + ' characters');
+  assert.ok(!resolved.includes('var(--ds-'), 'no var(--ds- is left after resolving: first at offset ' + resolved.indexOf('var(--ds-') + ', ' + resolved.length + ' characters');
   assert.ok(!resolved.includes('--ds-'), 'no --ds- text is left: first at offset ' + resolved.indexOf('--ds-'));
   assert.ok(!resolved.includes('FFFL-UI8a'), 'the block heading is gone: FFFL-UI8a first at offset ' + resolved.indexOf('FFFL-UI8a'));
 });
@@ -457,15 +456,15 @@ check('resolveTokens is a pure function: the same input gives the same output tw
 
 // ================================================================ 5 the existing tests read the stylesheet through resolveTokens
 const TESTS = ['test-ui-phase1.mjs', 'test-ui-phase2.mjs', 'test-ui-phase3.mjs', 'test-ui-phase4a.mjs', 'test-ui-phase4b.mjs', 'test-ui-phase5.mjs', 'test-ui-phase6.mjs',
-  'test-ui-phase7a.mjs', 'test-ui-phase7b.mjs', 'test-ui-phase7c.mjs', 'test-ui-ux1.mjs', 'test-hybrid-data.mjs', 'test-hybrid-theme.mjs', 'test-hybrid-impact.mjs',
+  'test-ui-phase7a.mjs', 'test-ui-phase7b.mjs', 'test-ui-phase7c.mjs', 'test-ui-phase8b.mjs', 'test-ui-ux1.mjs', 'test-hybrid-data.mjs', 'test-hybrid-theme.mjs', 'test-hybrid-impact.mjs',
   'test-hybrid-switch.mjs', 'test-hybrid-managers.mjs', 'test-hybrid-league.mjs', 'test-hybrid-release.mjs'];
 const IMPORT_LINE = "import { resolveTokens } from './css-tokens.mjs';";
 const READS = /\b(?:read|readBuf)\(\s*['"]hybrid-preview\.css['"]/g;
 const FS_READS = /readFileSync\([^)]*hybrid-preview\.css/g;
 const WRAPPED = /\bresolveTokens\(\s*read\(\s*'hybrid-preview\.css'\s*\)\s*\)/g;
-check('the 18 listed tests are exactly the test-*.mjs files in scripts/ that read hybrid-preview.css', () => {
-  eq(TESTS.length, 18, 'tests listed');
-  eq(new Set(TESTS).size, 18, 'distinct names in the list (no name twice)');
+check('the 19 listed tests are exactly the test-*.mjs files in scripts/ that read hybrid-preview.css (test-ui-phase8b.mjs added by UI8b 5)', () => {
+  eq(TESTS.length, 19, 'tests listed');
+  eq(new Set(TESTS).size, 19,'distinct names in the list (no name twice)');
   const found = fs.readdirSync(path.join(app, 'scripts'))
     .filter(f => /^test-.*\.mjs$/.test(f) && f !== 'test-ui-phase8a.mjs')
     .filter(f => { const s = read('scripts/' + f); return /\b(?:read|readBuf)\(\s*['"]hybrid-preview\.css['"]/.test(s) || /readFileSync\([^)]*hybrid-preview\.css/.test(s); })

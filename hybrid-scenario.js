@@ -273,7 +273,8 @@
     };
     const $ = id => document.getElementById(id);
     const team = id => S.data.teams.find(t => t.id === id), name = id => esc(team(id).name);
-    const link = id => `<button type="button" class="pv-link" data-team="${esc(id)}">${name(id)}</button>`;
+    const link = id => `<button type="button" class="pv-link ds-team${id === S.watch ? ' ds-team-focus' : ''}" data-team="${esc(id)}">${name(id)}</button>`;
+    const teamText = id => `<b class="ds-team${id === S.watch ? ' ds-team-focus' : ''}">${name(id)}</b>`;
     const metric = (a, b) => `<div class="pv-metric"><b>${a}</b><span>${b}</span></div>`;
     const panel = (title, body, sub = '') => `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${title}</h2>${sub ? `<p>${sub}</p>` : ''}${body}</section>`;
 
@@ -402,9 +403,9 @@
         const simEl = $('wiSimStatus');   // FFFL-UI5: rewritten only when the number of locked games changes (data-locked), so a focused Reset all button is not replaced under the keyboard
         if (simEl && simEl.dataset.locked !== String(v.locked)) { simEl.dataset.locked = String(v.locked); simEl.innerHTML = simStatusLine(v.locked); }
         const aboutOpen = $('scenarioResult').querySelector('.wi-about[open]') ? ' open' : '';   // UI1 1.6: the disclosure keeps its state across re-renders
-        $('scenarioResult').innerHTML = `<div class="wi-secthead"><h3 class="wi-subtitle">Simulated bracket</h3>${SIM_PILL}</div><div class="wi-bracket">${[[0], [1, 6], [2, 5], [3, 4]].map(arr => `<div class="wi-bgame">${arr.map(i => `<div><span>#${i + 1}</span> ${name(s[i].id)}</div>`).join('')}${arr.length === 1 ? '<small>FIRST-ROUND BYE</small>' : ''}</div>`).join('')}</div>` +
+        $('scenarioResult').innerHTML = `<div class="wi-secthead"><h3 class="wi-subtitle">Simulated bracket</h3>${SIM_PILL}</div><div class="wi-bracket">${[[0], [1, 6], [2, 5], [3, 4]].map(arr => `<div class="wi-bgame">${arr.map(i => `<div><span>#${i + 1}</span> ${teamText(s[i].id)}</div>`).join('')}${arr.length === 1 ? '<small>FIRST-ROUND BYE</small>' : ''}</div>`).join('')}</div>` +
           `<div class="table-region" role="region" tabindex="0" aria-label="Simulated standings for this scenario"><table class="simple-table"><caption>Simulated standings (seeds 8–12 are out) ${SIM_PILL}</caption><thead><tr>${['Sim. seed', 'Team', 'Sim. record', 'Δ', 'Sim. odds'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>` +
-          v.rows.map((r, i) => `<tr class="${r.seed === 8 ? 'cut' : ''} ${r.watched ? 'watched' : ''}"><td class="pos">${r.seed}</td><td><span class="wi-teamname">${name(r.id)}</span>${r.seed === 1 ? '<small class="wi-note-tag">BYE</small>' : r.seed === 2 ? '<small class="wi-note-tag">DIVISION</small>' : ''}</td><td>${r.record}</td><td class="${r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : ''}">${deltaLabel(r.delta, '—')}</td><td>${v.odds ? px(r.play) : '…'}</td></tr>`).join('') +
+          v.rows.map((r, i) => `<tr class="${r.seed === 8 ? 'cut' : ''} ${r.watched ? 'watched' : ''}"><td class="pos">${r.seed}</td><td><span class="wi-teamname ds-team${r.watched ? ' ds-team-focus' : ''}">${name(r.id)}</span>${r.seed === 1 ? '<small class="wi-note-tag">BYE</small>' : r.seed === 2 ? '<small class="wi-note-tag">DIVISION</small>' : ''}</td><td>${r.record}</td><td class="${r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : ''}">${deltaLabel(r.delta, '—')}</td><td>${v.odds ? px(r.play) : '…'}</td></tr>`).join('') +
           '</tbody></table></div><details class="wi-about"' + aboutOpen + '><summary aria-label="About these figures" data-fid="wiAbout">?</summary><p class="pv-small">Seed change compares with the unmodified forecast. Seeds 8–12 are out. Projected points decide record ties; winner-only picks are not guaranteed tiebreakers. Enter exact scores to test those.</p>' +
           '<p class="pv-small">The bracket and standings are one projection: expected scores plus your picks. The odds column is a simulation estimate, the share of modeled seasons in which a team qualifies given your picks.</p>' +
           '<p class="pv-small">Why can these seeds differ from Playoff picture? Simulated seeds use expected scores plus your picks. Playoff picture shows the published odds from 20,000 modeled seasons, with none of your picks applied.</p></details>';
@@ -413,7 +414,7 @@
           `<div class="wi-stat"><b>${seedsLabel(wt.seed)}</b><small>Simulated place ${deltaLabel(wt.delta, '')}</small></div><div class="wi-stat"><b>${wt.record}</b><small>Simulated final record</small></div><div class="wi-stat"><b>${v.odds ? px(wt.play) : '…'}</b><small>Simulated playoff odds</small></div>` +
           `<button type="button" id="mobileResults" data-fid="mobileResults" aria-expanded="${S.mobile}">${S.mobile ? 'Show picks' : 'Full standings'}</button></div>` +
           `<div class="wi-watchweeks" role="group" aria-label="Matchup week">${weekButtons('wkw', true)}</div>` +
-          `<div class="wi-mini">${s.slice(0, 7).map(t => `<span title="${name(t.id)}">${t.seed} ${name(t.id)}</span>`).join('')}</div>`;
+          `<div class="wi-mini">${s.slice(0, 7).map(t => `<span title="${name(t.id)}">${t.seed} ${teamText(t.id)}</span>`).join('')}</div>`;
         C.scenario.classList.toggle('wi-mobile-results', S.mobile);
       });
     }

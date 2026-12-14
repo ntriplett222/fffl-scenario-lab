@@ -630,7 +630,7 @@ check('9 CSS: the track is a fixed 64px inline-block; the fill in px (width perc
     const v = P0.teams[id].weeks[i].allPlayExpectedWin;
     assert.ok(Math.abs(barOf(cells[5]).w / 100 * track - v * track) < 1, id + ' week ' + (i + 1));
   }
-  assert.ok(BLK.includes('.fo-table .fo-res-w{color:#75dfce}') && BLK.includes('.fo-table .fo-res-l{color:#ffaba2}') && BLK.includes('.fo-table .fo-res-t{color:inherit}'), 'W teal, L red, T neutral');
+  assert.ok(BLK.includes('.fo-table .fo-res-w{color:#75dfce}') && BLK.includes('.fo-table .fo-res-l{color:#ffaba2}') && BLK.includes('.fo-table .fo-res-t{color:var(--muted)}'), 'W teal, L red, T muted (UI8b 4)');
 });
 
 // ---------------------------------------------------------------- 10 scatter labels

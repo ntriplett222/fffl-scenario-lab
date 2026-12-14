@@ -191,7 +191,7 @@
     const S = { done: {}, computing: false, failed: false, noInput: false, data: null, focus: null, active: null, src: null };
     const $ = id => document.getElementById(id);
     const name = id => esc(S.data.teams.find(t => t.id === id).name), plainName = id => S.data.teams.find(t => t.id === id).name;
-    const link = id => `<button type="button" class="pv-link" data-team="${esc(id)}">${name(id)}</button>`;
+    const link = id => `<button type="button" class="pv-link ds-team" data-team="${esc(id)}">${name(id)}</button>`;
     const metric = (a, b) => `<div class="pv-metric"><b>${a}</b><span>${b}</span></div>`;
     const panel = (title, body, sub = '') => `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}${body}</section>`;
     // A trend arrow keeps its visible text; the spoken form ("up 2") is its accessible name.
@@ -216,6 +216,7 @@
         C[v].querySelectorAll('tr, .pv-match, .pv-metric').forEach(x => {
           x.classList.toggle('focused', f != null && Array.from(x.querySelectorAll('button[data-team]')).some(b => b.dataset.team === f));
         });
+        C[v].querySelectorAll('button.ds-team[data-team]').forEach(b => b.classList.toggle('ds-team-focus', f != null && b.dataset.team === f));
       });
     }
 

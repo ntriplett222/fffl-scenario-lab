@@ -21,7 +21,6 @@
   --ds-color-bg-deep-blue-7:#0f2430;
   --ds-color-bg-deep-blue-8:#0f2630;
   --ds-color-bg-deep-blue-9:#112630;
-  --ds-color-bg-deep-blue-10:#102833;
   --ds-color-bg-deep-blue-a85:#0b2029d9;
   --ds-color-bg-deep-blue-a97:#0a1b26f7;
   --ds-color-bg-light-gold-a14:rgba(244,204,104,.14);
@@ -45,10 +44,8 @@
   --ds-color-grad-deep-blue-a98:#0c1d28f9;
   --ds-color-grad-deep-blue-a98-2:#10232cf9;
   --ds-color-grad-gold:#edbd50;
-  --ds-color-grad-gold-2:#eac05c;
   --ds-color-grad-light-teal-a4:#a7ebdf0b;
   --ds-color-grad-pale-gold:#ffe7a0;
-  --ds-color-grad-pale-gold-2:#ffe5a0;
   --ds-color-line:#34505b;
   --ds-color-line-blue:#2e4a54;
   --ds-color-line-blue-2:#304153;
@@ -78,9 +75,7 @@
   --ds-color-stroke-light-gold:#f4cd72;
   --ds-color-teal:#75dfce;
   --ds-color-text:#f1f6f8;
-  --ds-color-text-dark-gold:#3a3318;
   --ds-color-text-deep-blue:#14222a;
-  --ds-color-text-deep-blue-2:#19252a;
   --ds-color-text-light-blue:#acb9c9;
   --ds-color-text-light-blue-2:#b9c7d8;
   --ds-color-text-light-orange:#ffb979;
@@ -236,7 +231,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .lead-card>p{grid-column:1;margin:var(--ds-space-4) 0 0;color:var(--ds-color-text-pale-teal);max-width:none}
 .panel.lead-card>.action-row{grid-column:2;grid-row:1/4;margin:0;justify-content:flex-end}
 .eyebrow{color:var(--gold);font-size:var(--ds-fs-12);font-weight:820;letter-spacing:.13em;text-transform:uppercase;margin-bottom:var(--ds-space-9)}.teal{color:var(--teal)}
-.ribbon{display:inline-block;padding:var(--ds-space-6) var(--ds-space-18) var(--ds-space-6) var(--ds-space-10);clip-path:polygon(0 0,100% 0,96% 100%,0 100%);background:linear-gradient(111deg,var(--ds-color-grad-pale-gold-2),var(--ds-color-grad-gold-2));color:var(--ds-color-text-deep-blue-2);font-size:var(--ds-fs-16);font-weight:820;line-height:1.1;border-radius:var(--ds-radius-2);margin:0 0 var(--ds-space-12)}
+.ribbon{display:inline-block;padding:var(--ds-space-6) var(--ds-space-18) var(--ds-space-6) var(--ds-space-10);clip-path:polygon(0 0,100% 0,96% 100%,0 100%);background:var(--ds-color-bg-light-gold-a14);color:var(--gold);font-size:var(--ds-fs-16);font-weight:820;line-height:1.1;border-radius:var(--ds-radius-2);margin:0 0 var(--ds-space-12)}
 .readout{font-size:clamp(var(--ds-fs-48),6vw,var(--ds-fs-70));font-weight:850;color:var(--teal);letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums;margin:var(--ds-space-4) 0}
 .mini-stats{margin-top:var(--ds-space-12);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ds-space-7)}.mini-stats>div{background:var(--ds-color-bg-dark-blue-2);border:1px solid var(--ds-color-line-blue-5);border-radius:var(--ds-radius-7);padding:var(--ds-space-8) var(--ds-space-10);min-width:0}
 .mini-stats strong{display:block;color:var(--gold);font-size:var(--ds-fs-18);overflow-wrap:anywhere}.mini-stats span{font-size:var(--ds-fs-12);color:var(--muted)}
@@ -304,7 +299,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 
 /* copied from classic.html:12-13 (inline <style>) */
 /* Selected-poll seeding outlook: responsive, independent of plot filters. */
-.odds-outlook-section{margin:var(--ds-space-22) 0;padding:var(--ds-space-16);border:1px solid var(--ds-color-line-blue-2);border-radius:var(--ds-radius-10);background:var(--ds-color-bg-deep-blue-2);min-width:0}.odds-outlook-section h3{margin:var(--ds-space-4) 0 var(--ds-space-8);font-size:var(--ds-fs-18)}.odds-outlook-meta{font-size:var(--ds-fs-12);margin:0 0 var(--ds-space-12)}.odds-heat-scroll{overflow-x:auto;max-width:100%;border-radius:var(--ds-radius-7);border:1px solid var(--ds-color-line-blue-2)}.odds-heat{width:100%;min-width:680px;border-collapse:separate;border-spacing:3px;font-size:var(--ds-fs-12)}.odds-heat th,.odds-heat td{padding:var(--ds-space-8) var(--ds-space-6);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.odds-heat th:first-child{text-align:left;position:sticky;left:0;background:var(--ds-color-bg-deep-blue-6);z-index:1}.odds-heat td{border-radius:var(--ds-radius-4);color:var(--ds-color-text-white)}.odds-heat .odds-outlook-selected-row th{color:var(--ds-color-text-light-teal);border-left:3px solid var(--ds-color-accent-teal)}.odds-outlook-section p{margin:var(--ds-space-8) 0 var(--ds-space-16);font-size:var(--ds-fs-12)}.odds-outlook-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ds-space-12)}.odds-outlook-card{padding:var(--ds-space-15);background:var(--ds-color-bg-deep-blue-6);border:1px solid var(--ds-color-line-blue-2);border-radius:var(--ds-radius-10);min-width:0}.odds-outlook-card h4{margin:0 0 var(--ds-space-8);font-size:var(--ds-fs-16)}.odds-outlook-play{font-size:var(--ds-fs-32);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}.odds-outlook-seeds{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-space-12);margin:var(--ds-space-14) 0 var(--ds-space-10);padding-top:var(--ds-space-12);border-top:1px solid var(--ds-color-line-blue-2)}.odds-outlook-seeds span{display:block;font-size:var(--ds-fs-12)}.odds-outlook-seeds strong{display:block;font-size:var(--ds-fs-22);font-variant-numeric:tabular-nums}.odds-outlook-bars{width:100%;height:auto;display:block;color:var(--ds-color-text-light-blue-2)}.odds-heat-scroll:focus-visible{outline:2px solid var(--ds-color-accent-light-blue);outline-offset:2px}@media(max-width:640px){.odds-outlook-section{padding:var(--ds-space-10)}.odds-outlook-grid{grid-template-columns:1fr}.odds-heat{min-width:660px}.odds-heat th,.odds-heat td{padding:var(--ds-space-7) var(--ds-space-5)}}
+.odds-outlook-section{margin:var(--ds-space-22) 0;padding:var(--ds-space-16);border:1px solid var(--ds-color-line-blue-2);border-radius:var(--ds-radius-10);background:var(--ds-color-bg-deep-blue-2);min-width:0}.odds-outlook-section h3{margin:var(--ds-space-4) 0 var(--ds-space-8);font-size:var(--ds-fs-18)}.odds-outlook-meta{font-size:var(--ds-fs-12);margin:0 0 var(--ds-space-12)}.odds-heat-scroll{overflow-x:auto;max-width:100%;border-radius:var(--ds-radius-7);border:1px solid var(--ds-color-line-blue-2)}.odds-heat{width:100%;min-width:680px;border-collapse:separate;border-spacing:3px;font-size:var(--ds-fs-12)}.odds-heat th,.odds-heat td{padding:var(--ds-space-8) var(--ds-space-6);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.odds-heat th:first-child{text-align:left;position:sticky;left:0;background:var(--ds-color-bg-deep-blue-6);z-index:1}.odds-heat thead th:first-child{background:var(--ds-color-bg-dark-blue-3)}.odds-heat td{border-radius:var(--ds-radius-4);color:var(--ds-color-text-white)}.odds-heat .odds-outlook-selected-row th{color:var(--ds-color-text-light-teal);border-left:3px solid var(--ds-color-accent-teal)}.odds-outlook-section p{margin:var(--ds-space-8) 0 var(--ds-space-16);font-size:var(--ds-fs-12)}.odds-outlook-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--ds-space-12)}.odds-outlook-card{padding:var(--ds-space-15);background:var(--ds-color-bg-deep-blue-6);border:1px solid var(--ds-color-line-blue-2);border-radius:var(--ds-radius-10);min-width:0}.odds-outlook-card h4{margin:0 0 var(--ds-space-8);font-size:var(--ds-fs-16)}.odds-outlook-play{font-size:var(--ds-fs-32);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}.odds-outlook-seeds{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-space-12);margin:var(--ds-space-14) 0 var(--ds-space-10);padding-top:var(--ds-space-12);border-top:1px solid var(--ds-color-line-blue-2)}.odds-outlook-seeds span{display:block;font-size:var(--ds-fs-12)}.odds-outlook-seeds strong{display:block;font-size:var(--ds-fs-22);font-variant-numeric:tabular-nums}.odds-outlook-bars{width:100%;height:auto;display:block;color:var(--ds-color-text-light-blue-2)}.odds-heat-scroll:focus-visible{outline:2px solid var(--ds-color-accent-light-blue);outline-offset:2px}@media(max-width:640px){.odds-outlook-section{padding:var(--ds-space-10)}.odds-outlook-grid{grid-template-columns:1fr}.odds-heat{min-width:660px}.odds-heat th,.odds-heat td{padding:var(--ds-space-7) var(--ds-space-5)}}
 
 /* New: generic rules the original keeps in style.css, scoped to the Trends container, in the preview palette. */
 #trends-page{margin-inline:auto}#trends-page:focus{outline:none}
@@ -313,7 +308,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 :where(#trends-view) .up{color:var(--teal)}
 :where(#trends-view) .down{color:var(--red)}
 :where(#trends-view) .controls{display:flex;gap:var(--ds-space-8);flex-wrap:wrap;align-items:center;margin:var(--ds-space-12) 0}
-:where(#trends-view) .primary{background:linear-gradient(112deg,var(--ds-color-grad-pale-gold),var(--ds-color-grad-gold));color:var(--ds-color-text-deep-blue);border-color:var(--ds-color-line-pale-gold);font-weight:750}
+:where(#trends-view) .primary{background:var(--ds-color-bg-light-gold-a14);color:var(--gold);border-color:var(--gold);font-weight:750}
 :where(#trends-view) :is(button,select){min-height:36px}
 :where(#trends-view) .table{overflow-x:auto;max-width:100%}
 :where(#trends-view) .table>table{width:100%}
@@ -385,7 +380,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .wi-watchweeks{display:none;margin-top:var(--ds-space-8);gap:var(--ds-space-6);flex-wrap:wrap}
 .wi-mini{display:flex;flex-wrap:wrap;gap:var(--ds-space-6);margin-top:var(--ds-space-8);font-size:var(--ds-fs-12)}.wi-mini span{padding:var(--ds-space-2) var(--ds-space-8);border:1px solid var(--ds-color-line-blue-5);border-radius:var(--ds-radius-999);background:var(--ds-color-bg-dark-blue-2);min-width:0;overflow-wrap:anywhere}
 #mobileResults{display:none}
-#ported-page .wi-weekswitch button.active,#ported-page .wi-watchweeks button.active,#ported-page #simLocked[aria-pressed=true]{background:linear-gradient(112deg,var(--ds-color-grad-pale-gold),var(--ds-color-grad-gold));color:var(--ds-color-text-deep-blue);border-color:var(--ds-color-line-pale-gold);font-weight:750}
+#ported-page .wi-weekswitch button.active,#ported-page .wi-watchweeks button.active,#ported-page #simLocked[aria-pressed=true]{background:var(--ds-color-bg-light-gold-a14);color:var(--gold);border-color:var(--gold);font-weight:750}
 .wi-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ds-space-16);align-items:start}
 .wi-picks,.wi-result{min-width:0}
 .wi-pickhead{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--ds-space-10);flex-wrap:wrap;margin-bottom:var(--ds-space-10)}.wi-pickhead .ribbon{margin-bottom:var(--ds-space-6)}
@@ -400,7 +395,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .wi-pick{display:flex;justify-content:space-between;align-items:center;gap:var(--ds-space-10);width:100%;min-height:56px;padding:var(--ds-space-9) var(--ds-space-11);text-align:left}
 .wi-pickname{display:grid;min-width:0;overflow-wrap:anywhere}.wi-pickname small{color:var(--muted);font-size:var(--ds-fs-12)}
 .wi-pickscore{display:grid;justify-items:end;flex:none;font-size:var(--ds-fs-20);font-weight:800;font-variant-numeric:tabular-nums}.wi-pickscore small{font-size:var(--ds-fs-11);color:var(--muted);font-weight:700}
-.wi-pick.chosen{background:linear-gradient(112deg,var(--ds-color-grad-pale-gold),var(--ds-color-grad-gold));color:var(--ds-color-text-deep-blue);border-color:var(--ds-color-line-pale-gold)}.wi-pick.chosen small{color:var(--ds-color-text-dark-gold)}
+.wi-pick.chosen{background:var(--ds-color-bg-light-gold-a14);color:var(--gold);border-color:var(--gold)}.wi-pick.chosen small{color:var(--gold)}
 .wi-pick.not-chosen{opacity:.62}
 .wi-advanced summary{cursor:pointer;padding:var(--ds-space-8) 0;color:var(--teal);font-weight:700}
 .wi-editor{display:grid;grid-template-columns:1fr 1fr;gap:var(--ds-space-8);margin:var(--ds-space-4) 0 var(--ds-space-8)}.wi-editor label{display:grid;gap:var(--ds-space-3);min-width:0;overflow-wrap:anywhere}
@@ -466,6 +461,8 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .pv-bar.pv-split{display:flex;justify-content:space-between}.pv-bar .pv-seg{flex:0 1 auto;min-width:0}.pv-bar .pv-seg-a{background:var(--teal)}.pv-bar .pv-seg-b{background:var(--gold)}
 /* UI7a design 9: a Seeding row that is both selected in Team Playoff Outlooks (teal tint, set inline by odds-tracker.js so classic.html shows it too) and the focus row keeps both: the gold bar of the focus row and a teal-and-gold name cell. */
 .odds-heat tr.tx-focus.odds-outlook-selected-row th{background:color-mix(in srgb,var(--gold) 14%,color-mix(in srgb,var(--teal) 24%,var(--panel)))!important}
+/* Team-name rule, Seeding matrix: the focus team's row header is teal and bold. The row is marked by the table helper (the hook the row background above also uses); odds-tracker.js sets the case inline and gives no text colour. Every other row header takes the text colour from the last block. */
+.odds-heat tbody tr.tx-focus th:first-child{color:var(--teal);font-weight:700}
 /* UI7a design 11: What-If cards in one grid row have equal heights (the cards stretch to the row; the top line has the same height with or without the x button, which only a picked card has). */
 .wi-grid{align-items:stretch}.wi-card{align-self:stretch}.wi-meta{min-height:42px}
 .pv-controls{display:flex;gap:var(--ds-space-8);flex-wrap:wrap;align-items:center;margin:var(--ds-space-12) 0}
@@ -647,8 +644,9 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .tx-scroll .tx-pin-team{left:var(--tx-off,0px)}
 .tx-can tbody .tx-pin{background:var(--tx-bg,var(--ds-color-panel))}
 .tx-can thead .tx-pin{background:var(--tx-bg-head,var(--ds-color-bg-dark-blue-3))}
-.fo-scroll.tx-can thead .tx-pin{background:var(--ds-color-bg-deep-blue-10)}
+.fo-scroll.tx-can thead .tx-pin{background:var(--ds-color-bg-dark-blue-3)}
 .odds-heat-scroll.tx-can .tx-pin{background:var(--ds-color-bg-deep-blue-6)}
+.odds-heat-scroll.tx-can thead .tx-pin{background:var(--ds-color-bg-dark-blue-3)}
 .tx-can .tx-pin-last{box-shadow:1px 0 0 var(--ds-color-line-blue-4)}
 .tx-can tbody tr.focused .tx-pin,.tx-can tbody tr.watched .tx-pin{background:var(--ds-color-bg-dark-blue-4)}
 .tx-can tr.focused .tx-pin-first,.tx-can tr.watched .tx-pin-first{box-shadow:inset 3px 0 0 var(--gold)}
@@ -660,6 +658,8 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
      Team = 40% of the screen minus the rank column (--tx-off, measured from the rank header, which is now the fixed 56px), so rank + Team add up to 40vw.
      Words wrap at spaces first; only a single word longer than the cell breaks inside the word. The rank column breaks between words only. */
   .tx-scroll .tx-pin-team{box-sizing:border-box;width:calc(min(40vw,260px) - var(--tx-off,0px))!important;min-width:calc(min(40vw,260px) - var(--tx-off,0px))!important;max-width:calc(min(40vw,260px) - var(--tx-off,0px))!important;white-space:normal!important;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;line-height:1.25;font-size:var(--ds-fs-13);padding-inline:var(--ds-space-5)}
+  /* UI8b rule 2: the pinned Team header cell keeps the one 12px header size; the rule above (13px, two classes) is for the body cells and is left byte-intact, this one has two classes and an element. */
+  .tx-scroll thead .tx-pin-team{font-size:var(--ds-fs-12)}
   .tx-scroll .tx-pin-rank{box-sizing:border-box;width:56px!important;min-width:56px!important;max-width:56px!important;white-space:normal!important;overflow-wrap:normal;word-break:normal;padding-inline:var(--ds-space-4);line-height:1.2}
 }
 /* Home Quick odds (UI7a: now the Playoff race table): below 420px the decorative bar goes and the percentage stays, so the columns fit better at 390px */
@@ -769,7 +769,7 @@ th[draggable=true]{cursor:grab}
 #updates{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ds-space-14);align-items:start}
 #updates>.panel.hybrid-card{min-width:0;margin:0}
 #updates .controls{display:flex;gap:var(--ds-space-8);flex-wrap:wrap;align-items:center;margin:var(--ds-space-12) 0}
-#updates .primary{background:linear-gradient(112deg,var(--ds-color-grad-pale-gold),var(--ds-color-grad-gold));color:var(--ds-color-text-deep-blue);border-color:var(--ds-color-line-pale-gold);font-weight:750}
+#updates .primary{font-weight:inherit}
 #updates h3{margin:var(--ds-space-16) 0 var(--ds-space-6)}
 #updates .simple-table th{white-space:normal}/* UI1 1.7: header cells may wrap so the ESPN table fits its region at 1440px; the region (.table-region) still scrolls at 390px */
 .nav-toggle{display:none;margin:0 0 var(--ds-space-6) var(--ds-space-14);min-height:40px;font-size:var(--ds-fs-12-5);font-weight:750;letter-spacing:.035em}
@@ -859,10 +859,10 @@ th[draggable=true]{cursor:grab}
 .fo-zero-gap{margin:var(--ds-space-12) 0}
 .fo-zero-gap>summary{cursor:pointer;padding:var(--ds-space-4) 0;color:var(--ds-color-teal);font-weight:650}
 .fo-zero-gap[open]>summary{margin-bottom:var(--ds-space-4)}
-/* 8 Weekly schedule outcomes: Result W is teal, L red, T neutral (no colour of its own). */
+/* 8 Weekly schedule outcomes: Result W is teal, L red, T muted. */
 .fo-table .fo-res-w{color:var(--ds-color-teal)}
 .fo-table .fo-res-l{color:var(--ds-color-red)}
-.fo-table .fo-res-t{color:inherit}
+.fo-table .fo-res-t{color:var(--muted)}
 /* 9 All-play win share: a decorative bar before the percentage. Its box (inline-block, 64px, middle, 8px right margin) is the track's own inline style in front-office.js, so it also renders in classic.html, which does not load this file; the look is the existing .fo-track from front-office.css and the fill width is the share in percent of the 64px. */
 /* 11 Outcome vs. schedule luck: at 1100px and wider the plot (about 60%) and the team table (about 40%) share one row; the plot's 690/750px cap is lifted inside the row only. Row 1 is for the table's own toolbar (the table helper's toolbar, inserted right before its region and display:none while hidden, then row 1 is empty and 0px high; the row holds only the plot, that toolbar and the region, so the toolbar is whatever is neither of the other two); the plot and the region both start in row 2, so their tops are equal whether or not the toolbar shows. Below 1100px both stack as before. */
 @media (min-width:1100px){
@@ -874,3 +874,32 @@ th[draggable=true]{cursor:grab}
 /* 12 Waiver opportunity evidence: the two "Unknown" values are one muted line under the KPIs. */
 .fo-note.fo-unknown{margin:var(--ds-space-6) 0 var(--ds-space-10);color:var(--ds-color-muted)}
 /* 13 League awards: the eyebrow keeps its element and class (.fo-award-no); only its text changed. */
+
+/* ===== FFFL-UI8b · visual rules ===== */
+/* Rule 2, one column-header style: every th in a thead keeps the authored case, normal letter spacing, 12px, weight 700, pale text on the dark header colour. The three selectors reach every table on the hybrid pages (inside .view, the simple tables and the Front Office tables); each is at least as specific as the older th rules and this block comes last. Row headers (tbody th) are not matched. The pinned header cells are set in place with the table helper rules. */
+.view table thead th,.simple-table thead th,.fo-table thead th{font-size:var(--ds-fs-12);font-weight:700;text-transform:none;letter-spacing:normal;color:var(--ds-color-text-pale-blue-3);background:var(--ds-color-bg-dark-blue-3)}
+/* Rule 4, results by meaning: win teal, loss red, tie muted. The text never changes, so colour is never the only cue. */
+.ds-win{color:var(--teal)}
+.ds-loss{color:var(--red)}
+.ds-tie{color:var(--muted)}
+/* Rule 3, one team-name style: text colour, the weight of its context, authored case, no underline at rest; a team link or button underlines on hover and keyboard focus; the focus team is teal and bold. */
+.ds-team{color:var(--text);font-weight:inherit;text-transform:none;letter-spacing:inherit;text-decoration:none}
+/* The Managers card title is a heading (h3.ds-team): it keeps the heading weight, not the weight of its parent. It has an element and a class, so it beats the rule above. */
+h3.ds-team{font-weight:700}
+a.ds-team:hover,a.ds-team:focus-visible,button.ds-team:hover,button.ds-team:focus-visible{text-decoration:underline}
+.ds-team.ds-team-focus{color:var(--teal);font-weight:700}
+/* The league and scenario team buttons also carry the older link look (teal, bold, underlined, gold on hover) from an id rule; the three rules below have id weight, so they win it by order. */
+#ported-page .pv-link.ds-team{color:var(--text);font-weight:inherit;text-decoration:none}
+#ported-page .pv-link.ds-team:hover,#ported-page .pv-link.ds-team:focus-visible{text-decoration:underline}
+#ported-page .pv-link.ds-team.ds-team-focus{color:var(--teal);font-weight:700}
+/* Result lines: the focus team on a losing line stays teal (the losing rule that mutes the name has four classes and an id, this one has five); on a losing or tied line the focus name is bold, on a winning line the winner rule (800) is stronger than the 700 above. */
+#ported-page .pv-games .pv-line.pv-lose .pv-link.ds-team-focus{color:var(--teal)}
+/* Front Office team buttons (markup and the older look come from the Front Office module, class fo-team): colour, weight and case there carry the important flag at one class, so these carry it too and have two classes. Only the team buttons match; the week buttons (data-fo-week) keep their look. Underline on hover and keyboard focus stays as it is. The focus team (its row, or an award with one leader) is teal and bold; an award with a shared lead has no focus mark because the module marks the whole card and the leaders cannot be told apart. */
+.fo-team[data-fo-team]{color:var(--text)!important;font-weight:inherit!important;text-transform:none!important}
+tr.focused .fo-team[data-fo-team],.fo-award.focused .fo-team[data-fo-team]:only-of-type{color:var(--teal)!important;font-weight:700!important}
+/* Seeding matrix row headers: team names in the text colour. It has two classes and two elements, so it beats the selected-row teal text earlier in the file (two classes and one element). The focus row is set earlier in the file, next to the focus row background. */
+.odds-heat tbody th:first-child{color:var(--text)}
+/* Streak tile on the Managers cards: the figure carries the win, loss or tie class itself, and the tile rule that sets its colour has an element and a class, so these have two classes and an element. */
+.pv-metric b.ds-win{color:var(--teal)}
+.pv-metric b.ds-loss{color:var(--red)}
+.pv-metric b.ds-tie{color:var(--muted)}

@@ -106,12 +106,14 @@
       `<p>${esc(TEXT.archiveNote)}</p></div>`);   // UI7b 9: one short row (label, select and note); CSS wraps it on phones
   }
   // app.js:60, the "Data & weekly updates" panel. Preview weekly JSON and the two Export buttons work.
-  function updatesHtml(data, source) {
+  // UI8b design 3: the team name in the first cell is a ds-team span (plus ds-team-focus for the focus team); the text is unchanged. focusName: the focus team's name or null.
+  const teamCell = (name, focusName) => ({ html: `<td><span class="ds-team${focusName != null && name === focusName ? ' ds-team-focus' : ''}">${esc(name)}</span></td>` });
+  function updatesHtml(data, source, focusName) {
     const m = model(data, source);
     let espn = '';
-    if (m.espn) espn = `<h3>${esc(TEXT.espnTitle)}</h3><p>${esc(m.espn.intro)}</p>` + table(TEXT.espnTitle, m.espn.heads, m.espn.rows);
+    if (m.espn) espn = `<h3>${esc(TEXT.espnTitle)}</h3><p>${esc(m.espn.intro)}</p>` + table(TEXT.espnTitle, m.espn.heads, m.espn.rows.map(r => [teamCell(r[0], focusName)].concat(r.slice(1))));
     const assumptions = m.assumptions ? table(TEXT.assumptionsTitle, m.assumptions.heads, m.assumptions.rows.map(r => [
-      r[0], r[1], r[2], { html: `<td style="white-space:normal;min-width:170px">${esc(r[3])}</td>` }
+      teamCell(r[0], focusName), r[1], r[2], { html: `<td style="white-space:normal;min-width:170px">${esc(r[3])}</td>` }
     ])) : `<p>${esc(TEXT.noProjections)}</p>`;
     // UI7b 11: the three buttons and the local-import note sit in a disclosure that is closed by default; the buttons keep their ids (the mount's click handler finds them by id).
     const tools = `<details class="pv-tools"><summary>${esc(TEXT.commissioner)}</summary>` +
@@ -127,7 +129,7 @@
   }
   // The whole container: input is { data, label[, archive] } (the preview's shared input; archive is the history path it was loaded from, if any); entries is the
   // parsed data/history/index.json (or null before it is read).
-  function viewHtml(input, entries) { return preferencesHtml(entries, input.archive) + updatesHtml(input.data, input.label); }
+  function viewHtml(input, entries, focusName) { return preferencesHtml(entries, input.archive) + updatesHtml(input.data, input.label, focusName); }
 
   // ---- importing a weekly file (app.js:64 mergePacket, :67 importData) ----
   function engine() {
@@ -196,6 +198,11 @@
         fillArchive();
       });
     }
+    // The focus team's name in the shown input (null when there is no focus or no such team).
+    function focusNameOf(id) {
+      const teams = S.input && S.input.data && S.input.data.teams ? S.input.data.teams : [], t = id == null ? null : teams.find(x => x.id === id);
+      return t ? t.name : null;
+    }
     // Same as app.js:61: an anchor with a Blob URL, clicked once, revoked after a second.
     function download(file) {
       const a = document.createElement('a');
@@ -249,7 +256,7 @@
         // A new snapshot rewrites the container: keep keyboard focus on the control that had it.
         const ae = typeof document !== 'undefined' ? document.activeElement : null, keep = ae && ae.id && C.contains(ae) ? ae.id : null;
         try {
-          C.innerHTML = viewHtml(input, S.entries); S.built = true;
+          C.innerHTML = viewHtml(input, S.entries, focusNameOf(typeof opts.getFocus === 'function' ? opts.getFocus() : null)); S.built = true;
           const again = keep ? C.querySelector('#' + keep) : null;
           // The Commissioner tools disclosure is rebuilt closed and a control inside a closed <details> cannot take focus: open the one that holds it first.
           const box = again && typeof again.closest === 'function' ? again.closest('details') : null;
@@ -263,6 +270,12 @@
       }
       loadEntries();
     }
-    return { open, chooseArchive, importText };
+    // A focus change does not draw the view again: the focus mark moves in place (the team is found by its name, which is unique in a league).
+    function focusChanged(id) {
+      if (typeof C.querySelectorAll !== 'function') return;
+      const name = focusNameOf(id);
+      C.querySelectorAll('.ds-team').forEach(s => s.classList.toggle('ds-team-focus', name != null && s.textContent === name));
+    }
+    return { open, chooseArchive, importText, focusChanged };
   };
 })(globalThis);

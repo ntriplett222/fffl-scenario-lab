@@ -98,9 +98,11 @@
     function unavailable() {
       C.innerHTML = `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${esc(TEXT.title)}</h2><p>${esc(TEXT.unavailable)}</p></section>`;
     }
+    // UI8b design 3: the team name is a span with class ds-team; ds-team-focus marks the focus team (opts.getFocus() at render, focusChanged() afterwards, in place).
+    const teamClass = id => 'ds-team' + (typeof opts.getFocus === 'function' && opts.getFocus() === id ? ' ds-team-focus' : '');
     function tableHtml(rows) {
       const head = TEXT.heads.map(h => `<th scope="col">${esc(h)}</th>`).join('');
-      const body = rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.state)}</td><td>${r.earned}</td><td>${r.espnFinish}</td><td>${r.weight}</td>` +
+      const body = rows.map(r => `<tr><td><span class="${teamClass(r.id)}">${esc(r.name)}</span></td><td>${esc(r.state)}</td><td>${r.earned}</td><td>${r.espnFinish}</td><td>${r.weight}</td>` +
         `<td>${r.pregame}</td><td>${r.live}</td><td class="${r.cls}">${esc(r.impact)}</td></tr>`).join('');
       return `<div class="table-region" role="region" tabindex="0" aria-label="${esc(TEXT.tableLabel)}"><table class="simple-table lg-table im-table">` +
         `<caption class="pv-sr">${esc(TEXT.tableCaption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
@@ -135,6 +137,12 @@
         S.computing = false;
       }, 30);
     }
-    return { open };
+    // A focus change does not draw the view again: the focus mark moves in place (the team is found by its name, which is unique in a league).
+    function focusChanged(id) {
+      if (typeof C.querySelectorAll !== 'function') return;
+      const t = S.input && S.input.data && S.input.data.teams ? S.input.data.teams.find(x => x.id === id) : null, name = t ? t.name : null;
+      C.querySelectorAll('.ds-team').forEach(s => s.classList.toggle('ds-team-focus', name != null && s.textContent === name));
+    }
+    return { open, focusChanged };
   };
 })(globalThis);

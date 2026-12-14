@@ -516,7 +516,8 @@ function mountImpact(live, pre) {
   ctx.FFFL_HYBRID_IMPACT.mount({ container: C, getInput: () => input }).open();
   return { html: C.innerHTML, I: ctx.FFFL_HYBRID_IMPACT };
 }
-const tbodyNames = h => [...h.matchAll(/<tr><td>(Team \d+)<\/td>/g)].map(m => m[1]);
+// UI8b design 3: the team name in the first cell is <span class="ds-team"> (class "ds-team ds-team-focus" for the focus team) instead of bare text.
+const tbodyNames = h => [...h.matchAll(/<tr><td><span class="ds-team(?: ds-team-focus)?">(Team \d+)<\/span><\/td>/g)].map(m => m[1]);
 check('10: with no change anywhere (every row 0.0 pp) one line replaces the table and the 12 rows sit inside a "Show all teams" disclosure, in the model order', () => {
   const { html, I } = mountImpact({}, {});
   assert.equal(I.TEXT.noLive, "No live scoring yet: each team's change appears here once games start.");
