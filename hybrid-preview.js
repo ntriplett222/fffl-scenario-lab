@@ -115,9 +115,39 @@
 
   // ---- data loading -------------------------------------------------------
   function getJSON(path) {
-    return fetch(path + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return fetch(path, { cache: 'no-cache' }).then(function (r) {   // UI9a: revalidate (a 304 reuses the cached copy) instead of a full download each time
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
+    });
+  }
+  // UI9a: Front Office data (data/front-office.json, 529 KB) is fetched only when something shows it: the Home Schedule luck / Roster depth cards (ensureFo) and the
+  // Front Office, Managers and Team outlook views (globalThis.FFFL_LOAD_FRONT_OFFICE, set in init()). One promise of the response TEXT is kept for the visit; every
+  // call resolves to its own JSON.parse of that text, so no caller can change another's data. A failed fetch (or unparseable text) clears it, so the next call retries.
+  // load() clears it too (first load and Refresh); archive and import switches leave it, as they leave st.fo.
+  var foText = null, foGen = 0;
+  function loadFo() {
+    var p = foText;
+    if (!p) {
+      p = foText = fetch('data/front-office.json', { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      });
+      p.catch(function () { if (foText === p) foText = null; });
+    }
+    return p.then(function (t) {
+      try { return JSON.parse(t); } catch (e) { if (foText === p) foText = null; throw e; }
+    });
+  }
+  // Home cards that read st.fo (Season Review "Schedule luck", Offseason "Roster depth"): start the load once when one of those phases is built. st.foState is
+  // unset until the first try and 'done' after it (success or failure), so a failure does not retry on the re-render it causes. On arrival the phase is built once more.
+  function ensureFo() {
+    if (st.fo || st.foLoading || st.foState) return;
+    var gen = foGen;
+    st.foLoading = true;
+    loadFo().then(function (r) { return r && r.teams && typeof r.teams === 'object' ? r : null; }, function () { return null; }).then(function (fo) {
+      if (gen !== foGen) return;   // a Refresh (load()) started after this request: its own ensureFo owns the state
+      st.fo = fo; st.foLoading = false; st.foState = 'done';
+      if (!ui.loading && st.season && (ui.phase === 'review' || ui.phase === 'draft')) renderPhase();
     });
   }
   function validSeason(s) {
@@ -127,7 +157,7 @@
   function soft(path) { return getJSON(path).catch(function () { return null; }); }
   // The overlay, fetched once like app.js:15: { json } loaded, { missing } for an HTTP error, { failed } for a network or parse error.
   function espnResult() {
-    return fetch('data/espn-current.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return fetch('data/espn-current.json', { cache: 'no-cache' }).then(function (r) {
       if (!r.ok) return { missing: true };
       return r.json().then(function (j) { return { json: j }; });
     }).catch(function () { return { failed: true }; });
@@ -155,6 +185,7 @@
     } catch (e) { return false; }
   }
   function load() {
+    foText = null; foGen++; st.fo = null; st.foLoading = false; st.foState = undefined;   // UI9a: Front Office data is read again only when a page or Home card needs it
     var espnP = espnResult();
     return Promise.all([getJSON('data/season-2026.json'), espnP]).then(function (r) {
       if (!accept(makeInput(r[0], r[1]), 'live')) throw new Error('invalid snapshot');
@@ -162,10 +193,9 @@
       try { accept(bundledInput(), 'bundled'); } catch (e) { /* no usable bundled copy */ }
     }).then(function () {
       if (!st.season) return;
-      return Promise.all([espnP.then(function (r) { return r.json !== undefined ? r.json : null; }), soft('data/odds-history.json'), soft('data/front-office.json')]).then(function (r) {
+      return Promise.all([espnP.then(function (r) { return r.json !== undefined ? r.json : null; }), soft('data/odds-history.json')]).then(function (r) {
         st.espn = r[0] && typeof r[0].collectedAt === 'string' && Number.isFinite(Date.parse(r[0].collectedAt)) ? r[0] : null;
         st.odds = parseOdds(r[1]);
-        st.fo = r[2] && r[2].teams && typeof r[2].teams === 'object' ? r[2] : null;
       });
     });
   }
@@ -581,7 +611,9 @@
   }
   function luckCard() {
     var fo = st.fo, row = fo && fo.teams[ui.team] && fo.teams[ui.team].summary, c = el('div');
-    if (!row || !Number.isFinite(row.allPlayExpectedWins) || !Number.isFinite(row.scheduleLuckWins)) {
+    if (st.foLoading === true) {
+      add(c, p('Loading Front Office data…'));   // UI9a: shown only until data/front-office.json arrives (ensureFo)
+    } else if (!row || !Number.isFinite(row.allPlayExpectedWins) || !Number.isFinite(row.scheduleLuckWins)) {
       add(c, el('div', 'callout unavailable', 'Schedule luck unavailable: data/front-office.json could not be read for this team.'));
     } else {
       var stats = el('div', 'mini-stats'), l = row.scheduleLuckWins;
@@ -609,7 +641,7 @@
   }
   function rosterDepth() {
     var ul = depthList();
-    return linkCard('Roster depth', ul ? 'Weeks with no backup at each position, from the published Front Office report.' : 'Roster depth unavailable: data/front-office.json could not be read for this team.', [['Skill & opportunity', L.opportunity]], ul);
+    return linkCard('Roster depth', st.foLoading === true ? 'Loading Front Office data…' : ul ? 'Weeks with no backup at each position, from the published Front Office report.' : 'Roster depth unavailable: data/front-office.json could not be read for this team.', [['Skill & opportunity', L.opportunity]], ul);
   }
   // UI7a design 5: one card replaces Injuries and lineups, Managers comparison and Individual decision grades: a link list (each link with its one-line description) and the "Coming later" note.
   function moreFrontOffice(items, note) {
@@ -657,6 +689,7 @@
     if (ui.loading) { add(ws, loadingState()); return; }
     // Never build phase panels without an accepted snapshot and its computed standings.
     if (!st.season || !st.standings) { add(ws, unavailableState()); return; }
+    if (ui.phase === 'review' || ui.phase === 'draft') ensureFo();   // UI9a: only these two phases show Front Office data; set before the cards are built
     add(ws, buildPhase(ui.phase));
   }
   function loadingState() {
@@ -914,6 +947,7 @@
       getInput: function () { return st.input; },
       getFocus: function () { return ui.team; },
       setFocus: changeTeam,
+      loadFrontOffice: loadFo,   // UI9a: the shared loader (hybrid-managers.js keeps its own fetch only when this is absent)
       navigate: function (v) { location.hash = '#' + v; }
     });
     if (ui.view === 'managers') managers.open();
@@ -2084,6 +2118,7 @@
   }
 
   function init() {
+    globalThis.FFFL_LOAD_FRONT_OFFICE = loadFo;   // UI9a: front-office.js and hybrid-managers.js (via mountManagers) read Front Office data through this; each call resolves to its own parsed copy
     wireDisplay();
     wireDetails();
     wireHelp();

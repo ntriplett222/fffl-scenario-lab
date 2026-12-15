@@ -27,7 +27,7 @@ function check(name, fn) {
 }
 
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
-const FO_SHA = '47eb7267d1292b604987655fdf46ee93f6113fb289cbf5e5f7bab9da667ec778';
+const FO_SHA = '7d30766f5019a92e58ccf6db250e8ccc6838276833713d6a796e635656325af9';   // UI9a re-pin (loading: no ?t=, cache no-cache, shared loader hook); old pin 47eb7267
 const js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css')), fo = read('front-office.js'), tracker = read('odds-tracker.js'), mgr = read('hybrid-managers.js');
 const MINUS = '−', EN = '–', EM = '—';
 

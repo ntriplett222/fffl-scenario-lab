@@ -56,7 +56,7 @@ async function originalRefresh(fetchImpl) {
 }
 // What hybrid-preview.js espnResult() does with the overlay request (hybrid-preview.js; the same statements are checked in the static part below).
 async function previewEspnResult(fetchImpl) {
-  return fetchImpl('data/espn-current.json?t=1', { cache: 'no-store' }).then(r => {
+  return fetchImpl('data/espn-current.json', { cache: 'no-cache' }).then(r => {
     if (!r.ok) return { missing: true };
     return r.json().then(j => ({ json: j }));
   }).catch(() => ({ failed: true }));
@@ -459,7 +459,7 @@ check('hybrid-preview.js: the status label of the original (with LOCAL PREVIEW f
 });
 check('hybrid-data.js: one fetch (the archive list), no storage, callbacks for the archive choice and the import, the controls are enabled', () => {
   assert.equal((dataCode.match(/fetch\(/g) || []).length, 1, 'one fetch');
-  assert.ok(dataCode.includes("fetch('data/history/index.json?t='"));
+  assert.ok(dataCode.includes("fetch('data/history/index.json', { cache: 'no-cache' })") && !dataCode.includes('?t=') && !dataCode.includes('no-store'), 'archive list: no ?t= query, no-cache');
   for (const w of ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'fffl-published']) assert.ok(!dataCode.includes(w), w);
   assert.ok(dataCode.includes('opts.onArchive(value)') && dataCode.includes('opts.onImport(JSON.parse(text))'));
   assert.ok(!/\bdisabled\b/.test(dataCode.replace(/b\.disabled|el\.disabled/g, '')), 'no disabled control in the markup');

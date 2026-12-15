@@ -332,12 +332,12 @@ check('weekly comparison edge cases: missing ESPN odds, unchanged and negative c
   assert.equal(L.priorComparisonModel(data, old4, ranking).note, 'Second note');
 });
 const okFetch = async () => ({ ok: true, json: async () => JSON.parse(wk12Text) });
-await acheck('weekly comparison loading: the archive URL and no-store, then ok, none, unavailable', async () => {
+await acheck('weekly comparison loading: the archive URL and no-cache, then ok, none, unavailable', async () => {
   assert.equal(L.priorUrl(data), 'data/history/week-12.json');
   const seen = [];
   const ok = await L.loadPrior(data, ranking, async (url, o) => { seen.push([url, o.cache]); return okFetch(); });
   assert.equal(ok.state, 'ok'); assert.equal(ok.model.rows.length, 12);
-  assert.deepStrictEqual(seen, [['data/history/week-12.json', 'no-store']]);
+  assert.deepStrictEqual(seen, [['data/history/week-12.json', 'no-cache']]);
   const d1 = { ...data, completedWeek: 1 }; let fetched = 0;
   const none = await L.loadPrior(d1, ranking, async () => { fetched++; return okFetch(); });
   assert.equal(none.state, 'none'); assert.equal(none.text, 'No prior completed week.'); assert.equal(fetched, 0, 'no request without a prior week');
