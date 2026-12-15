@@ -197,18 +197,21 @@ check('the link table, the Front Office fallback and the grades link follow the 
 });
 
 // ---------------------------------------------------------------- tab icon (FFFL-09b)
-check('index.html has exactly one tab icon link, inside <head>, equal byte for byte to the icon link of classic.html', () => {
+// FFFL-UI9b: index.html links the icon as a file (assets/favicon.png); the file holds the bytes of classic.html's inline icon, which stays as it was.
+check('index.html has exactly one tab icon link, inside <head>, linking assets/favicon.png whose bytes equal the icon inlined in classic.html', () => {
+  const FILE_TAG = '<link rel="icon" type="image/png" href="assets/favicon.png">';
   const PREFIX = '<link rel="icon" type="image/png" href="data:image/png;base64,';
-  const iconLink = html => {
-    assert.equal(html.split(PREFIX).length - 1, 1, 'icon link prefix occurs once');
-    const start = html.indexOf(PREFIX);
-    return { start, tag: html.slice(start, html.indexOf('>', start + PREFIX.length) + 1) };
-  };
   assert.equal([...index.matchAll(/<link\b[^>]*\brel=["']?(?:shortcut )?icon\b/gi)].length, 1, 'one icon link tag in index.html');
-  const a = iconLink(index), b = iconLink(classic);
-  assert.ok(a.tag.length > 1000 && a.tag.endsWith('">'), 'icon link is complete');
-  assert.equal(a.tag, b.tag, 'index.html icon link differs from classic.html');
-  assert.ok(a.start > index.indexOf('<head>') && a.start < index.indexOf('</head>'), 'icon link is inside <head>');
+  assert.equal(index.split(FILE_TAG).length - 1, 1, 'the icon link tag occurs once in index.html');
+  const at = index.indexOf(FILE_TAG);
+  assert.ok(at > index.indexOf('<head>') && at < index.indexOf('</head>'), 'icon link is inside <head>');
+  assert.equal(index.includes('data:image/'), false, 'index.html holds no data:image URI');
+  assert.equal(classic.split(PREFIX).length - 1, 1, 'classic.html keeps its one inline icon link');
+  const start = classic.indexOf(PREFIX) + PREFIX.length, end = classic.indexOf('">', start);
+  assert.ok(end - start > 1000, 'classic.html icon data is complete');
+  const want = Buffer.from(classic.slice(start, end), 'base64'), got = readBuf('assets/favicon.png');
+  assert.equal(got.length, want.length);
+  assert.ok(got.equals(want), 'assets/favicon.png differs from the decoded classic.html icon');
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

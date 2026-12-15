@@ -892,7 +892,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de', 'hybrid-managers.js': 'b6426e376e6df16455598566726a3a5c0808aaea03a5889d7590745f7829d56e'
   };
   const OPTIONAL = {
-    'README.md': '9bdb974d7d8244227a30deef8326e45552bb0c61af07e1fd1262c27809d86d04', '.github/workflows/espn-publish.yml': '97ccf616c55353cf307902ba2d498f619ba405509cb78f896841e71a750b3adb',
+    /* UI9b re-pins the publish workflow (new assets mkdir and cp lines, manifest, the content-hash stamp step; old pin 97ccf616) */ 'README.md': '9bdb974d7d8244227a30deef8326e45552bb0c61af07e1fd1262c27809d86d04', '.github/workflows/espn-publish.yml': '332bc618e1fbc6b8367217f15f287e2ef08d5db5d284e20d210f6997abc206fb',
     '.github/workflows/validate.yml': '5338740920fe8a09cbd17f063f2c1cd66bc0f86bce4bdf7043a0aed68d0f99a6'
   };
   for (const [f, h] of Object.entries(H)) assert.equal(sha256(readBuf(f)), h, f);
