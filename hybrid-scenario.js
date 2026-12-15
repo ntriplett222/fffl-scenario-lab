@@ -242,6 +242,15 @@
     const keep = cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {};
     return JSON.stringify({ ...keep, focus: id });
   }
+  // ---- shared favorites (FFFL-UI10a) ----
+  // Same rule as mergeFocus, for the `favorites` field that the original app keeps in the same fffl-portal-v1 object. raw: the current stored string (or null). Returns the JSON string to
+  // write: the existing object with only `favorites` set to list, or {"favorites":list} alone when the key is absent. Returns null when the stored text is not valid JSON (leave it alone).
+  function mergeFavorites(raw, list) {
+    let cur = null;
+    if (typeof raw === 'string') { try { cur = JSON.parse(raw); } catch (e) { return null; } }
+    const keep = cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {};
+    return JSON.stringify({ ...keep, favorites: list });
+  }
 
   // The value attribute of a score field. An imported override may carry any string in a/b next to a valid winner (importScenario accepts it, as the
   // original does), so the text is escaped before it reaches innerHTML.
@@ -259,7 +268,7 @@
     buildInput, bundledInput, statusLine, prepare, sharedBaseline, hasBaseline,
     isScores, cardWinner, weeksOf, projectedScores, favoriteOf, togglePick, clearPick, parseScores, applyScores, lockTie, modelFavorites, clearWeek, lockedCount,
     sameSnapshot, carryOverrides, exportScenario, importScenario, workerRequest, workerForecast, fallbackForecast, resultView, statusText,
-    seedImpact, teamModel, mergeFocus, SIM_PILL, simStatusLine
+    seedImpact, teamModel, mergeFocus, mergeFavorites, SIM_PILL, simStatusLine
   };
   root.FFFL_HYBRID_SCENARIO = api;
 

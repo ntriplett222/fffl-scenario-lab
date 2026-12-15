@@ -467,7 +467,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe', 'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01',
     'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
     'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571', 'hybrid-league.js': 'af41bb9dd5451467ec4657b5113a15b6ec417750d222c985131933582dbaa136',   // UI8c re-pins front-office, odds-tracker, league, scenario, impact, data and managers (old pins 4b063e8d, b730d92e, bdcd9477, 12c9701d, 4f3dad1a, 70818461, b9705c71). UI8b 3, 4 re-pin league, scenario, impact, data and managers (old pins eae0086f, 0ec25c92, 8ee9e7c9, bef4d9fa, 20f68077)
-    'hybrid-scenario.js': 'e9da1fa0f30dc42362d185e0f5322d9e166449441a7b52a33f41593e5c0d796d', 'hybrid-impact.js': 'd54b1e2b2d129738292ab0e78073b0afe09d1d385c84bb3eea5d113827d66b0b',
+    'hybrid-scenario.js': '1cd8a36c0f3f1bfd22e710670629c924e66de2f39a41efccad96b0d1eb4e12ea', 'hybrid-impact.js': 'd54b1e2b2d129738292ab0e78073b0afe09d1d385c84bb3eea5d113827d66b0b',
     'hybrid-data.js': 'bacf9672444b0219ba39af08ce61de876b116cd8b3e8ceee8eb4770f7cdcee24', 'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de',
     'hybrid-managers.js': 'b6426e376e6df16455598566726a3a5c0808aaea03a5889d7590745f7829d56e'
   };
