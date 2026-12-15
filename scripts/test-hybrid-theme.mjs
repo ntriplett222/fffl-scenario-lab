@@ -1,4 +1,4 @@
-// FFFL-03f host test: the hybrid preview carries the original's stadium art and logo, byte for byte, with the original's body background layers and logo sizes.
+// FFFL-03f host test: the hybrid preview carries the original's stadium art and logo (as files holding the same bytes since FFFL-UI9b), with the original's body background layers and logo sizes.
 // Static checks of style.css, classic.html, hybrid-preview.css, index.html and hybrid-preview.js; nothing here runs the preview's own code.
 // Run from app/:  node scripts/test-hybrid-theme.mjs
 // Node built-ins only. One PASS line per check; exit code 1 on any failure.
@@ -63,15 +63,22 @@ check('the original sources hold the expected data URIs', () => {
   assert.ok(artOrig.startsWith('data:image/svg+xml;base64,') && artOrig.length > 1000);
   assert.ok(logoOrig.src.startsWith('data:image/webp;base64,') && logoOrig.src.length > 1000);
 });
-check('--stadium-art in hybrid-preview.css equals style.css byte for byte', () => {
-  assert.equal(artPrev.length, artOrig.length);
-  assert.equal(sha256(artPrev), sha256(artOrig));
-  assert.ok(artPrev === artOrig, 'values differ');
+// FFFL-UI9b: the preview now links the art and the logo as files; the files hold the same bytes the original still inlines as base64.
+const decoded = uri => Buffer.from(uri.slice(uri.indexOf(',') + 1), 'base64');
+const fileBytes = f => fs.readFileSync(path.join(app, f));
+check('--stadium-art in hybrid-preview.css links assets/stadium-art.svg, whose bytes are style.css\'s decoded data URI', () => {
+  assert.equal(artPrev, 'assets/stadium-art.svg');
+  const want = decoded(artOrig), got = fileBytes('assets/stadium-art.svg');
+  assert.equal(got.length, want.length);
+  assert.equal(sha256(got), sha256(want));
+  assert.ok(got.equals(want), 'file bytes differ from the decoded style.css data URI');
 });
-check('the logo src in index.html equals classic.html byte for byte', () => {
-  assert.equal(logoPrev.src.length, logoOrig.src.length);
-  assert.equal(sha256(logoPrev.src), sha256(logoOrig.src));
-  assert.ok(logoPrev.src === logoOrig.src, 'src differs');
+check('the logo src in index.html links assets/stadium-logo.webp, whose bytes are classic.html\'s decoded data URI', () => {
+  assert.equal(logoPrev.src, 'assets/stadium-logo.webp');
+  const want = decoded(logoOrig.src), got = fileBytes('assets/stadium-logo.webp');
+  assert.equal(got.length, want.length);
+  assert.equal(sha256(got), sha256(want));
+  assert.ok(got.equals(want), 'file bytes differ from the decoded classic.html data URI');
 });
 check('the logo alt equals classic.html (em dash and &amp; kept as written)', () => {
   assert.equal(logoOrig.alt, 'FFFL Scenario Lab — Fine &amp; Fit Footballers League');

@@ -142,8 +142,9 @@ jobs:
       - name: Build allowlisted public website
         if: steps.publish.outputs.deploy == 'true'
         run: |
-          mkdir -p _site/data/history
-          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js number-format.js odds-tracker.js front-office.js front-office.css metric-help.js classic.html hybrid-preview.css hybrid-preview.js hybrid-scenario.js hybrid-league.js hybrid-frontoffice.js hybrid-managers.js hybrid-impact.js hybrid-data.js _site/
+          mkdir -p _site/data/history _site/assets
+          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js number-format.js odds-tracker.js front-office.js front-office.css metric-help.js classic.html hybrid-preview.css hybrid-preview.js hybrid-scenario.js hybrid-league.js hybrid-frontoffice.js hybrid-managers.js hybrid-impact.js hybrid-data.js manifest.webmanifest _site/
+          cp assets/favicon.png assets/stadium-logo.webp assets/stadium-art.svg assets/og-image.png assets/icon-180.png assets/icon-192.png assets/icon-512.png _site/assets/
           cp data/season-2026.json data/embedded.js _site/data/
           if [ -f data/recovered-live-preview.json ]; then cp data/recovered-live-preview.json _site/data/; fi
           cp data/history/index.json data/history/week-*.json _site/data/history/
@@ -151,6 +152,16 @@ jobs:
           if [ -f data/odds-history.json ]; then cp data/odds-history.json _site/data/; fi
           if [ -f data/front-office.json ]; then cp data/front-office.json _site/data/; fi
           touch _site/.nojekyll
+      - name: Stamp script and stylesheet links
+        if: steps.publish.outputs.deploy == 'true'
+        run: |
+          set -eo pipefail
+          # Stamp = first 8 hex characters of a sha256 over the contents of the script and stylesheet
+          # files that _site/index.html links, in link order. It changes only when that code changes.
+          # Linked files under data/ are stamped below but left out of the hash, so a data-only build
+          # keeps the same stamp. A missing linked file fails the step (pipefail, xargs exits 123).
+          v=$(grep -oE '<script src="[^":?]+\.js"|<link rel="stylesheet" href="[^":?]+\.css"' _site/index.html | sed -E 's/^.*"([^"]+)"$/\1/' | grep -v '^data/' | xargs -I{} cat _site/{} | sha256sum | cut -c1-8)
+          sed -E -i "s/(<script src=\"[^\":?][^\":?]*\.js)\"/\1?v=$v\"/g; s/(<link rel=\"stylesheet\" href=\"[^\":?][^\":?]*\.css)\"/\1?v=$v\"/g" _site/index.html
       - uses: actions/upload-pages-artifact@v5
         if: steps.publish.outputs.deploy == 'true'
         with:
