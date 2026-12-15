@@ -85,6 +85,7 @@ function mkEnv({ season = mkSeason(), odds = mkOdds(), fo = mkFo(), team = 't3',
 }
 const all = n => n.desc();
 const hrefs = n => all(n).filter(x => x.tag === 'a').map(x => x.href);
+const cardHrefs = n => all(n).filter(x => { if (x.tag !== 'a') return false; for (let q = x.parent; q; q = q.parent) if (q.has('home-questions')) return false; return true; }).map(x => x.href);   // UI10a: the question section is exempt from link-once
 const titles = n => all(n).filter(x => x.tag === 'h2' && x.className === 'ribbon').map(x => x.textContent);
 const cardOf = (n, title) => { const h = all(n).find(x => x.tag === 'h2' && x.textContent === title); assert.ok(h, 'card ' + title); return h.parent; };
 const tiles = n => { const stats = all(n).find(x => x.tag === 'div' && x.has('mini-stats') && x.has('mini-4')); assert.ok(stats, 'the four-tile row'); return stats.kids.map(t => [t.kids[0].textContent, t.kids[1].textContent]); };
@@ -100,7 +101,7 @@ const LK = L => ({
 check('1: each phase links every destination (href) at most once across all cards, and exactly the planned set', () => {
   const env = mkEnv(), want = LK(env.ctx.L);
   for (const ph of ['playoffs', 'season', 'draft', 'review']) {
-    const h = hrefs(env.build(ph));
+    const h = cardHrefs(env.build(ph));
     assert.equal(new Set(h).size, h.length, ph + ': no repeated href ' + h.join(' '));
     assert.deepEqual([...h].sort(), [...want[ph]].sort(), ph + ': the planned destinations');
   }
@@ -108,7 +109,7 @@ check('1: each phase links every destination (href) at most once across all card
 check('1: the same holds with no odds and no Front Office data (the cards keep their text, no link is added)', () => {
   const env = mkEnv({ odds: null, fo: null }), want = LK(env.ctx.L);
   for (const ph of ['playoffs', 'season', 'draft', 'review']) {
-    const h = hrefs(env.build(ph));
+    const h = cardHrefs(env.build(ph));
     assert.equal(new Set(h).size, h.length, ph + ': no repeated href');
     assert.deepEqual([...h].sort(), [...want[ph]].sort(), ph + ': same destinations');
   }
@@ -118,10 +119,10 @@ check('1: the hero is the first child (a band above the grids) with eyebrow, H1,
   for (const ph of ['playoffs', 'season', 'draft', 'review']) {
     const w = env.build(ph), h = w.kids[0];
     assert.ok(h.tag === 'section' && h.has('lead-card'), ph + ': the first child is the hero');
-    assert.deepEqual(h.kids.map(k => k.tag + '.' + k.className), ['div.eyebrow', 'h1.', 'p.', 'div.action-row'], ph);
+    assert.deepEqual(h.kids.map(k => k.tag + '.' + k.className), ['div.eyebrow', 'h1.', 'p.', 'p.season-pill', 'div.action-row'], ph);
     const body = h.kids[2].textContent;
     assert.ok(body.length > 20 && body.length <= 95 && !/\n/.test(body), ph + ': one short line (' + body.length + ' characters)');
-    assert.equal(h.kids[3].kids.filter(k => k.tag === 'a').length, 2, ph + ': two buttons');
+    assert.equal(h.kids[4].kids.filter(k => k.tag === 'a').length, 2, ph + ': two buttons');
     assert.equal(w.kids.filter(k => k.has && k.has('lead-card')).length, 1, ph + ': one hero');
   }
 });
@@ -129,8 +130,8 @@ check('1: Playoff Race drops the "What if…?" card and its sentence is the hero
   const env = mkEnv(), w = env.build('playoffs');
   assert.equal(w.kids[0].kids[2].textContent, 'Pick winners for the remaining games and see the bracket and your odds change.');
   for (const ph of ['playoffs', 'season', 'draft', 'review']) for (const t of titles(env.build(ph))) assert.ok(!['What if…?', 'Quick odds', 'Standings now'].includes(t), ph + ': ' + t);
-  assert.deepEqual(titles(env.build('playoffs')), ['Team spotlight · Team 3', 'Front Office', 'Playoff race']);
-  assert.deepEqual(titles(env.build('season')), ['Next game and lineup', 'Team spotlight · Team 3', 'Playoff race', 'Front Office']);
+  assert.deepEqual(titles(env.build('playoffs')), ['Team spotlight · Team 3', 'Favorite teams', 'Front Office', 'Playoff race']);
+  assert.deepEqual(titles(env.build('season')), ['Next game and lineup', 'Team spotlight · Team 3', 'Favorite teams', 'Playoff race', 'Front Office']);
   assert.deepEqual(titles(env.build('draft')), ['Draft & keeper evidence', 'Roster depth', 'Your season · Team 3', 'Front Office']);
   assert.deepEqual(titles(env.build('review')), ['Your season · Team 3', 'Schedule luck', 'More in Front Office']);
 });

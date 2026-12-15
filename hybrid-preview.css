@@ -832,6 +832,26 @@ th[draggable=true]{cursor:grab}
 #updates .pv-notes{margin:0 0 var(--ds-space-12);padding-left:var(--ds-space-20)}
 #updates .pv-notes li{margin:var(--ds-space-2) 0}
 
+/* ===== FFFL-UI10a · favorites, questions, season pill ===== */
+/* 1 Favorite star: a quiet toggle beside Team focus (desktop) and in the Team sheet head (phones); pressed = gold text and a gold outline, never a gold fill */
+.fav-toggle{margin-left:var(--ds-space-10);min-height:34px;padding:0 var(--ds-space-12);border-radius:var(--ds-radius-7);font-size:var(--ds-fs-14);font-weight:650;line-height:1;vertical-align:middle;cursor:pointer}
+.fav-toggle[aria-pressed="true"]{color:var(--ds-color-gold);border-color:var(--ds-color-line-gold-a66)}
+.fav-toggle:disabled{color:var(--ds-color-muted);cursor:default}
+.fav-toggle.fav-in-head{margin-left:auto;min-height:44px}
+/* 2 Season pill: a muted, outlined pill under the hero's body line (not a button, not gold); it takes the hero grid's first column, under the body line */
+.lead-card>.season-pill{grid-column:1;justify-self:start;margin:var(--ds-space-8) 0 0;padding:var(--ds-space-3) var(--ds-space-10);border:1px solid var(--ds-color-line-blue-5);border-radius:var(--ds-radius-999);background:var(--ds-color-bg-white-a8);color:var(--ds-color-text-pale-teal);font-size:var(--ds-fs-13);line-height:1.4}
+/* 3 Question section: one compact column by default, up to four per row from 900px; the links are plain outlined tiles (not gold) */
+.panel.home-questions{margin:0 0 var(--ds-space-16)}
+.home-questions>h2{margin:0 0 var(--ds-space-10)}
+.question-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ds-space-8)}
+.question-link{display:block;min-height:44px;padding:var(--ds-space-8) var(--ds-space-12);border:1px solid var(--ds-color-line-blue-2);border-radius:var(--ds-radius-8);background:var(--ds-color-bg-deep-blue-9);color:var(--ds-color-text);text-decoration:none}
+.question-link:hover{border-color:var(--ds-color-teal)}
+.question-link b{display:block;font-size:var(--ds-fs-14);font-weight:700;line-height:1.3}
+.question-link small{display:block;margin-top:var(--ds-space-2);color:var(--ds-color-muted);font-size:var(--ds-fs-12);line-height:1.35}
+@media(min-width:900px){.question-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* 4 Favorite teams card: the shared .simple-table styles do the table; the team name is a button that looks like the other team names */
+.fav-team{padding:0;border:0;border-radius:0;background:none;font:inherit;text-align:left;cursor:pointer}
+
 /* ===== FFFL-UI7c · Front Office (designs 1–13) ===== */
 /* 1 Report card disclosures: "Investigate your season" and "Manager outcome profile" keep their h2 in the summary of a details that is closed on load; the summary lays out as a row with its own marker. */
 .fo-disclosure>details>summary{display:flex;align-items:center;gap:var(--ds-space-0-6rem);cursor:pointer;list-style:none}

@@ -27,13 +27,14 @@
    FFFL_ESPN.apply with data/espn-current.json when it loads and applies; otherwise the snapshot alone; bundled data/embedded.js is the offline
    fallback. The original's fffl-published cache is neither read nor written. Home's starter projections therefore come from the overlay.
    Storage (this page writes exactly these): its own key fffl-hybrid-preview-v1 (Home preferences), one key per data table in the family fffl-table-v1:<table id> (UI4a: {sort:{col,dir}}, written by the table component below), the Trends key fffl-trends-<season>
-   (written only by odds-tracker.js; this file never touches it), and the `focus` field of the original app's fffl-portal-v1 (FFFL-03a choice B):
-   when the user changes team, the current fffl-portal-v1 object is read, only `focus` is set, and it is written back (width, favorites and every
-   other field are kept; an absent key becomes {"focus":...}; unparseable text is left alone). Picks and scenarios are never persisted.
+   (written only by odds-tracker.js; this file never touches it), and the `focus` and `favorites` fields of the original app's fffl-portal-v1 (FFFL-03a choice B,
+   FFFL-UI10a): when the user changes team (focus) or toggles the Favorite star (favorites), the current fffl-portal-v1 object is read, only that one field is set, and it is
+   written back (width and every other field are kept; an absent key becomes {"focus":...} or {"favorites":[...]}; unparseable text is left alone). Both writes share one
+   function (writePortal). No new key. Picks and scenarios are never persisted.
    Data & Settings adds no storage: its two Export buttons only download files, and the original's published-data cache is still neither read nor written. */
 (function () {
   'use strict';
-  var ORIGINAL_PREFS_KEY = 'fffl-portal-v1';       // original app's key (app.js:4): read for width and team; only its `focus` field is ever written (writePortalFocus)
+  var ORIGINAL_PREFS_KEY = 'fffl-portal-v1';       // original app's key (app.js:4): read for width, team and favorites; only its `focus` and `favorites` fields are ever written (writePortal)
   var PREFS_KEY = 'fffl-hybrid-preview-v1';        // this preview's own key (Home preferences)
   var PHASES = { playoffs: 'Playoff Race', season: 'Regular Season', draft: 'Offseason & Draft', review: 'Season Review' };
   // Targets in the original app (routes table app.js:18; applied on load at app.js:33). Links to views this preview has (Playoff picture, Playoff Trends,
@@ -102,15 +103,81 @@
   function tableClearAll() { tableKeys().forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } }); }
   // Skip saving until the team is known, so a stored team is never overwritten with null.
   function savePrefs() { if (ui.team == null) return; safeSet({ team: ui.team, width: ui.width, size: ui.size, phase: ui.userPhase ? ui.phase : null }); }
-  // Shared team focus (choice B): read-merge-write of only the `focus` field of the original app's key. The merge itself is
-  // FFFL_HYBRID_SCENARIO.mergeFocus (unit-tested in scripts/test-hybrid-scenario.mjs); it returns null for unparseable text, which is left alone.
-  function writePortalFocus(id) {
+  // Shared team focus (choice B) and shared favorites (UI10a): read-merge-write of one field of the original app's key, through the one write below. The merge itself is
+  // FFFL_HYBRID_SCENARIO.mergeFocus or .mergeFavorites (unit-tested in scripts/test-hybrid-scenario.mjs and scripts/test-ui-phase10a.mjs); it returns null for unparseable text, which is left alone.
+  function writePortal(merge, value) {
     var S = globalThis.FFFL_HYBRID_SCENARIO;
-    if (!S || !S.mergeFocus) return;
+    if (!S || !S[merge]) return;
     try {
-      var next = S.mergeFocus(localStorage.getItem(ORIGINAL_PREFS_KEY), id);
+      var next = S[merge](localStorage.getItem(ORIGINAL_PREFS_KEY), value);
       if (next != null) localStorage.setItem(ORIGINAL_PREFS_KEY, next);
     } catch (e) { /* storage blocked: the choice lasts this visit only */ }
+  }
+  function writePortalFocus(id) { writePortal('mergeFocus', id); }
+  function writePortalFavorites(list) { writePortal('mergeFavorites', list); }
+  // Favorite teams (UI10a), the original app's rule (app.js:4 and :20), pure so a test can compare it with that code: saved is the parsed text of the original app's key (null when
+  // absent or unparseable), ids the team ids. A parsed object that has its own `favorites` field gives that field when it is an array, else none; anything else gives the original's
+  // default, dak and got. Only ids that are teams are kept, each once, in stored order.
+  function favoritesFrom(saved, ids) {
+    var out = [], list = saved && typeof saved === 'object' && Object.prototype.hasOwnProperty.call(saved, 'favorites') ? saved.favorites : ['dak', 'got'];
+    (Array.isArray(list) ? list : []).forEach(function (id) { if (ids.indexOf(id) >= 0 && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  // The list lives in memory for the visit (read once from the stored text at the start); the first read that has teams to check against fixes it. A toggle changes this list, then writes it.
+  var favSaved = safeGet(ORIGINAL_PREFS_KEY), favs = null, favWired = false, favSheetBtn = null;
+  function currentFavs() {
+    if (favs === null) {
+      if (!st.season) return [];
+      favs = favoritesFrom(favSaved, st.season.teams.map(function (t) { return t.id; }));
+    }
+    return favs;
+  }
+  // Same Set rule as the original (app.js:67): add the focus team or remove it, keeping only team ids.
+  function toggleFavorite() {
+    if (!st.season || ui.team == null) return;
+    var ids = st.season.teams.map(function (t) { return t.id; }), cur = currentFavs(), on = cur.indexOf(ui.team) >= 0;
+    favs = cur.filter(function (id) { return id !== ui.team && ids.indexOf(id) >= 0; });
+    if (!on) favs.push(ui.team);
+    writePortalFavorites(favs);
+    renderFavorite();
+    if (ui.view === 'home') renderPhase();   // Home's Favorite teams card follows
+  }
+  function paintFavorite(b, t, on) {
+    b.textContent = on ? '★ Favorite' : '☆ Favorite';
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', t ? 'Favorite: ' + t.name : 'Favorite');
+    b.disabled = !t;
+  }
+  // The star beside Team focus (desktop) and the toggle in the Team sheet (phones) show the same state: pressed when the focus team is a favorite.
+  function renderFavorite() {
+    var t = st.standings && ui.team != null ? st.standings.byId[ui.team] : null, on = !!t && currentFavs().indexOf(ui.team) >= 0, b = $('fav-btn');
+    if (b) paintFavorite(b, t, on);
+    if (favSheetBtn) paintFavorite(favSheetBtn, t, on);
+  }
+  // Also the one delegated click listener of Home's Favorite teams card: a team button (data-fav-team) sets the focus and opens Team outlook, as the original does (app.js:67).
+  function wireFavorite() {
+    var b = $('fav-btn'), ws = $('workspace');
+    if (favWired || !b) return;
+    favWired = true;
+    b.addEventListener('click', toggleFavorite);
+    if (ws) ws.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-fav-team]') : null, id = t ? t.getAttribute('data-fav-team') : null;
+      if (!id) return;
+      changeTeam(id);
+      if (ui.team === id) location.hash = L.team.slice(L.team.indexOf('#'));
+    });
+  }
+  // The Team sheet's toggle sits in the sheet head, before Done; show = false takes it out again (the More and Pages sheets have none, and it stays out of the sheet list).
+  function favSheetToggle(show) {
+    if (!sh.done || !sh.done.parentNode) return;
+    if (!show) { if (favSheetBtn && favSheetBtn.parentNode) favSheetBtn.parentNode.removeChild(favSheetBtn); return; }
+    if (!favSheetBtn) {
+      favSheetBtn = el('button', 'fav-toggle fav-in-head');
+      favSheetBtn.type = 'button';
+      favSheetBtn.addEventListener('click', toggleFavorite);
+    }
+    if (!favSheetBtn.parentNode) sh.done.parentNode.insertBefore(favSheetBtn, sh.done);
+    renderFavorite();
   }
 
   // ---- data loading -------------------------------------------------------
@@ -474,11 +541,41 @@
   function hero(eyebrow, lead, accent, body, primary, secondary) {
     var s = el('section', 'panel hybrid-card lead-card'), h = el('h1');
     add(h, lead + ' ', el('span', 'teal', accent));
-    add(s, el('div', 'eyebrow', eyebrow), h, p(body), actions(a(primary[0], primary[1], 'button primary'), a(secondary[0], secondary[1], 'button')));
+    add(s, el('div', 'eyebrow', eyebrow), h, p(body), seasonPill(), actions(a(primary[0], primary[1], 'button primary'), a(secondary[0], secondary[1], 'button')));
     return s;
   }
   // UI7a design 6: a feature that is not built yet is one muted line, "Coming later: ...": no card, border, error colour or button (it replaces the old "unavailable" card builder).
   function later(text) { return el('p', 'home-note coming-later', 'Coming later: ' + text); }
+  // UI10a design 5: the season summary pill under the hero's body line, from the data: "<n> week(s) remaining · <p> playoff spots · <b> bye(s)", or "Regular season complete · ..." with no week left.
+  // A rule that is not a non-negative integer is left out; null (nothing appended) without a season or without both week counts. A muted pill, not a button.
+  function seasonPill() {
+    var s = st.season, r = s && s.rules || {}, parts = [], left;
+    if (!s || !Number.isFinite(s.regularSeasonWeeks) || !Number.isFinite(s.completedWeek)) return null;
+    left = Math.max(0, s.regularSeasonWeeks - s.completedWeek);
+    parts.push(left > 0 ? left + (left === 1 ? ' week' : ' weeks') + ' remaining' : 'Regular season complete');
+    if (Number.isInteger(r.playoffTeams) && r.playoffTeams >= 0) parts.push(r.playoffTeams + (r.playoffTeams === 1 ? ' playoff spot' : ' playoff spots'));
+    if (Number.isInteger(r.byeSeeds) && r.byeSeeds >= 0) parts.push(r.byeSeeds + (r.byeSeeds === 1 ? ' bye' : ' byes'));
+    return el('p', 'season-pill', parts.join(' · '));
+  }
+  // UI10a design 4: the original app's seven questions, in its order, as links to the hybrid routes (L.office, L.overview, L.trends, L.seeding, L.rooting, L.whatif, L.rankings).
+  // This block is navigation, so it is exempt from the link-once rule of buildPhase. Its heading is a plain h2 (no ribbon class), so it is not one of the cards.
+  function questionSection() {
+    var s = el('section', 'panel hybrid-card home-questions'), g = el('div', 'question-grid');
+    add(s, el('h2', null, 'What do you want to investigate?'), g);
+    [[L.office, 'How well did I manage my roster?', 'Front Office report card and League awards'],
+      [L.overview, 'Will I make the playoffs?', 'Projected playoff field and bracket'],
+      [L.trends, 'How have the odds changed?', 'Explore historical probabilities'],
+      [L.seeding, 'Where could I finish?', 'Seed probabilities for every team'],
+      [L.rooting, 'Who should I root for?', 'Matchup impact and spoiler opportunities'],
+      [L.whatif, 'What if I win or lose?', 'Pick winners and see the live impact'],
+      [L.rankings, 'How good is my team?', 'CFP rankings and performance']].forEach(function (q) {
+      var l = el('a', 'question-link');
+      l.href = q[0];
+      add(l, el('b', null, q[1]), el('small', null, q[2]));
+      add(g, l);
+    });
+    return s;
+  }
   // UI7a design 2: rows may carry cut (the playoff cutoff line above the first row outside the field) and the table a class of its own.
   function table(caption, heads, rows, label, cls) {
     var wrap = el('div', 'table-region'), t = el('table', 'simple-table' + (cls ? ' ' + cls : '')), tr = el('tr');
@@ -537,6 +634,25 @@
       o0 ? null : el('div', 'callout unavailable', 'Odds unavailable: the published poll history could not be loaded' + (st.source === 'bundled' ? ' (it is not part of the bundled offline copy).' : '.')),
       table(cap, RACE_HEADS, rows, 'Playoff race', 'race-table'),
       actions(a('Playoff Trends', L.trends, 'button'), a('Seeding', L.seeding, 'button'), a('Standings', L.standings, 'button'), a('Power rankings', L.rankings, 'button'), a('Managers', L.managers, 'button')));
+  }
+  // UI10a design 3: the Favorite teams card (Playoff Race and Regular Season, after the Team spotlight): the favorites (ui.favs, set by renderPhase) in current seed order, with Team (a button;
+  // data-fav-team is read by the one delegated click listener in wireFavorite: it sets the focus and opens Team outlook), Record, Seed and Playoff % (latest poll, "—" without odds).
+  // The focus team is marked as in the Playoff race table. It has no links, so every destination is still linked once per phase.
+  var FAV_HEADS = ['Team', 'Record', 'Seed', 'Playoff %'];
+  function favTeamCell(t) {
+    var isFocus = t.id === ui.team, td = el('td'), b = el('button', 'ds-team fav-team' + (isFocus ? ' ds-team-focus' : ''), t.name);
+    b.type = 'button';
+    b.setAttribute('data-fav-team', t.id);
+    add(td, b, isFocus ? ' (focus)' : null);
+    return td;
+  }
+  function favoritesCard() {
+    var favs = ui.favs || [], o0 = st.odds, rows = st.standings.ordered.filter(function (t) { return favs.indexOf(t.id) >= 0; }).map(function (t) {
+      var o = oddsFor(t.id);
+      return { focused: t.id === ui.team, cells: [favTeamCell(t), recText(t), String(t.seed), o ? pct(o.play) : '—'] };
+    });
+    if (!rows.length) return card('Favorite teams', p('No favorites yet. Use ☆ Favorite beside Team focus to add teams.'));
+    return card('Favorite teams', table('Favorite teams in current seed order (record, then points for)' + (o0 ? '; Playoff % from the latest published poll (week ' + o0.week + ')' : '; Playoff % is unavailable') + '.', FAV_HEADS, rows, 'Favorite teams', 'fav-table'));
   }
   // UI7a design 3: the Front Office card is top-aligned in its grid row (class fo-card, see the CSS) instead of stretching to the taller card beside it.
   function frontOfficeCard(text) {
@@ -659,22 +775,28 @@
     //   season:   hero Schedule & paths, Team outlook; Next game Rooting guide, Lineups; Playoff race (as above); Front Office (as above).
     //   draft:    hero Draft & keepers, Roster moves; evidence Managers; Roster depth Skill & opportunity; Front Office (as above).
     //   review:   hero Report card, Schedule luck; Schedule luck card Skill & opportunity; More in Front Office Lineups, Managers.
+    // UI10a: the question section (questionSection) directly under the hero in every phase is exempt from this rule: it is a navigation block that links seven destinations again by design.
+    // The Favorite teams card (Playoff Race and Regular Season, after the Team spotlight) has buttons, not links.
     if (ph === 'playoffs') {
       add(w, hero('Playoff Race · after week ' + st.season.completedWeek, 'Track the', 'playoff race', 'Pick winners for the remaining games and see the bracket and your odds change.', ['Playoff picture', L.overview], ['What-If', L.whatif]),
-        grid('secondary', spotlight(), frontOfficeCard()),
+        questionSection(),
+        grid('secondary', spotlight(), favoritesCard(), frontOfficeCard()),
         grid('wide', playoffRace()));
     } else if (ph === 'season') {
       add(w, hero('Regular Season · week ' + (st.season.completedWeek + 1) + ' next', 'Get set for', 'game day', 'Check your next matchup, lineup totals and schedule paths.', ['Schedule & paths', L.schedule], ['Team outlook', L.team]),
-        grid('dashboard', nextGame(), spotlight()),
+        questionSection(),
+        grid('dashboard', nextGame(), spotlight(), favoritesCard()),
         later('player news and injury-based lineup advice (they need league access and are not part of the published data yet).'),
         grid('dashboard', playoffRace(), frontOfficeCard('Lineup review and roster moves are in Front Office all season.')));
     } else if (ph === 'draft') {
       add(w, hero('Offseason & Draft · published evidence', 'Prepare for', 'draft day', 'Use draft and keeper returns and roster depth from the published Front Office reports.', ['Draft & keepers', L.draft], ['Roster moves', L.moves]),
+        questionSection(),
         grid('secondary', linkCard('Draft & keeper evidence', 'Pick and keeper returns compared with same-round peers, in Front Office.', [['Managers', L.managers]]), rosterDepth()),
         later('draft board and live draft tracking (pre-draft tiers and manual tracking; no draft board data is published here).'),
         grid('secondary', seasonSummary(), frontOfficeCard()));
     } else {
       add(w, hero('Season Review · through week ' + st.season.completedWeek, 'Review your', 'season', 'See what drove your result: record, schedule luck and the Front Office report card.', ['Report card', L.office], ['Schedule luck', L.luck]),
+        questionSection(),
         grid('secondary', seasonSummary(), luckCard()),
         grid('wide', moreFrontOffice([['Lineups', L.lineups, 'Weekly legal lineups for each team; injury impact is a section of the Report card.'], ['Managers', L.managers, 'Compare all 12 teams side by side with their Front Office evidence.']],
           'individual decision grades (known at the time and by outcome) and manager names with roster slots (they need league access); the overall report card is published.')));
@@ -690,6 +812,7 @@
     // Never build phase panels without an accepted snapshot and its computed standings.
     if (!st.season || !st.standings) { add(ws, unavailableState()); return; }
     if (ui.phase === 'review' || ui.phase === 'draft') ensureFo();   // UI9a: only these two phases show Front Office data; set before the cards are built
+    ui.favs = currentFavs();   // UI10a: the Favorite teams card reads this (the builders do not read storage or the favorites state)
     add(ws, buildPhase(ui.phase));
   }
   function loadingState() {
@@ -1140,6 +1263,7 @@
     sel.disabled = false;
     sel.value = ui.team;
     sel.addEventListener('change', function () { changeTeam(sel.value); });
+    wireFavorite();
     renderTeamButton();
   }
   // ---- Phase 3: phone navigation (below 900px) -------------------------------------------------------------------------------------------------------
@@ -1157,8 +1281,9 @@
   var sh = { root: null, panel: null, title: null, list: null, done: null, opener: null };   // the one sheet; opener is set while it is open
   var ps = null;                                                                               // the phone status line: { box, line, btn, panel }
 
-  // Team button: the focus team's name (ellipsis in CSS), accessible name "Team focus: <team>".
+  // Team button: the focus team's name (ellipsis in CSS), accessible name "Team focus: <team>". It also refreshes the Favorite star and the Team sheet toggle (defined before this section).
   function renderTeamButton() {
+    if (typeof renderFavorite === 'function') renderFavorite();
     var b = $('team-btn'), n = $('team-btn-name'), t = st.standings && ui.team != null ? st.standings.byId[ui.team] : null;
     if (!b || !n) return;
     n.textContent = t ? t.name : ui.loading ? 'Loading teams…' : 'Unavailable';
@@ -1177,6 +1302,7 @@
     if (sh.opener) closeSheet(false);
     sh.title.textContent = titleText;
     sh.list.textContent = '';
+    if (typeof favSheetToggle === 'function') favSheetToggle(false);   // only the Team sheet shows the Favorite toggle (fillTeams adds it)
     fill(sh.list);
     sh.opener = opener;
     opener.setAttribute('aria-expanded', 'true');
@@ -1252,6 +1378,7 @@
   // change event runs changeTeam, so every view follows.
   function fillTeams(list) {
     if (!st.season) return;
+    if (typeof favSheetToggle === 'function') favSheetToggle(true);   // in the sheet head, not in the list
     var teams = teamsAZ(st.season.teams);
     teams.forEach(function (t) {
       var r = sheetRow('button', t.name, '', t.id === ui.team);
