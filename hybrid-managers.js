@@ -283,8 +283,9 @@
       S.fo = { state: 'loading' };
       const done = fo => { if (token !== S.foToken) return; S.fo = fo; if (S.built) updateCards(); };
       try {
-        fetch('data/front-office.json?t=' + Date.now(), { cache: 'no-store' })
-          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        // UI9a: the shared loader (hybrid-preview.js; one fetch per visit, its own parsed copy per call) when the page passes it, else this view's own revalidating fetch
+        (typeof opts.loadFrontOffice === 'function' ? opts.loadFrontOffice()
+          : fetch('data/front-office.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }))
           .then(p => done(validFrontOffice(p, d) ? { state: 'ok', p } : { state: 'unavailable' }), () => done({ state: 'unavailable' }));
       } catch (e) { done({ state: 'unavailable' }); }
     }

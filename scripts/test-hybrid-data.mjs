@@ -52,7 +52,8 @@ check('hybrid-data.js writes no browser storage, names no identity field and mou
   for (const w of ['owner', 'email', 'swid', 'memberId', 'displayName']) assert.ok(!dataCode.toLowerCase().includes(w.toLowerCase()), w);
   assert.ok(!/front-office\.js|FFFL_FRONT_OFFICE|FFFL_ODDS_TRACKER/.test(dataCode));
   assert.equal((dataCode.match(/fetch\(/g) || []).length, 1, 'one fetch');
-  assert.ok(dataCode.includes("fetch('data/history/index.json?t='"), 'archive list');
+  assert.ok(dataCode.includes("fetch('data/history/index.json', { cache: 'no-cache' })"), 'archive list: no ?t= query, revalidated with no-cache');
+  assert.ok(!dataCode.includes('?t=') && !dataCode.includes('no-store'), 'no cache-busting query and no no-store');
   assert.ok(!/method\s*:/.test(dataCode), 'no POST or other method');
 });
 
@@ -275,7 +276,7 @@ check('Export next-week packet template: equals the original template() on the p
 
 // ---------------------------------------------------------------- mount() on a fake DOM (click handlers, archive list, messages)
 function fakeBrowser(listJson) {
-  const log = { downloads: [], blobs: [], revoked: [], alerts: [], fetches: [], timers: [] };
+  const log = { downloads: [], blobs: [], revoked: [], alerts: [], fetches: [], fetchOpts: [], timers: [] };
   const makeEl = tag => ({ tag, children: [], className: '', textContent: '', appendChild(c) { this.children.push(c); return c; }, click() { log.downloads.push({ href: this.href, download: this.download }); } });
   class FakeBlob { constructor(parts, o) { this.text = parts.join(''); this.type = o && o.type; } }
   const sel = { innerHTML: '' };
@@ -291,7 +292,7 @@ function fakeBrowser(listJson) {
     document: { createElement: makeEl }, Blob: FakeBlob,
     URL: { createObjectURL(b) { log.blobs.push(b); return 'blob:' + log.blobs.length; }, revokeObjectURL(u) { log.revoked.push(u); } },
     alert: m => log.alerts.push(m), setTimeout: fn => { log.timers.push(fn); },
-    fetch: url => { log.fetches.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve(listJson) }); }
+    fetch: (url, o) => { log.fetches.push(url); log.fetchOpts.push(o); return Promise.resolve({ ok: true, json: () => Promise.resolve(listJson) }); }
   });
   for (const f of ['number-format.js', 'hybrid-scenario.js', 'hybrid-data.js']) vm.runInContext(read(f), c2, { filename: f });
   const click = b => handler({ target: { closest: () => b } });
@@ -306,7 +307,8 @@ await checkAsync('mount (FFFL-03e): open renders once, reads the archive list on
   assert.equal(b.C.innerHTML, D.viewHtml(inp, null));
   await tick();
   assert.equal(b.log.fetches.length, 1);
-  assert.ok(b.log.fetches[0].startsWith('data/history/index.json?t='));
+  assert.equal(b.log.fetches[0], 'data/history/index.json', 'fetched without a ?t= query');
+  assert.equal(b.log.fetchOpts[0].cache, 'no-cache', 'revalidated with cache no-cache');
   assert.equal(b.sel.innerHTML, D.archiveOptionsHtml(entries));
   view.open();
   await tick();

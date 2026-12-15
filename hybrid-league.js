@@ -150,7 +150,7 @@
   async function loadPrior(data, ranking, fetchFn) {
     if (data.completedWeek < 2) return { state: 'none', text: PRIOR.none };
     try {
-      const r = await fetchFn(priorUrl(data), { cache: 'no-store' });
+      const r = await fetchFn(priorUrl(data), { cache: 'no-cache' });
       if (!r.ok) throw new Error('No archived snapshot');
       const old = engine().validate(await r.json());
       return { state: 'ok', model: priorComparisonModel(data, old, ranking) };

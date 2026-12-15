@@ -189,7 +189,7 @@
     }
     // Read once: the same plain read as app.js:16 (no cache option). A failure leaves only "Latest published".
     function readEntries() {
-      return fetch('data/history/index.json?t=' + Date.now()).then(r => r.ok ? r.json() : []);
+      return fetch('data/history/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : []);
     }
     function loadEntries() {
       if (S.entries || S.loading) return;
