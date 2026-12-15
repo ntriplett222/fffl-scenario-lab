@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "season": 2026,
   "league": "Fine and Fit Footballers League",
-  "asOf": "2026-12-08",
-  "completedWeek": 13,
+  "asOf": "2026-12-15",
+  "completedWeek": 14,
   "regularSeasonWeeks": 14,
   "rules": {
     "playoffTeams": 7,
@@ -613,197 +613,146 @@
       "games": [
         {
           "a": "wod",
-          "b": "meg"
+          "b": "meg",
+          "scoreA": 110.5,
+          "scoreB": 120.5
         },
         {
           "a": "doug",
-          "b": "chuba"
+          "b": "chuba",
+          "scoreA": 116.5,
+          "scoreB": 182.5
         },
         {
           "a": "got",
-          "b": "oj"
+          "b": "oj",
+          "scoreA": 84,
+          "scoreB": 123.5
         },
         {
           "a": "wow",
-          "b": "rick"
+          "b": "rick",
+          "scoreA": 121,
+          "scoreB": 103
         },
         {
           "a": "nix",
-          "b": "dak"
+          "b": "dak",
+          "scoreA": 104,
+          "scoreB": 104
         },
         {
           "a": "ench",
-          "b": "hot"
+          "b": "hot",
+          "scoreA": 69.5,
+          "scoreB": 98.5
         }
       ]
     }
   ],
-  "projections": {
-    "week": 14,
-    "teams": {
-      "chuba": {
-        "starter": 121.0028,
-        "adjusted": 121.0028,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "dak": {
-        "starter": 80.5488,
-        "adjusted": 80.5488,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "doug": {
-        "starter": 100.0228,
-        "adjusted": 100.0228,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "ench": {
-        "starter": 127.7338,
-        "adjusted": 127.7338,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "got": {
-        "starter": 75.0648,
-        "adjusted": 75.0648,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "hot": {
-        "starter": 105.7748,
-        "adjusted": 105.7748,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "meg": {
-        "starter": 68.1613,
-        "adjusted": 68.1613,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "nix": {
-        "starter": 114.5088,
-        "adjusted": 114.5088,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "oj": {
-        "starter": 89.9449,
-        "adjusted": 89.9449,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "rick": {
-        "starter": 91.7556,
-        "adjusted": 91.7556,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "wod": {
-        "starter": 109.3282,
-        "adjusted": 109.3282,
-        "note": "ESPN current starters; no estimated substitutions"
-      },
-      "wow": {
-        "starter": 86.292,
-        "adjusted": 86.292,
-        "note": "ESPN current starters; no estimated substitutions"
-      }
-    }
-  },
+  "projections": null,
   "standingsCheck": {
     "wod": {
       "wins": 8,
-      "losses": 5,
+      "losses": 6,
       "ties": 0,
-      "pf": 1582.5,
-      "pa": 1317.5,
+      "pf": 1693,
+      "pa": 1438,
       "espnPlayoffPct": null
     },
     "nix": {
       "wins": 3,
       "losses": 10,
-      "ties": 0,
-      "pf": 1221.5,
-      "pa": 1511,
+      "ties": 1,
+      "pf": 1325.5,
+      "pa": 1615,
       "espnPlayoffPct": null
     },
     "doug": {
       "wins": 7,
-      "losses": 6,
+      "losses": 7,
       "ties": 0,
-      "pf": 1499.5,
-      "pa": 1396,
+      "pf": 1616,
+      "pa": 1578.5,
       "espnPlayoffPct": null
     },
     "got": {
       "wins": 7,
-      "losses": 6,
+      "losses": 7,
       "ties": 0,
-      "pf": 1283.5,
-      "pa": 1344.5,
+      "pf": 1367.5,
+      "pa": 1468,
       "espnPlayoffPct": null
     },
     "wow": {
-      "wins": 3,
+      "wins": 4,
       "losses": 10,
       "ties": 0,
-      "pf": 1239.5,
-      "pa": 1469,
+      "pf": 1360.5,
+      "pa": 1572,
       "espnPlayoffPct": null
     },
     "meg": {
-      "wins": 9,
+      "wins": 10,
       "losses": 4,
       "ties": 0,
-      "pf": 1368,
-      "pa": 1281.5,
+      "pf": 1488.5,
+      "pa": 1392,
       "espnPlayoffPct": null
     },
     "oj": {
-      "wins": 3,
+      "wins": 4,
       "losses": 10,
       "ties": 0,
-      "pf": 1170.5,
-      "pa": 1355.5,
+      "pf": 1294,
+      "pa": 1439.5,
       "espnPlayoffPct": null
     },
     "rick": {
       "wins": 5,
-      "losses": 8,
+      "losses": 9,
       "ties": 0,
-      "pf": 1358,
-      "pa": 1384,
+      "pf": 1461,
+      "pa": 1505,
       "espnPlayoffPct": null
     },
     "chuba": {
-      "wins": 11,
+      "wins": 12,
       "losses": 2,
       "ties": 0,
-      "pf": 1655,
-      "pa": 1190.5,
+      "pf": 1837.5,
+      "pa": 1307,
       "espnPlayoffPct": null
     },
     "hot": {
-      "wins": 7,
+      "wins": 8,
       "losses": 6,
       "ties": 0,
-      "pf": 1318.5,
-      "pa": 1327.5,
+      "pf": 1417,
+      "pa": 1397,
       "espnPlayoffPct": null
     },
     "ench": {
       "wins": 9,
-      "losses": 4,
+      "losses": 5,
       "ties": 0,
-      "pf": 1486,
-      "pa": 1457,
+      "pf": 1555.5,
+      "pa": 1555.5,
       "espnPlayoffPct": null
     },
     "dak": {
       "wins": 6,
       "losses": 7,
-      "ties": 0,
-      "pf": 1465,
-      "pa": 1613.5,
+      "ties": 1,
+      "pf": 1569,
+      "pa": 1717.5,
       "espnPlayoffPct": null
     }
   },
   "sourceNotes": [
     "Weeks 1–9 from prior schedule screenshots; Week 10 reconstructed from Week 11 standings minus Week 11 and Weeks 1–9 scores. Week 11 and 12 from final scoreboards. All PF, PA and records reconcile with Week 12 standings.",
     "Week 13 lineup projections transcribed from roster screenshots; adjusted projections are explicit illustrative estimates, not confirmed starters.",
-    "W13 automatically reconciled against ESPN final scores and independent standings after matchup-period rollover. ESPN playoff percentages unavailable; not carried forward."
+    "W13 automatically reconciled against ESPN final scores and independent standings after matchup-period rollover. ESPN playoff percentages unavailable; not carried forward.",
+    "W14 automatically reconciled against ESPN final scores and independent standings after matchup-period rollover. ESPN playoff percentages unavailable; not carried forward."
   ]
 }
