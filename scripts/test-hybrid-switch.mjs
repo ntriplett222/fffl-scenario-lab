@@ -20,7 +20,8 @@ import { resolveTokens } from './css-tokens.mjs';
 
 const app = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(app, f), 'utf8');
-const readJSON = f => JSON.parse(read('data/' + f));
+const FIX = 'scripts/fixtures/week-13/';   // byte copies of the week-13 data/ files; the fetch-stub URLs below stay 'data/...'
+const readJSON = f => JSON.parse(read(FIX + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside a vm context have another prototype: compare as plain JSON
 const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');   // source without comments
 
@@ -41,8 +42,8 @@ const S = ctx.FFFL_HYBRID_SCENARIO, D = ctx.FFFL_HYBRID_DATA, E = ctx.FFFL;
 const appSrc = read('app.js'), appLines = appSrc.split('\n');
 const lineOf = prefix => { const l = appLines.find(x => x.startsWith(prefix)); assert.ok(l, 'app.js line starting ' + prefix); return l; };
 
-const seasonText = read('data/season-2026.json'), espnText = read('data/espn-current.json');
-const week12Text = read('data/history/week-12.json');
+const seasonText = read(FIX + 'season-2026.json'), espnText = read(FIX + 'espn-current.json');
+const week12Text = read(FIX + 'history/week-12.json');
 const clone = x => JSON.parse(JSON.stringify(x));
 
 // ---------------------------------------------------------------- Refresh: the same input and label as app.js refresh()

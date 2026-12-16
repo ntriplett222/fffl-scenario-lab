@@ -322,7 +322,7 @@ check('4: Roster depth lists QB, K and D/ST of the focus team as "<n> of <weeksC
   assert.deepEqual(all(env.ctx.rosterDepth()).filter(x => x.tag === 'li').map(x => x.textContent), ['QB 2 of 14 weeks without a backup', 'K 13 of 14 weeks without a backup', 'D/ST 0 of 14 weeks without a backup']);
 });
 check('4: the counts equal data/front-office.json for every team (the positions are named QB, K and D/ST there)', () => {
-  const fo = JSON.parse(read('data/front-office.json')), env = mkEnv({ fo }), ids = Object.keys(fo.teams);
+  const fo = JSON.parse(read('scripts/fixtures/week-13/front-office.json')), env = mkEnv({ fo }), ids = Object.keys(fo.teams);
   assert.ok(ids.length >= 12);
   for (const id of ids) {
     const depth = fo.teams[id].assessment.depth, by = p => depth.find(z => z.position === p), want = ['QB', 'K', 'D/ST'].map(p => p + ' ' + by(p).weeksWithoutBackup + ' of ' + by(p).weeksCovered + ' weeks without a backup');

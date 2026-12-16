@@ -1,5 +1,5 @@
 // FFFL-03d host test: the pure part of hybrid-data.js (Data & Settings content, exports, disabled controls) against expectations written here from the pinned
-// data files, the original's own updates() and template() run from app.js as a reference, a small fake-DOM run of mount(), plus static checks of the preview files
+// data files (byte copies in scripts/fixtures/week-13/), the original's own updates() and template() run from app.js as a reference, a small fake-DOM run of mount(), plus static checks of the preview files
 // (route, PAGE entry, nav item, container classes, Menu button, CSS placement, storage).
 // Run from app/:  node scripts/test-hybrid-data.mjs
 // Node built-ins only. engine.js, espn-overlay.js, odds-history.js, hybrid-scenario.js and hybrid-data.js are loaded into one vm context with no DOM.
@@ -16,7 +16,7 @@ const read = f => fs.readFileSync(path.join(app, f), 'utf8');
 const ctx = vm.createContext({});
 for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-data.js']) vm.runInContext(read(f), ctx, { filename: f });
 const S = ctx.FFFL_HYBRID_SCENARIO, D = ctx.FFFL_HYBRID_DATA;
-const readJSON = f => JSON.parse(read('data/' + f));
+const readJSON = f => JSON.parse(read('scripts/fixtures/week-13/' + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another prototype: compare as plain JSON
 const clone = plain;
 const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');   // source without comments

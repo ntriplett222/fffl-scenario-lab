@@ -1,6 +1,6 @@
 import '../engine.js';import '../espn-overlay.js';import '../odds-history.js';
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-const E=globalThis.FFFL,O=globalThis.FFFL_ESPN,H=globalThis.FFFL_ODDS,b=E.validate(JSON.parse(readFileSync(new URL('../data/history/week-12.json',import.meta.url),'utf8'))),ids=b.teams.map(t=>t.id),h=H.empty(b),at=new Date(Date.now()-10000).toISOString();
+const E=globalThis.FFFL,O=globalThis.FFFL_ESPN,H=globalThis.FFFL_ODDS,b=E.validate(JSON.parse(readFileSync(new URL('./fixtures/week-13/history/week-12.json',import.meta.url),'utf8'))),ids=b.teams.map(t=>t.id),h=H.empty(b),at=new Date(Date.now()-10000).toISOString();
 const starters=[118.5647,127.3406,107.8921,100.0963,105.4268,115.129,114.4455,71.455,100.4897,106.9209,102.8078,86.4118],w14=[112.8414,130.8657,100.2618,73.9057,89.7286,107.9301,113.4441,70.0796,82.9751,100.3815,89.0126,85.7265];
 const score=[1.5,0,17.5,0,0,0,8,4.5,4.5,11,19,15],projected=[106.21943946,127.34055354,108.58713724,100.09625711,105.42679941,115.1290225,117.08429788,71.61912299,96.30172818,104.8298832,104.27050381,87.40626631],remain=[.883,1,.844,1,1,1,.953,.9,.914,.878,.829,.84];
 const raw={completedWeek:12,collectedAt:at,pollMinutes:60,projectionWeeks:Object.fromEntries([13,14].map((w,i)=>[w,{week:w,teams:Object.fromEntries(ids.map((id,j)=>[id,{starter:(i?w14:starters)[j]}]))}])),liveDiagnostic:Object.fromEntries(ids.map((id,j)=>[id,{score:score[j],projected:projected[j]}]))};

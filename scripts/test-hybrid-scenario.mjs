@@ -1,7 +1,7 @@
 // FFFL-03a host test: the pure part of hybrid-scenario.js (What-If picks, scenario files, team-view derivations, shared-focus merge)
 // against the unchanged shared engine. Run from app/:  node scripts/test-hybrid-scenario.mjs
 // Node built-ins only. engine.js, espn-overlay.js, odds-history.js and hybrid-scenario.js are loaded into one vm context with no DOM,
-// and the input is built from the pinned data/season-2026.json and data/espn-current.json. One PASS line per check; exit code 1 on any failure.
+// and the input is built from the pinned scripts/fixtures/week-13/season-2026.json and espn-current.json. One PASS line per check; exit code 1 on any failure.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -14,7 +14,7 @@ for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-histo
   vm.runInContext(fs.readFileSync(path.join(app, f), 'utf8'), ctx, { filename: f });
 }
 const E = ctx.FFFL, S = ctx.FFFL_HYBRID_SCENARIO;
-const readJSON = f => JSON.parse(fs.readFileSync(path.join(app, 'data', f), 'utf8'));
+const readJSON = f => JSON.parse(fs.readFileSync(path.join(app, 'scripts/fixtures/week-13', f), 'utf8'));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another Object.prototype: compare as plain JSON
 const near = (x, y, tol = 1e-6) => Math.abs(x - y) <= tol;
 

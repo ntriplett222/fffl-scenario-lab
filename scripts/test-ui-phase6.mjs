@@ -301,7 +301,7 @@ check('focus: when - or + reaches an end and is disabled while it has focus, foc
 check('source: the only storage call for this control is safeSet (try/catch, the existing key); still three localStorage.setItem and three quoted fffl- strings; no other storage API', () => {
   assert.ok(js.includes("function safeSet(obj) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(obj)); } catch (e)"));
   assert.ok(js.includes('safeSet({ team: ui.team, width: ui.width, size: ui.size, phase: ui.userPhase ? ui.phase : null })'));
-  assert.equal(count(js, 'localStorage.setItem'), 3, 'safeSet, writePortalFocus, tableSave');
+  assert.equal(count(js, 'localStorage.setItem'), 3, 'safeSet, writePortal, tableSave');
   assert.equal(count(js, "'fffl-"), 3, 'no new key literal');
   assert.deepEqual([...new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]))].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);
   need();
@@ -348,7 +348,7 @@ check('the size readout is written only when its text changes (no re-announcemen
   r.win.resize(3900); assert.deepEqual([v.writes, v.textContent], [w1 + 1, '180%']);
   assert.ok(/if \(val && val\.textContent !== shown \+ '%'\) val\.textContent = shown \+ '%';/.test(SRC));
 });
-check('CSS Full: Home\'s card grids and the League Awards grid add columns instead of stretching', () => {
+check('CSS Full: Home\'s card grids and the League awards grid add columns instead of stretching', () => {
   assert.ok(css.includes('body.full .phase-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(600px / var(--ui-zoom,1))),1fr))}'));
   const u6 = css.slice(css.indexOf('UI6 Display control'), css.indexOf('Phase 3 phone navigation'));
   assert.equal(u6.includes(':has('), false, 'no :has in the UI6 block (test-ui-phase4a allows :has(> only inside the below-900 blocks)');
@@ -450,11 +450,11 @@ check('F4 Full grids: the minimums are divided by the size, so Full has as many 
   assert.equal(count(css, 'body.full .fo-awards{'), 1); assert.equal(count(css, 'body.full .phase-grid{'), 1);
   // tracks = floor(track area / minimum), gaps ignored; the shell is (window - 40px) / size CSS px wide (the --ui-zoom custom property is set on body at every width, 1 below 900px, so the 1151px rule resolves it too)
   const tracks = (w, z, min, dividedBySize) => Math.floor(((w - 40) / z) / (dividedBySize ? min / z : min) + 1e-9);
-  for (const w of [1440, 1920, 2560, 3840]) for (const [min, name] of [[600, 'Home'], [245, 'League Awards']]) for (const z of [0.9, 1, 1.5, 1.75, 2]) {
+  for (const w of [1440, 1920, 2560, 3840]) for (const [min, name] of [[600, 'Home'], [245, 'League awards']]) for (const z of [0.9, 1, 1.5, 1.75, 2]) {
     assert.equal(tracks(w, z, min, true), tracks(w, 1, min, true), name + ' ' + w + ' at ' + z * 100 + '%: same tracks as at 100%');
     if (z >= 1) assert.ok(tracks(w, z, min, true) >= tracks(w, z, min, false), name + ' ' + w + ' at ' + z * 100 + '%: never fewer than the old rule (below 100% the old rule had more, the new one keeps the 100% count)');
   }
-  assert.deepEqual([tracks(1440, 1.5, 600, false), tracks(1440, 2, 600, false), tracks(1440, 1.5, 245, false), tracks(1440, 2, 245, false)], [1, 1, 3, 2], 'the old rules reproduce the operator\'s Full counts at 1440 (Home 1, 1; League Awards 3, 2)');
+  assert.deepEqual([tracks(1440, 1.5, 600, false), tracks(1440, 2, 600, false), tracks(1440, 1.5, 245, false), tracks(1440, 2, 245, false)], [1, 1, 3, 2], 'the old rules reproduce the operator\'s Full counts at 1440 (Home 1, 1; League awards 3, 2)');
   assert.deepEqual([tracks(1440, 1.5, 600, true), tracks(1440, 2, 600, true), tracks(1440, 1.5, 245, true), tracks(1440, 2, 245, true)], [2, 2, 5, 5], 'the new rules: 2 and 5 at every size');
 });
 
@@ -467,7 +467,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe', 'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01',
     'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
     'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571', 'hybrid-league.js': 'af41bb9dd5451467ec4657b5113a15b6ec417750d222c985131933582dbaa136',   // UI8c re-pins front-office, odds-tracker, league, scenario, impact, data and managers (old pins 4b063e8d, b730d92e, bdcd9477, 12c9701d, 4f3dad1a, 70818461, b9705c71). UI8b 3, 4 re-pin league, scenario, impact, data and managers (old pins eae0086f, 0ec25c92, 8ee9e7c9, bef4d9fa, 20f68077)
-    'hybrid-scenario.js': '1cd8a36c0f3f1bfd22e710670629c924e66de2f39a41efccad96b0d1eb4e12ea', 'hybrid-impact.js': 'd54b1e2b2d129738292ab0e78073b0afe09d1d385c84bb3eea5d113827d66b0b',
+    'hybrid-scenario.js': 'c0c0ce58649eee19dea29100c88d4adb893cb37fd23153c4b9f03e28f0af1da9', 'hybrid-impact.js': 'd54b1e2b2d129738292ab0e78073b0afe09d1d385c84bb3eea5d113827d66b0b',
     'hybrid-data.js': 'bacf9672444b0219ba39af08ce61de876b116cd8b3e8ceee8eb4770f7cdcee24', 'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de',
     'hybrid-managers.js': 'b6426e376e6df16455598566726a3a5c0808aaea03a5889d7590745f7829d56e'
   };

@@ -28,10 +28,10 @@ const slice = (src, a, b) => { const i = src.indexOf(a); assert.ok(i >= 0, 'foun
 const ctx = vm.createContext({});
 for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js', 'hybrid-data.js']) vm.runInContext(read(f), ctx, { filename: f });
 const E = ctx.FFFL, H = ctx.FFFL_HYBRID_SCENARIO, L = ctx.FFFL_HYBRID_LEAGUE, D = ctx.FFFL_HYBRID_DATA;
-const snapshot = JSON.parse(read('data/season-2026.json')), espn = JSON.parse(read('data/espn-current.json'));
+const snapshot = JSON.parse(read('scripts/fixtures/week-13/season-2026.json')), espn = JSON.parse(read('scripts/fixtures/week-13/espn-current.json'));
 const data = H.buildInput(snapshot, { json: espn }).data;
 const scenSrc = read('hybrid-scenario.js'), leagueSrc = read('hybrid-league.js'), css = resolveTokens(read('hybrid-preview.css')), helpSrc = read('metric-help.js');
-const rawOld = JSON.parse(read('data/history/week-12.json'));
+const rawOld = JSON.parse(read('scripts/fixtures/week-13/history/week-12.json'));
 
 // ---------------------------------------------------------------- Teams: renderTeamViews on stand-in helpers
 const TV_SRC = slice(scenSrc, '    // ---- team views (app.js:49) ----', '    // ---- What-If (app.js:50');

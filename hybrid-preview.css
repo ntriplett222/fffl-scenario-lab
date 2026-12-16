@@ -208,7 +208,7 @@ button{cursor:pointer}button:not(:disabled):hover{border-color:var(--teal)}butto
 .freshness{min-width:0;font-size:var(--ds-fs-13-5);line-height:1.4;color:var(--muted)}
 .freshness strong{color:var(--text);font-weight:700}
 .st-dot{display:inline-block;width:8px;height:8px;margin-right:var(--ds-space-7);border-radius:var(--ds-radius-round);background:var(--teal);vertical-align:middle}
-.st-miss{color:var(--ds-color-text-pale-orange)}.st-stale{color:var(--ds-color-text-pale-red)}.st-fallback{color:var(--ds-color-text-pale-gold)}
+.st-miss{color:var(--ds-color-text-pale-orange)}.st-stale{color:var(--ds-color-text-pale-red)}.st-fallback{color:var(--ds-color-text-pale-gold)}.st-note{color:var(--ds-color-muted)}
 .status-details-btn{padding:var(--ds-space-2) var(--ds-space-6);background:none;border:0;color:var(--teal);font-size:var(--ds-fs-13-5);font-weight:600}
 .status-details{flex:1 0 100%;margin-top:var(--ds-space-2);padding-top:var(--ds-space-8);border-top:1px solid var(--ds-color-line-dark-blue);font-size:var(--ds-fs-13-5);color:var(--muted)}
 .st-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--ds-space-4) var(--ds-space-16);margin:0}.st-facts dt{color:var(--text);font-weight:650}.st-facts dd{margin:0;min-width:0;overflow-wrap:anywhere}

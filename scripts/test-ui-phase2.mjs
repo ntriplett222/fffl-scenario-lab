@@ -120,7 +120,8 @@ check('status line: the Details script toggles aria-expanded and the panel, Esca
   assert.ok(js.includes("if (e.key !== 'Escape' || panel.hidden) return;") && js.includes('setDetails(false); btn.focus();'));
   const i = js.indexOf('function renderFreshness()'), fn = js.slice(i, js.indexOf('// Details disclosure', i));
   for (const s of ["'Updated ' + fmtShort(Date.parse(st.espn.collectedAt))", "'◐ ' + label", "'◐ ' + offline", "'✕ ESPN forecast timestamp unavailable'", "'⚠ Stale projections'", "'Odds unavailable'", "'Bundled offline copy (published files could not be fetched, for example when opened from a file)'",
-    "(st.input.preview ? 'LOCAL PREVIEW · ' : '') + st.input.label", "'✕ Data unavailable: the published snapshot could not be loaded and no bundled offline copy was found.'"]) assert.ok(fn.includes(s), s);
+    "(st.input.preview ? 'LOCAL PREVIEW · ' : '') + st.input.label", "'✕ Data unavailable: the published snapshot could not be loaded and no bundled offline copy was found.'",
+    "'Forecast polling ended for the season'", "'Not part of this snapshot'"]) assert.ok(fn.includes(s), s);
   for (const k of ['Source', 'Snapshot', 'ESPN forecast checked', 'Odds poll']) assert.ok(fn.includes("fact('" + k + "'"), 'Details holds ' + k);
   assert.ok(!js.includes('fmtTime') && !/toLocaleString\(\)/.test(fn), 'one time format, no seconds, in the status line and Details');
   assert.ok(js.includes("p('Chance to make the playoffs (latest poll, week ' + st.odds.week + ')')") && !js.includes("(poll of '"), "Home's repeated poll timestamp is gone");

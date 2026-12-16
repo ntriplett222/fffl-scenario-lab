@@ -1,7 +1,7 @@
 import '../engine.js';import '../espn-overlay.js';import '../odds-history.js';
 import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 const E=globalThis.FFFL,O=globalThis.FFFL_ESPN,H=globalThis.FFFL_ODDS,root=new URL('../',import.meta.url),read=p=>JSON.parse(readFileSync(new URL(p,root),'utf8'));
-const b=E.validate(read('data/season-2026.json')),h=H.empty(b),p=E.forecast(b,{},H.RUNS),oldAt=Date.now()-60000,newAt=oldAt+1000;
+const b=E.validate(read('scripts/fixtures/week-13/season-2026.json')),h=H.empty(b),p=E.forecast(b,{},H.RUNS),oldAt=Date.now()-60000,newAt=oldAt+1000;
 const counts=p.teams.map(t=>Math.round(t.play*200));h.polls.push([oldAt,b.completedWeek,'poll','pregame-v2',counts]);H.validate(h,b);const original=JSON.stringify(h.polls[0]);assert.equal(H.value(h.polls[0],0,'expected'),null);assert.equal(H.value(h.polls[0],0,'bye'),null);assert.equal(H.value(h.polls[0],0,'out'),100-p.teams[0].play);
 assert.equal(H.append(h,b,p,oldAt),false);assert.equal(JSON.stringify(h.polls[0]),original);assert.ok(H.append(h,b,p,newAt));assert.equal(H.append(h,b,p,newAt),false);assert.equal(JSON.stringify(h.polls[0]),original);const r=h.polls[1];assert.equal(r[5].length,12);
 for(let i=0;i<12;i++){assert.equal(H.value(r,i,'play'),p.teams[i].play);assert.equal(H.value(r,i,'bye'),p.teams[i].bye);assert.ok(Math.abs(H.value(r,i,'top4')-p.teams[i].top4)<1e-10);assert.equal(H.value(r,i,'likely'),p.teams[i].likelySeed);assert.ok(Math.abs(H.value(r,i,'expected')-p.teams[i].distribution.reduce((s,v,j)=>s+(j+1)*v/100,0))<1e-10);for(let j=0;j<12;j++)assert.ok(Math.abs(H.value(r,i,'seed'+(j+1))-p.teams[i].distribution[j])<1e-10)}
