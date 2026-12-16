@@ -103,7 +103,7 @@ check('every fetch, importScripts and Worker path in the scripts both pages load
         assert.ok(fs.statSync(path.join(app, path.dirname(p))).isDirectory(), s + ': missing directory for ' + p);
       } else {
         assert.ok(isAllowed(p), s + ': not on the publish allowlist: ' + p);
-        assert.ok(fs.existsSync(path.join(app, p)), s + ': missing on disk: ' + p);
+        assert.ok(p === 'data/espn-current.json' || fs.existsSync(path.join(app, p)), s + ': missing on disk: ' + p);   // espn-current.json is optional: espn-publish.yml removes it after the final week (:112-114, :151)
       }
     }
   }

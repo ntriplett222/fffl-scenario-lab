@@ -11,8 +11,8 @@
       #team, #schedule and #rooting. Data text is escaped with esc() (same helper shape as app.js:2) before it reaches innerHTML; plain
       messages use textContent.
 
-   Storage: this file never touches localStorage. The preview's own writes are in hybrid-preview.js; mergeFocus() below builds the only
-   fffl-portal-v1 write allowed (the focus field, merged into the existing object). Picks are never persisted (as in the original). */
+   Storage: this file never touches localStorage. The preview's own writes are in hybrid-preview.js; mergeFocus() and mergeFavorites() below build the only
+   fffl-portal-v1 writes allowed (the focus and favorites fields, merged into the existing object). Picks are never persisted (as in the original). */
 (function (root) {
   'use strict';
 

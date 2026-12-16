@@ -26,7 +26,7 @@ function check(name, fn) {
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
 const index = read('index.html'), preview = read('hybrid-preview.js'), scenario = read('hybrid-scenario.js'), league = read('hybrid-league.js');
 const fo = read('front-office.js'), foCss = read('front-office.css'), pvCss = resolveTokens(read('hybrid-preview.css')), tracker = read('odds-tracker.js');
-const season = JSON.parse(read('data/season-2026.json'));
+const season = JSON.parse(read('scripts/fixtures/week-13/season-2026.json'));
 
 // odds-tracker.js is an IIFE over globalThis; with no document it only defines its functions and exports FFFL_ODDS_TRACKER.
 function loadTracker() {

@@ -2,7 +2,7 @@
 // engine, plus static checks of the preview files (Seeding mode, Live impact page, Playoffs sub-navigation, nav labels).
 // Run from app/:  node scripts/test-hybrid-impact.mjs
 // Node built-ins only. engine.js, espn-overlay.js, odds-history.js, hybrid-scenario.js and hybrid-impact.js are loaded into one vm context with no DOM,
-// and the input is built from the pinned data/season-2026.json and data/espn-current.json. Expectations are written separately from the module under
+// and the input is built from the pinned scripts/fixtures/week-13/season-2026.json and espn-current.json. Expectations are written separately from the module under
 // test: the comparison forecast is recomputed here with this file's own copy-and-delete code BEFORE any call counter is installed, and every cell string is
 // rebuilt with this file's own formatting code. One PASS line per check; exit code 1 on any failure.
 // If the pinned input carries no liveModel, the pinned assertion is "unavailable" and the row logic is tested on a copy with a synthetic liveModel.
@@ -18,7 +18,7 @@ const read = f => fs.readFileSync(path.join(app, f), 'utf8');
 const ctx = vm.createContext({});
 for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-impact.js']) vm.runInContext(read(f), ctx, { filename: f });
 const E = ctx.FFFL, S = ctx.FFFL_HYBRID_SCENARIO, I = ctx.FFFL_HYBRID_IMPACT;
-const readJSON = f => JSON.parse(read('data/' + f));
+const readJSON = f => JSON.parse(read('scripts/fixtures/week-13/' + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another Object.prototype: compare as plain JSON
 const code = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');   // source without comments
 

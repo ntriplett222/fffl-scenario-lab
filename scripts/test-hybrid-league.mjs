@@ -1,8 +1,8 @@
 // FFFL-03b host test: the pure part of hybrid-league.js (Playoff picture, Standings, Power rankings, Results) and the shared baseline of
 // hybrid-scenario.js, against the unchanged shared engine. Run from app/:  node scripts/test-hybrid-league.mjs
 // Node built-ins only. engine.js, espn-overlay.js, odds-history.js, hybrid-scenario.js and hybrid-league.js are loaded into one vm context with
-// no DOM, and the input is built from the pinned data/season-2026.json and data/espn-current.json (the weekly comparison uses the pinned
-// data/history/week-12.json). Expectations are written separately from the module under test: they are recomputed here from engine calls and
+// no DOM, and the input is built from the pinned scripts/fixtures/week-13/season-2026.json and espn-current.json (the weekly comparison uses the pinned
+// scripts/fixtures/week-13/history/week-12.json). Expectations are written separately from the module under test: they are recomputed here from engine calls and
 // from the raw data with their own code. One PASS line per check; exit code 1 on any failure.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -16,7 +16,7 @@ const read = f => fs.readFileSync(path.join(app, f), 'utf8');
 const ctx = vm.createContext({});
 for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-league.js']) vm.runInContext(read(f), ctx, { filename: f });
 const E = ctx.FFFL, S = ctx.FFFL_HYBRID_SCENARIO, L = ctx.FFFL_HYBRID_LEAGUE;
-const readJSON = f => JSON.parse(read('data/' + f));
+const readJSON = f => JSON.parse(read('scripts/fixtures/week-13/' + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another Object.prototype: compare as plain JSON
 
 let failed = 0, passed = 0;
@@ -299,7 +299,7 @@ check('first completed week: no previous-week column, no previous ranks, one his
 });
 
 // ---------------------------------------------------------------- Weekly snapshot comparison (app.js:47)
-const wk12Text = read('data/history/week-12.json');
+const wk12Text = read('scripts/fixtures/week-13/history/week-12.json');
 const old12 = E.validate(JSON.parse(wk12Text));
 check('weekly comparison with the pinned week-12 archive: records, PF added, ESPN then and now, Odds change, source note', () => {
   const pm = L.priorComparisonModel(data, old12, ranking), raw = JSON.parse(wk12Text), oldT = tally(raw);

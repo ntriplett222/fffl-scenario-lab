@@ -414,6 +414,7 @@
     return r;
   }
   // The status line (UI2) is one line in the polite live region: "● Live · Week 13 of 14 final · Updated Dec 9, 4:02 PM". "Updated" is the ESPN forecast check time.
+  // After the final regular-season week a live line says "Forecast polling ended for the season" (muted st-note, no ✕); archive and imported snapshots leave the ESPN item out.
   // Non-live states keep their wording in the line; a missing or stale item keeps a visible marker in the line (✕ missing, ⚠ stale) and its full text in the Details panel,
   // which holds the whole provenance: source, snapshot date, ESPN check time, odds poll time and week. The Details button and panel are outside the live region.
   function seg(cls, text) { return el('span', cls, text); }
@@ -440,11 +441,13 @@
     var snap = 'Week ' + s.completedWeek + ' of ' + s.regularSeasonWeeks + ' final';
     var oddsGone = 'Odds unavailable' + (st.source === 'bundled' ? ' (not in the offline copy)' : '');
     var stale = staleReasons(), parts = [];
+    var snapshot = st.source === 'archive' || st.source === 'imported';
+    var polled = st.source === 'live' && !st.espn && s.completedWeek >= s.regularSeasonWeeks;
     if (st.source === 'live') parts.push(add(el('span', 'st-live'), el('span', 'st-dot'), el('strong', null, 'Live')));
     else if (st.source === 'archive' || st.source === 'imported') parts.push(seg('st-fallback', '◐ ' + label));
     else parts.push(seg('st-fallback', '◐ ' + offline));
     parts.push(snap);
-    parts.push(st.espn ? 'Updated ' + fmtShort(Date.parse(st.espn.collectedAt)) : seg('st-miss', '✕ ESPN forecast timestamp unavailable'));
+    if (!snapshot) parts.push(st.espn ? 'Updated ' + fmtShort(Date.parse(st.espn.collectedAt)) : polled ? seg('st-note', 'Forecast polling ended for the season') : seg('st-miss', '✕ ESPN forecast timestamp unavailable'));
     if (!st.odds) parts.push(seg('st-miss', '✕ ' + oddsGone));
     if (stale.length) parts.push(seg('st-stale', '⚠ Stale projections'));
     parts.forEach(function (n, i) { if (i) add(box, ' · '); add(box, n); });
@@ -453,7 +456,7 @@
     function fact(k, v) { add(facts, el('dt', null, k), el('dd', null, v)); }
     fact('Source', st.source === 'live' ? 'Live published data' + (label ? ' · ' + label : '') : st.source === 'archive' || st.source === 'imported' ? label : offline);
     fact('Snapshot', 'As of ' + fmtDay(s.asOf) + ' · ' + snap.charAt(0).toLowerCase() + snap.slice(1));
-    fact('ESPN forecast checked', st.espn ? fmtShort(Date.parse(st.espn.collectedAt)) : '✕ ESPN forecast timestamp unavailable');
+    fact('ESPN forecast checked', snapshot ? 'Not part of this snapshot' : st.espn ? fmtShort(Date.parse(st.espn.collectedAt)) : polled ? 'Polling ended after the final regular-season week (week ' + s.regularSeasonWeeks + ')' : '✕ ESPN forecast timestamp unavailable');
     fact('Odds poll', st.odds ? fmtShort(st.odds.at) + ' (week ' + st.odds.week + ')' : '✕ ' + oddsGone);
     add(panel, facts);
     if (stale.length) {

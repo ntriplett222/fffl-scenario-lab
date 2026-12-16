@@ -30,7 +30,7 @@ function check(name, fn) {
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
 const html = read('index.html'), body = noHtmlComments(html), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 const fo = read('front-office.js'), leagueSrc = read('hybrid-league.js'), tracker = read('odds-tracker.js');
-const season = JSON.parse(read('data/season-2026.json'));
+const season = JSON.parse(read('scripts/fixtures/week-13/season-2026.json'));
 // The Phase 3 navigation rules of hybrid-preview.css: from their comment to the comment of the table helper.
 const PHONE_CSS = css.slice(css.indexOf('Phase 3 phone navigation'), css.indexOf('shared table helper'));
 
@@ -614,6 +614,8 @@ check('D3 phone status (vm): a .st-stale segment puts one aria-hidden marker wit
   assert.equal(r.marks()[0].getAttribute('aria-hidden'), 'true');
   r.setLine([...LIVE, ['st-fallback', '◐ Bundled offline copy']]);
   assert.equal(r.marks().length, 0, 'the offline-copy wording is not a warning marker');
+  r.setLine([...LIVE.slice(0, 2), ['st-note', 'Forecast polling ended for the season']]);
+  assert.equal(r.marks().length, 0, 'the season-final note (st-note) is not a warning marker');
   r.setLine(LIVE);
   assert.equal(r.marks().length, 0, 'no warning, no marker');
   assert.equal(r.ps.btn.children.length, 2, 'only the label text and the arrow');

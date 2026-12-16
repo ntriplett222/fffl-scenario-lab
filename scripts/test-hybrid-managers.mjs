@@ -1,7 +1,7 @@
 // FFFL-04b host test: the pure part of hybrid-managers.js (the Managers comparison) and the shared baseline of hybrid-scenario.js, against the unchanged
 // shared engine. Run from app/:  node scripts/test-hybrid-managers.mjs
 // Node built-ins only. engine.js, espn-overlay.js, odds-history.js, hybrid-scenario.js and hybrid-managers.js are loaded into one vm context with no DOM,
-// and the input is built from the pinned data/season-2026.json and data/espn-current.json; the comparison cards read the pinned data/front-office.json.
+// and the input is built from the pinned scripts/fixtures/week-13/season-2026.json and espn-current.json; the comparison cards read the pinned fixtures/week-13/front-office.json.
 // Expectations are written separately from the module under test: they are recomputed here from the raw data and from engine calls with their own code.
 // One PASS line per check; exit code 1 on any failure.
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ const read = f => fs.readFileSync(path.join(app, f), 'utf8');
 const ctx = vm.createContext({});
 for (const f of ['number-format.js', 'engine.js', 'espn-overlay.js', 'odds-history.js', 'hybrid-scenario.js', 'hybrid-managers.js']) vm.runInContext(read(f), ctx, { filename: f });
 const E = ctx.FFFL, S = ctx.FFFL_HYBRID_SCENARIO, M = ctx.FFFL_HYBRID_MANAGERS;
-const readJSON = f => JSON.parse(read('data/' + f));
+const readJSON = f => JSON.parse(read('scripts/fixtures/week-13/' + f));
 const plain = x => JSON.parse(JSON.stringify(x));   // objects made inside the vm context have another Object.prototype: compare as plain JSON (on BOTH sides)
 const clone = x => JSON.parse(JSON.stringify(x));
 

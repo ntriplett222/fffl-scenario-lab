@@ -7,7 +7,7 @@
 //   4 Draft and keeper report: "Draft value vs. round peers" is teal (fo-pos) above zero, red (fo-neg) below zero, neutral at zero or missing;
 //   5 "Who started during drafted-player absences": the "Verified unavailable" column takes the width its text needs (at most 16rem), the starters column the rest (markup and CSS);
 //   6 "Departures and replacement comparisons": rows whose gap shows as 0.0 (|gap| < 0.05) sit in a closed "Departures with no observed gap (N)" disclosure under the table; rows with no gap stay in the main table.
-// The real front-office.js runs in a node:vm context on stand-in document / fetch objects and the pinned data/front-office.json (plus crafted copies of it); the markup it writes is read back as text.
+// The real front-office.js runs in a node:vm context on stand-in document / fetch objects and the pinned scripts/fixtures/week-13/front-office.json (plus crafted copies of it); the markup it writes is read back as text.
 // hybrid-preview.css is read as text. Run from app/:  node scripts/test-ui-phase7c.mjs
 // Node built-ins only. One PASS line per check; exit code 1 on any failure. What needs a browser (computed colours, the measured width of the "Verified unavailable" column, the disclosure keyboard behaviour) is left to the operator.
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ function check(name, fn) {
 
 // ---------------------------------------------------------------- sources and data
 const foSrc = read('front-office.js'), css = resolveTokens(read('hybrid-preview.css'));
-const SEASON = JSON.parse(read('data/season-2026.json')), P0 = JSON.parse(read('data/front-office.json'));
+const SEASON = JSON.parse(read('scripts/fixtures/week-13/season-2026.json')), P0 = JSON.parse(read('scripts/fixtures/week-13/front-office.json'));
 const D = { season: SEASON.season, teams: SEASON.teams, regularSeasonWeeks: SEASON.regularSeasonWeeks, completedWeek: SEASON.completedWeek };
 const NAMES = Object.fromEntries(D.teams.map(t => [t.id, t.name]));
 const IDS = D.teams.map(t => t.id);

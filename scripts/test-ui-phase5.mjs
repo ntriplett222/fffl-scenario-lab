@@ -76,7 +76,7 @@ function rig() {
 let R = null, rigError = '';
 try {
   const r = rig(), E = r.c.FFFL, S = r.c.FFFL_HYBRID_SCENARIO;
-  const input = S.buildInput(JSON.parse(read('data/season-2026.json')), { json: JSON.parse(read('data/espn-current.json')) });
+  const input = S.buildInput(JSON.parse(read('scripts/fixtures/week-13/season-2026.json')), { json: JSON.parse(read('scripts/fixtures/week-13/espn-current.json')) });
   const view = r.mount({ getInput: () => input });
   const snap = () => ({
     scen: r.C.scenario.innerHTML, watch: r.els.machineWatch.innerHTML, result: r.els.scenarioResult.innerHTML, games: r.els.machineGames.innerHTML,
