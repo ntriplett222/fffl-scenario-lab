@@ -270,7 +270,7 @@
       const rm = rankingsModel(S.data), d = S.data;
       const main = table('Power rankings: rank, previous rank, trend, record, all-play rate, strength-of-record surplus, points for, score and projected final rank.', rm.columns, rm.rows.map(r =>
         `<tr><td class="pos">${r.rank}</td><td>${link(r.id)}</td>${rm.hasPrev ? `<td>${r.prevRank == null ? '—' : r.prevRank}</td>` : ''}<td class="${r.dir}">${arrow(r.trend, r.trendSpoken)}</td>` +
-        `<td>${esc(r.record)}</td><td>${px(r.allPlay)}</td><td>${esc(r.sorText)}</td><td>${n(r.pf)}</td><td>${esc(r.score)}</td><td class="up">#${r.projectedRank}</td></tr>`), 'Power rankings');
+        `<td>${esc(r.record)}</td><td>${px(r.allPlay)}</td><td>${esc(r.sorText)}</td><td>${n(r.pf)}</td><td>${esc(r.score)}</td><td>#${r.projectedRank}</td></tr>`), 'Power rankings');
       const hist = table('Rank of each team in each of the last four weeks, and movement over those weeks.', rm.history.columns, rm.history.rows.map(r =>
         `<tr><td>${link(r.id)}</td>${r.ranks.map((k, i) => `<td class="${i === r.ranks.length - 1 ? 'pos' : ''}">#${k}</td>`).join('')}<td class="${r.dir}">${arrow(r.movement, r.movementSpoken)}</td></tr>`), 'Ranking history');
       C.rankings.innerHTML = panel(TEXT.rankingsTitle, main, rm.sub) +

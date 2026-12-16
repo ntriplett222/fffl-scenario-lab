@@ -816,7 +816,7 @@ th[draggable=true]{cursor:grab}
 .pv-margin{margin:var(--ds-space-2) 0 0;font-size:var(--ds-fs-12);color:var(--muted)}
 .pv-weekstep{white-space:nowrap}
 /* 8 Managers search: the same height, border, radius, background and focus ring as the page's selects (the base button,select rule and #ported-page min-height) */
-#page-managers .mg-controls input[type=search]{min-height:40px;font:inherit;color:var(--text);background:var(--ds-color-bg-deep-blue-9);border:1px solid var(--line);border-radius:var(--ds-radius-7);padding:var(--ds-space-7) var(--ds-space-11);color-scheme:dark}
+#page-managers .mg-controls input[type=search]{min-height:40px;font:inherit;font-size:var(--ds-fs-14);color:var(--text);background:var(--ds-color-bg-deep-blue-9);border:1px solid var(--line);border-radius:var(--ds-radius-7);padding:var(--ds-space-7) var(--ds-space-11);color-scheme:dark}
 #page-managers .mg-controls input[type=search]:focus-visible{outline:2px solid var(--ds-color-outline-pale-gold);outline-offset:3px}
 
 /* 9 Data & Settings: one column (the #updates rule above), so the ESPN table gets the full width; the Preferences panel is one short row (label + select, then the note), wrapping on phones */

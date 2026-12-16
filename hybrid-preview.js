@@ -1837,7 +1837,7 @@
   // Visibility and the model of a table. A column is hidden by .tx-col-hidden on its th and every td (display:none by CSS, no cell removed): by the user's hidden list, else shown by the
   // user's shown list, else by the auto-hide rule. The anchor column (Team, or the first column of a table without Team) is always visible. txInfo[id] is what the menu
   // shows: per column in the current order its header, whether it is locked/anchor/hidden/auto-hidden, its note text (UX1: the menu hint of an auto-hidden column that the user has not chosen:
-  // "No data yet" or "<value> in every row") and whether
+  // "No data yet" or "<value> in every row"; UX3: a blank column whose th carries data-blank-note shows that text instead of "No data yet") and whether
   // its arrows can move it. Returns true when order or visibility differ from the default. Movable header cells get draggable.
   function txColumns(id, heads, data, cols, mg, di) {
     var cfg = txCfgOf(id), info = [], differs = mg.orderDiffers, n = heads.length;
@@ -1846,7 +1846,7 @@
         hid = locked ? false : userH ? true : userS ? false : !!auto;   // a pinned (locked) column is always visible: a saved or automatic "hidden" is ignored for it
       if (!locked && hid !== !!auto) differs = true;
       info.push({ h: h, locked: locked, anchor: anchor, hidden: hid, auto: !!auto, up: !locked && k > mg.lock, down: !locked && k < n - 1,
-        note: auto && hid && !userH ? (auto.value === null ? 'No data yet' : auto.value + ' in every row') : '' });
+        note: auto && hid && !userH ? (auto.value === null ? (th.getAttribute('data-blank-note') || 'No data yet') : auto.value + ' in every row') : '' });
       [th].concat(data.map(function (r) { return r.cells[k]; })).forEach(function (c) { if (c.classList.contains('tx-col-hidden') !== hid) c.classList.toggle('tx-col-hidden', hid); });
       if ((th.getAttribute('draggable') === 'true') === locked) { if (locked) th.removeAttribute('draggable'); else th.setAttribute('draggable', 'true'); }
     });
