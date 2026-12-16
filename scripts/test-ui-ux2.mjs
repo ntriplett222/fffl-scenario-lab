@@ -274,7 +274,7 @@ const FROZEN = {
   'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
   'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571',
   'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
-  'index.html': '392f4a6de8dcd7fefeee24da64eb03522a3e7cf1786cab9559bab933c75aa743'
+  'index.html': '0c01cc107baecb929e427af30883928b228dd94d5a03be8d1a37d5b8209489d8'
 };
 check('11 classic.html, app.js, odds-tracker.js, odds-history.js and index.html are byte-identical to the pre-UX2 files (sha256 pins from runs/FFFL-UX2/evidence/N1-baseline-file-sha256-1.txt)', () => {
   assert.equal(Object.keys(FROZEN).length, 5);

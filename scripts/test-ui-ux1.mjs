@@ -157,7 +157,7 @@ check('b: the menu signature follows the hint, so an open menu refreshes when th
 });
 check('b: the hint text comes from the model note: "No data yet" (blank column) or "<value> in every row" (one repeated text), with no header prefix and no "hidden" suffix, only for an auto-hidden column the user has not chosen', () => {
   const src = between('  function txColumns(', '  // The user\'s show or hide choice');
-  assert.ok(src.includes("note: auto && hid && !userH ? (auto.value === null ? 'No data yet' : auto.value + ' in every row') : '' });"));
+  assert.ok(src.includes("note: auto && hid && !userH ? (auto.value === null ? (th.getAttribute('data-blank-note') || 'No data yet') : auto.value + ' in every row') : '' });"));
   assert.ok(!/ · hidden|\(all rows\)|no data yet/.test(src), 'the old line text is gone');
 });
 

@@ -56,6 +56,7 @@
     notesA: 'Source notes published with the Week ',
     notesB: ' snapshot:',
     noAdjustment: '—',
+    adjustedBlankNote: 'Same as Starter in every row',
     // Preview-only wording (not in app.js):
     noInput: 'Data & Settings needs the published snapshot, which could not be loaded. Open Data & Settings in the original app instead.'
   });
@@ -91,7 +92,7 @@
   const panel = (title, body) => `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${esc(title)}</h2>${body}</section>`;
   // A scrollable region named by aria-label and header scopes. No caption: the rendered text must equal the original's.
   function table(label, heads, rows) {
-    return `<div class="table-region" role="region" tabindex="0" aria-label="${esc(label)}"><table class="simple-table lg-table wide"><thead><tr>${heads.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>` +
+    return `<div class="table-region" role="region" tabindex="0" aria-label="${esc(label)}"><table class="simple-table lg-table wide"><thead><tr>${heads.map(h => `<th scope="col"${label === TEXT.assumptionsTitle && h === TEXT.assumptionHeads[2] ? ` data-blank-note="${esc(TEXT.adjustedBlankNote)}"` : ''}>${esc(h)}</th>`).join('')}</tr></thead>` +
       `<tbody>${rows.map(r => '<tr>' + r.map(c => c && c.html ? c.html : `<td>${esc(c)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
   }
   // The select's options, as archiveList() (app.js:16) fills them: "Latest published" and one option per entry of data/history/index.json.
