@@ -391,12 +391,12 @@ check('results: a 0 score stays 0, a null score is "—", and the default follow
 
 // ---------------------------------------------------------------- routes, links and R1 (static checks of the preview files)
 const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css')), scen = read('hybrid-scenario.js');
-check('preview page (UI2): each new route has a page with h1, a "View in original app" link to classic.html#<id>, no Back to Home, and a sub-page chip (plus its group nav item) inside the preview', () => {
+check('preview page (UI2): each new route has a page with h1, no "View in original app" link (FFFL-UI10b), no Back to Home, and a sub-page chip (plus its group nav item) inside the preview', () => {
   const titles = { overview: 'Playoff picture', standings: 'Standings', rankings: 'Power rankings', results: 'Results' }, groupNav = { overview: ['Playoffs', 'overview trends seeding impact'], standings: ['League', 'standings rankings results managers'] };
   for (const [id, title] of Object.entries(titles)) {
     assert.ok(html.includes(`<div id="page-${id}" class="ported-view hidden">`), 'page ' + id);
     assert.ok(html.includes(`<h1 class="pv-title">${title}</h1>`), 'h1 ' + id);
-    assert.ok(html.includes(`<a class="orig-link" href="classic.html#${id}">View in original app ↗</a>`), 'original link ' + id);
+    assert.ok(!html.includes(`<a class="orig-link" href="classic.html#${id}">View in original app ↗</a>`) && !html.includes(`href="classic.html#${id}"`), 'no original link ' + id);   // FFFL-UI10b
     assert.ok(html.includes(`<div id="${id}" class="ported-body view">`), 'container ' + id);
     assert.ok(html.includes(`<a class="button" id="sub-${id}" data-view="${id}" href="index.html#${id}">${title}</a>`), 'chip ' + id);
     if (groupNav[id]) assert.ok(html.includes(`<a href="index.html#${id}" id="nav-${id}" data-views="${groupNav[id][1]}">${groupNav[id][0]}</a>`), 'group nav item ' + id);

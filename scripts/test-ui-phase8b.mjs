@@ -1,6 +1,6 @@
 // FFFL-UI8b host test: UI handoff Phase 8, part b (visual rules in the hybrid: designs 1 to 4), checked in the stylesheet text and the JS source text.
 //   1 solid gold (design 1): the only selectors with a solid gold-family background are the main action and the three listed non-buttons; Home renders
-//     'button primary' exactly twice (hero and the no-data card); the selected states use the gold tint, gold text and gold border;
+//     'button primary' exactly once (the hero; FFFL-UI10b removed the no-data card's primary link); the selected states use the gold tint, gold text and gold border;
 //   2 column headers (design 2): one rule for every thead th, with exactly the six declarations; no other rule of the block sets case, spacing or size on a th;
 //   3 team names (design 3): .ds-team, the focus look, the underline on hover and keyboard focus, the Front Office rules, the JS hooks and the focus calls;
 //   4 results (design 4): .ds-win, .ds-loss, .ds-tie, If WIN and If LOSS, the muted tie, winner and loser rules, the streak hook;
@@ -157,16 +157,17 @@ check('design 1: .button.primary keeps the gold gradient; .skip, the chart segme
   assert.ok(g && g.includes('#ffe7a0') && g.includes('#edbd50'), '.button.primary background: got ' + show(g));
   for (const s of ['.skip', '.pv-bar .pv-seg-b', '.team-dot']) eq(prop(s, 'background'), 'var(--gold)', s + ' background');
 });
-check("design 1: Home sets 'button primary' exactly twice: the hero and the no-data card (Open the original app)", () => {
+check("design 1: Home sets 'button primary' exactly once: the hero (FFFL-UI10b: the no-data card's Open the original app action is gone, its Data & Settings action stays plain)", () => {
   const src = read('hybrid-preview.js');
-  eq(count(src, 'button primary'), 2, "occurrences of the text button primary in hybrid-preview.js");
-  eq(count(src, "'button primary'"), 2, "occurrences of 'button primary' with its quotes");
+  eq(count(src, 'button primary'), 1, "occurrences of the text button primary in hybrid-preview.js");
+  eq(count(src, "'button primary'"), 1, "occurrences of 'button primary' with its quotes");
   const hero = src.slice(src.indexOf('function hero('), src.indexOf('function later('));
   assert.ok(hero.length > 50 && hero.length < 2000, 'the hero() slice has a sensible length: ' + hero.length);
   eq(count(hero, "'button primary'"), 1, "'button primary' inside hero()");
-  const nodata = lineWith(src, "a('Open the original app'");
-  eq(nodata.length, 1, 'lines with the no-data link a(Open the original app)');
-  assert.ok(nodata[0].includes("a('Open the original app', L.home, 'button primary')"), 'the no-data link is the primary one: ' + show(nodata[0].trim()));
+  eq(lineWith(src, "a('Open the original app'").length, 0, 'lines with the removed no-data link a(Open the original app)');
+  const nodata = lineWith(src, "el('h2', 'ribbon', 'Nothing to show yet')");
+  eq(nodata.length, 1, 'lines with the no-data card');
+  assert.ok(nodata[0].includes("actions(a('Data & Settings', L.data, 'button'))") && !nodata[0].includes('primary'), 'the no-data card keeps one plain Data & Settings action: ' + show(nodata[0].trim()));
 });
 check("design 1: the Front Office card (Report card), Rooting guide and every linkCard link are plain 'button'", () => {
   const src = read('hybrid-preview.js');

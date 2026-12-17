@@ -615,7 +615,7 @@ check('9 markup (correction N1): the track\'s own inline style makes it a 64px i
   assert.equal(decl.width, '64px');
   assert.equal(decl['vertical-align'], 'middle');
   assert.ok(!/\.fo-sharebar\s*\{/.test(BLK), 'no hybrid-preview.css rule is needed for the track box');
-  const fo = read('front-office.css'), classic = read('classic.html');
+  const fo = read('front-office.css'), classic = read('scripts/fixtures/classic-original.html');   // FFFL-UI10b: the original page's bytes live in the fixture
   assert.ok(fo.includes('.fo-track{height:10px;background:#2b4552;border-radius:4px;overflow:hidden}'), 'the track look is front-office.css');
   assert.ok(fo.includes('.fo-track i{display:block;height:100%;background:#50e5d0;border-radius:4px}'), 'the fill rule is front-office.css');
   assert.ok(classic.includes('front-office.css') && classic.includes('front-office.js') && !classic.includes('hybrid-preview.css'), 'classic.html loads front-office.css and .js but not hybrid-preview.css');
@@ -804,7 +804,7 @@ check('11 CSS: from 1100px a grid of about 60% / 40% (3fr / 2fr), items at the s
   const fo = read('front-office.css');
   assert.ok(fo.includes('.fo-luckplot{display:block;width:100%;max-width:750px;margin:0 auto;overflow:visible}'), 'the 750px cap (front-office.css:5) is a one-class rule, so .fo-plotrow .fo-luckplot wins by specificity');
   assert.ok(fo.includes('.fo-luckplot {width:100%;max-width:690px;height:auto}'), 'the 690px cap (front-office.css:101) is a one-class rule');
-  assert.ok(!fo.includes('fo-plotrow') && !read('classic.html').includes('fo-plotrow'), 'the frozen files know nothing of the row');
+  assert.ok(!fo.includes('fo-plotrow') && !read('scripts/fixtures/classic-original.html').includes('fo-plotrow'), 'the frozen files know nothing of the row');
 });
 check('11 regression (correction D1): the plot\'s first grid row equals the region\'s row, and the toolbar the table helper inserts before the region has the row above, so with a visible .tx-bar (about 40px) or a hidden one (display:none, no item) the svg top = the region top. Structure only: the browser measurement (N6 P4, tops within 2px at 1440x900) stays with the operator', () => {
   const media = braceBlock(BLK, '@media (min-width:1100px)');

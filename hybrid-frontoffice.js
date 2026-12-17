@@ -11,7 +11,8 @@
       sub-navigation in index.html has that id and link, so the module reaches Lineups through it. This file does not intercept them.
    3. The module's own links to other views ("Investigate your season", "Explore skill & opportunity", "Full manager report card") are
       button[data-view], which only the original's router handles. This file's click listener opens the same id in this page when the page has the
-      view (opts.routes), otherwise the original (classic.html#<id>).
+      view (opts.routes); for an id the page has no route for it still sets the hash to that id, and the page's rule for an unknown id shows Home (FFFL-UI10b:
+      it no longer leaves for classic.html, which is a redirect to this page).
    Team outlook grade card: teamRendered() calls the module's overviewGrades('team', data, teamId, false), which appends the original's "Overall outcome grade"
    card into #team when the focus team has a report card. hybrid-scenario.js calls it after every render of the team views (they rewrite #team).
    This file never reads or writes browser storage and creates no element that stands in for the original's team select. */
@@ -48,10 +49,10 @@
       var M = root.FFFL_FRONT_OFFICE, input = opts.getInput();
       if (!isView(v)) return;
       current = v;
-      if (!M || typeof M.open !== 'function') { message(v, 'The Front Office module (front-office.js) could not be loaded. Open this view in the original app instead.'); return; }
+      if (!M || typeof M.open !== 'function') { message(v, 'The Front Office module (front-office.js) could not be loaded. Reload the page to try again.'); return; }
       if (!input || !input.data) { message(v, 'Front Office needs the published snapshot (data/season-2026.json or the bundled offline copy), and neither could be loaded. No numbers are shown rather than guessing.'); return; }
       try { root.FFFL_FRONT_OFFICE.open(v, input.data, opts.getFocus(), false); }
-      catch (err) { message(v, 'Front Office could not start: ' + (err && err.message ? err.message : 'unknown error') + '. Open this view in the original app instead.'); }
+      catch (err) { message(v, 'Front Office could not start: ' + (err && err.message ? err.message : 'unknown error') + '. Reload the page to try again.'); }
     }
     // Same as the original's changeFocus (app.js:34): the Front Office view on screen is drawn again for the new team.
     function focusChanged() {
@@ -85,7 +86,7 @@
         if (b && box.contains(b)) {
           var id = b.dataset.view;
           if (Object.prototype.hasOwnProperty.call(routes, id)) { location.hash = '#' + id; window.scrollTo(0, 0); }
-          else location.href = 'classic.html#' + id;
+          else { location.hash = '#' + id; window.scrollTo(0, 0); }   // FFFL-UI10b: an id this page has no route for shows Home under the page's rule (no leaving the page)
         }
       });
     }

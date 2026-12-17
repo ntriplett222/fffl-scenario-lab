@@ -35,7 +35,7 @@
     computing: 'Computing the pregame comparison forecast (' + H.RUNS.baseline.toLocaleString() + ' modeled seasons)…',   // shown once, while the extra forecast runs
     noLive: "No live scoring yet: each team's change appears here once games start.",   // UI7a design 10: replaces the table while every change is 0.0 pp
     showAll: 'Show all teams',
-    noInput: 'Live impact needs the published snapshot, which could not be loaded. Open Live impact in the original app instead.'
+    noInput: 'Live impact needs the published snapshot, which could not be loaded. Reload the page to try again.'
   });
 
   // app.js:17: `if(!data.liveModel)return ''`
@@ -125,7 +125,7 @@
     }
     function failed(err) {
       S.failed = true;
-      message('The Live impact view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Open Live impact in the original app instead.');
+      message('The Live impact view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Reload the page to try again.');
     }
 
     // open: render the first time the view is shown. Without liveModel nothing is computed at all.

@@ -245,7 +245,7 @@ check('tab bar: syncPhoneChrome (run in a vm) makes exactly one tab current for 
 });
 
 // ---------------------------------------------------------------- 2 More sheet
-check('More sheet: fillMore builds Teams, Front Office, Data, Refresh data and Original app in that order with the card notes; Refresh data runs #refresh and closes the sheet', () => {
+check('More sheet: fillMore builds Teams, Front Office, Data and Refresh data in that order (no Original app row since FFFL-UI10b) with the card notes; Refresh data runs #refresh and closes the sheet', () => {
   const r = rigPhone();
   r.ctx.buildSheet();
   const opener = fixture(r, 'tb-more', 'button'); opener.setAttribute('aria-expanded', 'false');
@@ -257,9 +257,9 @@ check('More sheet: fillMore builds Teams, Front Office, Data, Refresh data and O
     ['a', 'Teams', 'Team outlook · Schedule & paths · Rooting guide', 'index.html#team'],
     ['a', 'Front Office', 'Report card · Leaderboard · Draft & keepers · 5 more', 'index.html#frontoffice'],
     ['a', 'Data', 'Data & Settings', 'index.html#updates'],
-    ['button', 'Refresh data', 'Last updated Dec 9, 4:02 PM', ''],
-    ['a', 'Original app', 'Until it is retired', 'classic.html']
+    ['button', 'Refresh data', 'Last updated Dec 9, 4:02 PM', '']
   ]);
+  assert.equal(rows.length, 4, 'four rows: the Original app row is gone');
   assert.equal(rows[3].type, 'button');
   assert.equal(r.ctx.sh.title.textContent, 'More');
   rows[3].click();
@@ -275,13 +275,13 @@ check('More sheet: the current group is marked (aria-current) on Teams, Front Of
     r.st.season = {}; r.st.espn = { collectedAt: 'not a date' }; r.ui.view = view;
     r.ctx.openSheet(opener, 'More', r.ctx.fillMore);
     const cur = r.ctx.sh.list.children.map(rowInfo).map(x => x.current);
-    assert.deepEqual(cur, [0, 1, 2, 3, 4].map(i => i === idx ? 'page' : null), view);
+    assert.deepEqual(cur, [0, 1, 2, 3].map(i => i === idx ? 'page' : null), view);
     assert.equal(rowInfo(r.ctx.sh.list.children[3]).note, 'Last updated time unavailable', 'a bad timestamp');
   }
   const r = rigPhone(); r.ctx.buildSheet();
   r.ctx.openSheet(fixture(r, 'tb-more', 'button'), 'More', r.ctx.fillMore);
   assert.equal(rowInfo(r.ctx.sh.list.children[3]).note, 'No data loaded yet');
-  assert.ok(js.includes("sheetLink('Original app', 'Until it is retired', L.home, false)"), 'the original app link is L.home');
+  assert.ok(!js.includes("sheetLink('Original app'") && !js.includes('L.home'), 'FFFL-UI10b: no Original app link and no L.home');
 });
 
 // ---------------------------------------------------------------- 3 switchers
@@ -968,8 +968,8 @@ check('phone chrome CSS: 52 px header row, 32 px logo, team pill (max 170 px, el
   assert.ok(pad >= 68 + 12, 'content clears the bar (' + pad + ' px)');
   assert.ok(html.includes('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'), 'env(safe-area-inset-bottom) needs viewport-fit=cover');
 });
-check('classic.html is byte-identical (sha256 0f1e2739...), and no new storage key or write from Phase 3 (UI4a adds only the fffl-table-v1: table key: three localStorage.setItem, three quoted fffl- strings), no session storage, cookie or IndexedDB in the Phase 3 code', () => {
-  assert.equal(sha256(readBuf('classic.html')), CLASSIC_SHA);
+check('the original classic.html bytes (the fixture, FFFL-UI10b) are byte-identical (sha256 0f1e2739...), and no new storage key or write from Phase 3 (UI4a adds only the fffl-table-v1: table key: three localStorage.setItem, three quoted fffl- strings), no session storage, cookie or IndexedDB in the Phase 3 code', () => {
+  assert.equal(sha256(readBuf('scripts/fixtures/classic-original.html')), CLASSIC_SHA);
   assert.equal((js.match(/localStorage\.setItem/g) || []).length, 3, 'the two existing writes plus the UI4a table write (tableSave)');
   assert.equal((js.match(/'fffl-/g) || []).length, 3, 'two quoted fffl- keys plus the UI4a fffl-table-v1: prefix');
   assert.deepEqual([...new Set([...js.matchAll(/'(fffl-[a-z0-9-]+)'/g)].map(x => x[1]))].sort(), ['fffl-hybrid-preview-v1', 'fffl-portal-v1']);

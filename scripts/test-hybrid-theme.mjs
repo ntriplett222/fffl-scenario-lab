@@ -20,7 +20,7 @@ function check(name, fn) {
   catch (e) { failed++; console.log('FAIL ' + name + ': ' + (e && e.message ? e.message.split('\n')[0] : e)); }
 }
 
-const style = read('style.css'), index = read('classic.html');
+const style = read('style.css'), index = read('scripts/fixtures/classic-original.html');   // FFFL-UI10b: classic.html is a redirect now; the fixture holds the original's bytes
 const css = resolveTokens(read('hybrid-preview.css')), html = read('index.html');
 
 // ---------------------------------------------------------------- extraction (string search and anchored patterns only)

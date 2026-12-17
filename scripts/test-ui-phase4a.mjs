@@ -425,7 +425,7 @@ function drRig(o = {}) { const rig = mkRig(o), dr = mountDraft(rig, o); rig.flus
 
 // ================================================================ 1 static: unchanged files, one helper, storage, mapping
 check('classic.html is byte-identical to the Phase 3 baseline (sha256 0f1e2739...) and front-office.js is the FFFL-UI8c version (sha256 47eb7267..., the UI7c pin was 4b063e8d..., the Phase 3 baseline aad2af17...)', () => {
-  assert.equal(sha256(readBuf('classic.html')), CLASSIC_SHA);
+  assert.equal(sha256(readBuf('scripts/fixtures/classic-original.html')), CLASSIC_SHA);   // FFFL-UI10b: classic.html is a redirect now; the fixture holds the original's bytes
   assert.equal(sha256(readBuf('front-office.js')), FO_SHA);
 });
 check('one shared helper and one class family: enhanceTables is defined once, no other file calls or copies it or makes a tx- class or an aria-sort, and the helper holds no per-table code outside the TX_SYNC table', () => {
