@@ -27,7 +27,7 @@ function check(name, fn) {
 }
 
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';
-const FO_SHA = '7d30766f5019a92e58ccf6db250e8ccc6838276833713d6a796e635656325af9';   // UI9a re-pin (loading: no ?t=, cache no-cache, shared loader hook); old pin 47eb7267
+const FO_SHA = 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15';   // UI9a re-pin (loading: no ?t=, cache no-cache, shared loader hook); old pin 47eb7267; T1 re-pin (old pin 7d30766f)
 const js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css')), fo = read('front-office.js'), tracker = read('odds-tracker.js'), mgr = read('hybrid-managers.js');
 const MINUS = '−', EN = '–', EM = '—';
 
@@ -488,7 +488,7 @@ check('Managers sort removal: hybrid-managers.js keeps no header sort of its own
 });
 
 // ================================================================ 2 parsing and ordering rules
-check('cell reading (vm txParse): blanks, %, pts, pp, signs incl. U+2212, thousands separators, arrows, records by wins then fewer losses, grades by their number, streaks W/L/T, text', () => {
+check('cell reading (vm txParse): blanks, %, pts, pp, signs incl. U+2212, thousands separators, arrows, records by wins (a tie counts half a win) then fewer losses, grades by their number, streaks W/L/T, text', () => {
   const { ctx } = mkRig(), P = (s, h = '') => plain(ctx.txParse(s, h));
   for (const s of ['', EM, EN, '-', '…', 'N/A', 'n/a']) assert.equal(P(s), null, JSON.stringify(s) + ' is blank');
   assert.deepEqual(P('58.3%'), { v: 58.3 }); assert.deepEqual(P('0%'), { v: 0 }); assert.deepEqual(P('.5'), { v: 0.5 });
@@ -498,7 +498,7 @@ check('cell reading (vm txParse): blanks, %, pts, pp, signs incl. U+2212, thousa
   assert.deepEqual(P('↑ 2'), { v: 2 }); assert.deepEqual(P('↓ 2'), { v: -2 }); assert.deepEqual(P('▲3'), { v: 3 }); assert.deepEqual(P('▼3'), { v: -3 });
   assert.ok(P('<0.1%').v < 0.1 && P('>99.9%').v > 99.9, 'clamped labels sit just beside their number');
   assert.deepEqual(P('#3'), { v: 3 });
-  assert.deepEqual(P('7' + EN + '6'), { v: 6994 }); assert.deepEqual(P('7-6'), { v: 6994 }); assert.deepEqual(P('10' + EN + '3'), { v: 9997 }); assert.deepEqual(P('7' + EN + '6' + EN + '1'), { v: 6994 });
+  assert.deepEqual(P('7' + EN + '6'), { v: 6994 }); assert.deepEqual(P('7-6'), { v: 6994 }); assert.deepEqual(P('10' + EN + '3'), { v: 9997 }); assert.deepEqual(P('7' + EN + '6' + EN + '1'), { v: 7494 });   // FFFL-T1 A1: a tie is half a win, (7 + 0.5) * 1000 - 6 (was 6994, the tie ignored)
   assert.ok(P('9' + EN + '4').v > P('8' + EN + '5').v && P('8' + EN + '5').v > P('8' + EN + '6').v, 'wins first, then fewer losses');
   assert.deepEqual(P('3' + EN + '5', 'Weeks held'), { s: '3' + EN + '5' }, 'a weeks range is text, not a record');
   assert.deepEqual(P('B 85.95'), { v: 85.95 }); assert.deepEqual(P('A' + MINUS + ' 91.2'), { v: 91.2 }); assert.deepEqual(P('B+ 85'), { v: 85 }); assert.deepEqual(P('F 40'), { v: 40 });

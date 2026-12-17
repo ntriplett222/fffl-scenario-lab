@@ -504,7 +504,7 @@ const OPP_IDS = IDS.filter(k => P0.teams[k].assessment);                        
 
 // ---------------------------------------------------------------- 7 "Flips to a win?"
 const LOG_HEADS = ['Week', 'Opponent', 'Result', 'Actual', 'Unrestricted optimum', 'Unrestricted gap', 'Flips to a win?', 'Weekly lineup grade'];
-const flip = z => z.hindsightReversibleLoss ? 'Yes' : z.hindsightTieInsteadOfLoss ? 'Tie only' : '—';
+const flip = z => z.hindsightReversibleLoss ? 'Yes' : z.hindsightTieToWin ? 'Yes (from a tie)' : z.hindsightTieInsteadOfLoss ? 'Tie only' : '—';   // FFFL-T1: a tie that flips to a win
 const PL = clone(P0);
 {
   const wl = PL.teams[TEAM].weeks;
@@ -513,6 +513,8 @@ const PL = clone(P0);
   Object.assign(wl[2], { hindsightReversibleLoss: false, hindsightTieInsteadOfLoss: false });
   delete wl[3].hindsightReversibleLoss; delete wl[3].hindsightTieInsteadOfLoss;
   Object.assign(wl[4], { hindsightReversibleLoss: true, hindsightTieInsteadOfLoss: false });
+  Object.assign(wl[5], { hindsightReversibleLoss: false, hindsightTieInsteadOfLoss: false, hindsightTieToWin: true });   // FFFL-T1: added case, the tie-to-win flag alone
+  Object.assign(wl[6], { hindsightReversibleLoss: true, hindsightTieInsteadOfLoss: false, hindsightTieToWin: true });    // FFFL-T1: added case, a loss flag wins over the tie-to-win flag
 }
 const HL = await mkEnv().show('folineups', TEAM, PL);
 check('7 Season lineup log, pinned data (all 12 teams): the column header is "Flips to a win?" (no "Reversible?" header) and every cell is Yes / Tie only / — by the week\'s flags in the data', () => {
@@ -536,7 +538,7 @@ check('7 Season lineup log, pinned data (all 12 teams): the column header is "Fl
 });
 check('7 crafted flags: both flags give Yes; tie only gives Tie only; neither or a missing flag gives —; reversible alone gives Yes', () => {
   const rows = rowsOf(regionOf(HL, 'Season lineup log'));
-  assert.deepEqual(rows.slice(0, 5).map(c => c[6]), ['Yes', 'Tie only', '—', '—', 'Yes']);
+  assert.deepEqual(rows.slice(0, 7).map(c => c[6]), ['Yes', 'Tie only', '—', '—', 'Yes', 'Yes (from a tie)', 'Yes']);   // FFFL-T1: two cases added (weeks 6 and 7), the first five unchanged
   assert.deepEqual(headsOf(regionOf(HL, 'Season lineup log')).map(h => h.text), LOG_HEADS);
 });
 let LOOKUP = null, lookupErr = null;
