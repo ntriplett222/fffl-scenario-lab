@@ -544,12 +544,12 @@
       if (S.m && S.src && S.src !== opts.getInput()) dropBuilt();   // a different input object than the one built from: build again
       if (S.m || S.computing || S.failed) return;
       const input = opts.getInput();
-      if (!input) { S.failed = true; message('What-If and the team views need the published snapshot, and none could be loaded. Open the view in the original app instead.'); return; }
+      if (!input) { S.failed = true; message('What-If and the team views need the published snapshot, and none could be loaded. Reload the page to try again.'); return; }
       S.computing = true;
       message('Computing the baseline forecast (' + RUNS.baseline.toLocaleString() + ' modeled seasons)…');
       setTimeout(() => {
         try { compute(opts.getInput() || input); }
-        catch (err) { S.failed = true; message('The forecast could not be computed: ' + (err && err.message ? err.message : 'unknown error') + '. Open the view in the original app instead.'); }
+        catch (err) { S.failed = true; message('The forecast could not be computed: ' + (err && err.message ? err.message : 'unknown error') + '. Reload the page to try again.'); }
         S.computing = false;
       }, 30);
     }

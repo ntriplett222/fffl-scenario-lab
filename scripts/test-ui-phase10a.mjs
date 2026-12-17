@@ -458,7 +458,7 @@ check('g: hybrid-scenario.js has no storage call (its two existing "localStorage
 // ================================================================ h: frozen files
 check('h: classic.html, app.js and style.css are byte-identical to the baseline (sha256)', () => {
   const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(app, f))).digest('hex');
-  assert.equal(sha('classic.html'), '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee');
+  assert.equal(sha('scripts/fixtures/classic-original.html'), '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee');
   assert.equal(sha('app.js'), '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933');
   assert.equal(sha('style.css'), '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53');
 });

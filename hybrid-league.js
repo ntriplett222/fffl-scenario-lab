@@ -247,7 +247,7 @@
         const cur = opts.getInput();
         if (cur && cur !== input) { S.computing = false; S.data = cur.data; S.src = cur; openOverview(cur); return; }   // the snapshot changed while waiting: build for the new one
         try { C.overview.innerHTML = overviewHtml(H.sharedBaseline(input)); S.done.overview = true; mark(); }
-        catch (err) { S.failed = true; message('overview', 'The forecast could not be computed: ' + (err && err.message ? err.message : 'unknown error') + '. Open the view in the original app instead.'); }
+        catch (err) { S.failed = true; message('overview', 'The forecast could not be computed: ' + (err && err.message ? err.message : 'unknown error') + '. Reload the page to try again.'); }
         S.computing = false;
       }, 30);
     }
@@ -340,7 +340,7 @@
       if (!VIEWS.includes(view) || S.done[view]) { if (S.done[view]) mark(); return; }   // a cached view: bring its highlight up to date
       const input = now;
       if (!input) {
-        if (!S.noInput) { S.noInput = true; VIEWS.forEach(v => message(v, 'The league views need the published snapshot, and none could be loaded. Open the view in the original app instead.')); }
+        if (!S.noInput) { S.noInput = true; VIEWS.forEach(v => message(v, 'The league views need the published snapshot, and none could be loaded. Reload the page to try again.')); }
         return;
       }
       S.data = input.data; S.src = input;
@@ -352,7 +352,7 @@
         S.done[view] = true; mark();
       } catch (err) {
         S.done[view] = true;
-        message(view, 'This view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Open the view in the original app instead.');
+        message(view, 'This view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Reload the page to try again.');
       }
     }
     // UI1 1.9: the league views follow the team focus with the class "focused" only (no text change); the cached DOM is updated in place.

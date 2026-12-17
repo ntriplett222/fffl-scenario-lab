@@ -57,7 +57,7 @@
     cardLinks: Object.freeze([['frontoffice', 'Report card'], ['fomoves', 'Roster moves'], ['foopportunity', 'Skill & opportunity']]),
     foLoading: 'Loading Front Office evidence…',
     foUnavailable: 'Front Office data is unavailable, so acquisitions, departures, trades, points by source, coverage and the roster are not shown. Open the Report card to try again.',
-    noInput: 'The Managers view needs the published snapshot, and none could be loaded. Open Standings in the original app instead.',
+    noInput: 'The Managers view needs the published snapshot, and none could be loaded. Reload the page to try again.',
     computing: 'Computing the baseline forecast (' + H.RUNS.baseline.toLocaleString() + ' modeled seasons)…'   // same message as hybrid-league.js
   });
   const rosterNote = week => 'Roster at Week ' + week + ' from weekly snapshots; lineup slots need league access';
@@ -298,7 +298,7 @@
     }
     function failed(err) {
       S.failed = true;
-      message('The managers view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Open Standings in the original app instead.');
+      message('The managers view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Reload the page to try again.');
     }
 
     // ---- open: render the first time the view is shown ----

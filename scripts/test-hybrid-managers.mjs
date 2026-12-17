@@ -430,11 +430,10 @@ check('hybrid-managers.js: the table cells are all escaped; only static markup r
   assert.ok(src.includes('esc(cm.coverage)') && src.includes('esc(r.name)') && src.includes('esc(r.how)'));
 });
 const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
-check('preview page (UI2): #managers has a page with the h1 "Managers", the two "View ... in original app" links, no Back to Home, the container and a League chip (no nav item)', () => {
+check('preview page (UI2): #managers has a page with the h1 "Managers", no "View ... in original app" links (FFFL-UI10b), no Back to Home, the container and a League chip (no nav item)', () => {
   assert.ok(html.includes('<div id="page-managers" class="ported-view hidden">'));
   assert.ok(html.includes('<h1 class="pv-title">Managers</h1>') && !html.includes('League managers</h1>'));
-  assert.ok(html.includes('<a class="orig-link" href="classic.html#standings">View Standings in original app ↗</a>'));
-  assert.ok(html.includes('<a class="orig-link" href="classic.html#foleague">View Leaderboard in original app ↗</a>'));
+  assert.ok(!html.includes('View Standings in original app') && !html.includes('View Leaderboard in original app') && !html.replace(/<!--[\s\S]*?-->/g, '').includes('classic.html'), 'FFFL-UI10b: the two original-app links are gone, and no classic.html outside HTML comments');
   assert.ok(html.includes('<div id="managers" class="ported-body view">'));
   const page = html.slice(html.indexOf('<div id="page-managers"'), html.indexOf('<div id="managers"'));
   assert.ok(!page.includes('Back to Home') && !page.includes('in the original app'), 'the old link pair is gone');

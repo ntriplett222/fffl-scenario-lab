@@ -461,19 +461,20 @@ check('F4 Full grids: the minimums are divided by the size, so Full has as many 
 // ---------------------------------------------------------------- 17 frozen files
 check('classic.html and every frozen file are byte-identical to the baseline (sha256 from runs/FFFL-UI6/evidence/T1-baseline-frozen-sha256-1.txt); no new hybrid script', () => {
   const H = {
-    'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
+    /* FFFL-UI10b: classic.html is a redirect now; the original's bytes (same sha256) are the fixture */ 'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
     'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53', /* T1 re-pins metric-help.js (old pin df0efa62) */ 'metric-help.js': 'aa27d0b1f24add4c713ca80b920627525546ff2d03272034a8d430a52b286eba',
     'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85', /* UI9a re-pins front-office, odds-tracker, league, data and managers (old pins 47eb7267, 6a042005, 78f64e06, 80419aba, 633b5d02); T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15',
     'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe', 'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01',
     'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
-    'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571', 'hybrid-league.js': 'aa8ee92a92b07c93f4fa89b34baa589d8139fab1e70e4682f24c43af88e0b471',   // UI8c re-pins front-office, odds-tracker, league, scenario, impact, data and managers (old pins 4b063e8d, b730d92e, bdcd9477, 12c9701d, 4f3dad1a, 70818461, b9705c71). UI8b 3, 4 re-pin league, scenario, impact, data and managers (old pins eae0086f, 0ec25c92, 8ee9e7c9, bef4d9fa, 20f68077)
-    'hybrid-scenario.js': 'c0c0ce58649eee19dea29100c88d4adb893cb37fd23153c4b9f03e28f0af1da9', 'hybrid-impact.js': 'd54b1e2b2d129738292ab0e78073b0afe09d1d385c84bb3eea5d113827d66b0b',
-    'hybrid-data.js': '4003bd6d6165e737b8b4bc19a32ce1ac03691d7b84f8e280e570264f29b06376', 'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de',
-    'hybrid-managers.js': 'b6426e376e6df16455598566726a3a5c0808aaea03a5889d7590745f7829d56e'
+    'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571', 'hybrid-league.js': '1088531c8c06b997df931294e7e98071eddef6a28c5e3791a5770729d7b6719d',   // UI8c re-pins front-office, odds-tracker, league, scenario, impact, data and managers (old pins 4b063e8d, b730d92e, bdcd9477, 12c9701d, 4f3dad1a, 70818461, b9705c71). UI8b 3, 4 re-pin league, scenario, impact, data and managers (old pins eae0086f, 0ec25c92, 8ee9e7c9, bef4d9fa, 20f68077)
+    'hybrid-scenario.js': 'ef606718d6a13593e85d268a8ea35ad7175bbac7ae1d0c8ab0c8f011fe1df5f9', 'hybrid-impact.js': 'feb1693fffd29012bd0bc23663216cc2853ba8f6d67fa4c32f9ff41afb810ef3',
+    /* FFFL-UI10b re-pins hybrid-data.js and hybrid-frontoffice.js (old pins 4003bd6d, 8a640c27) and README.md (old pin 9bdb974d) */
+    'hybrid-data.js': '155297834576616e643cb839f7f35762d97bc9ec4609cd1a82b429d64c95943e', 'hybrid-frontoffice.js': 'f98faffcec516757966780c710895c86a918d4187ee70b550038a7addc5a11b6',
+    'hybrid-managers.js': '62f9af29d99cc1748599502c5496a3b0f522fdf675d146f82b99bf16954fa3e7'
   };
   for (const [f, h] of Object.entries(H)) assert.equal(sha256(readBuf(f)), h, f);
   assert.equal(Object.keys(H).length, 17);
-  if (fs.existsSync(path.join(app, 'README.md'))) assert.equal(sha256(readBuf('README.md')), '9bdb974d7d8244227a30deef8326e45552bb0c61af07e1fd1262c27809d86d04', 'README.md');
+  if (fs.existsSync(path.join(app, 'README.md'))) assert.equal(sha256(readBuf('README.md')), 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852', 'README.md');
   assert.deepEqual(fs.readdirSync(app).filter(f => /^hybrid-.*\.js$/.test(f)).sort(), ['hybrid-data.js', 'hybrid-frontoffice.js', 'hybrid-impact.js', 'hybrid-league.js', 'hybrid-managers.js', 'hybrid-preview.js', 'hybrid-scenario.js']);
 });
 

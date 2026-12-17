@@ -373,25 +373,25 @@ check('e: index.html has exactly one rel="preload" link, in <head>, before the f
 // ---------------------------------------------------------------- (f) frozen files
 // sha256 from runs/FFFL-UX3/evidence/N1-baseline-file-sha256-1.txt: every line except the five files this task declares (hybrid-preview.css, hybrid-league.js, hybrid-preview.js, hybrid-data.js, index.html).
 const FROZEN = {
-  'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
+  /* FFFL-UI10b: the original's bytes are the fixture (classic.html is a redirect page now) */ 'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
   'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
   'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
   /* T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15', 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
   'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
   /* T1 re-pins metric-help.js (old pin df0efa62) */ 'metric-help.js': 'aa27d0b1f24add4c713ca80b920627525546ff2d03272034a8d430a52b286eba', 'number-format.js': '5c340f2a940bf8f6f572b24a2742260f6eef3515c31a84ea161d89d209e1b1bc',
-  'hybrid-frontoffice.js': '8a640c27d97efdbf4d816ebbe405488d4c6ea008e8252055485588a3ffc2e2de', 'hybrid-impact.js': 'd54b1e2b2d129738292ab0e78073b0afe09d1d385c84bb3eea5d113827d66b0b',
-  'hybrid-managers.js': 'b6426e376e6df16455598566726a3a5c0808aaea03a5889d7590745f7829d56e', 'hybrid-scenario.js': 'c0c0ce58649eee19dea29100c88d4adb893cb37fd23153c4b9f03e28f0af1da9',
+  /* FFFL-UI10b re-pins hybrid-frontoffice.js (old pin 8a640c27) and README.md (old pin 9bdb974d) */ 'hybrid-frontoffice.js': 'f98faffcec516757966780c710895c86a918d4187ee70b550038a7addc5a11b6', 'hybrid-impact.js': 'feb1693fffd29012bd0bc23663216cc2853ba8f6d67fa4c32f9ff41afb810ef3',
+  'hybrid-managers.js': '62f9af29d99cc1748599502c5496a3b0f522fdf675d146f82b99bf16954fa3e7', 'hybrid-scenario.js': 'ef606718d6a13593e85d268a8ea35ad7175bbac7ae1d0c8ab0c8f011fe1df5f9',
   'manifest.webmanifest': '5e6473bfacb1589168998fb761d4b0b6cfee688b148f352d27f94180a4250b1e',
   'scripts/css-tokens.mjs': '8e56fd49981eb1108969d54046431557f75019029140b5cf2bb1fe8173554d26', 'scripts/validate.mjs': '1afcc916dc520fcfd362461093ae6fdc4a1a2d82b9d24b0da28f053ce829317d',
   'scripts/validate-odds-history.mjs': '42d9f5e933e287753f33192adcc332bb6aa3c9ac64a5e93b4f6284a3e3e93142', 'scripts/espn-publish.mjs': '6e02a9cc5ab2027741d8e11a5afffef04dec25e81d5a7665961bbb9c2031d84f'
 };
 const OPTIONAL = {   // present in the app repository and in advisor-core; skipped when a checkout lacks them, as the older tests do
-  'README.md': '9bdb974d7d8244227a30deef8326e45552bb0c61af07e1fd1262c27809d86d04',
+  'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852',
   '.github/workflows/espn-publish.yml': '332bc618e1fbc6b8367217f15f287e2ef08d5db5d284e20d210f6997abc206fb',
   '.github/workflows/validate.yml': '5338740920fe8a09cbd17f063f2c1cd66bc0f86bce4bdf7043a0aed68d0f99a6'
 };
-check('f: classic.html, app.js and style.css are byte-identical to the N1 baseline (sha256 0f1e2739..., 57c056d1..., 1cc83ebd...)', () => {
-  assert.equal(sha256(readBuf('classic.html')), '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'classic.html');
+check('f: the original classic.html bytes (the fixture, FFFL-UI10b), app.js and style.css are byte-identical to the N1 baseline (sha256 0f1e2739..., 57c056d1..., 1cc83ebd...)', () => {
+  assert.equal(sha256(readBuf('scripts/fixtures/classic-original.html')), '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'classic-original.html');
   assert.equal(sha256(readBuf('app.js')), '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'app.js');
   assert.equal(sha256(readBuf('style.css')), '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53', 'style.css');
 });

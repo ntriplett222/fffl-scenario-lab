@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  FFFL Scenario Lab main page (FFFL-09a: the hybrid shell, served as index.html; the original app is kept unchanged as classic.html).
+  FFFL Scenario Lab main page (FFFL-09a: the hybrid shell, served as index.html). Since FFFL-UI10b, classic.html is only a redirect to this page (classic.html#<id> opens index.html#<id>).
   History: FFFL-01 built this shell as a local static preview. FFFL-02 adds Playoff Trends inside this page.
   FFFL-03a adds What-If and the team views (Team outlook, Schedule & paths, Rooting guide), and fixes the cross-route contract.
   FFFL-03b adds the Playoff picture, Standings, Power rankings and Results (hybrid-league.js).
@@ -8,18 +8,17 @@
   front-office.js (small shared Phase 1 edits; glue in hybrid-frontoffice.js) and loads the unchanged metric-help.js.
   Frozen upstream revision: 3f609032ff1b680e477329db9b794abb14df4b79
   Works from file:// (falls back to data/embedded.js) or via `python -m http.server` in app/.
-  FFFL-04b adds Managers (#managers, hybrid-managers.js): a searchable, sortable 12-team comparison with side-by-side cards. It is preview-only (the
-  original app has no Managers view), so it links to classic.html#standings and classic.html#foleague instead.
-  The original app (classic.html) is untouched. Routes in this page use the original's ids (plus the preview-only #managers): #home, #trends (alias #odds),
+  FFFL-04b adds Managers (#managers, hybrid-managers.js): a searchable, sortable 12-team comparison with side-by-side cards. The original app had no Managers view.
+  Routes in this page use the original app's ids (plus the preview-only #managers): #home, #trends (alias #odds),
   #scenario, #team, #schedule, #rooting, #overview, #standings, #rankings, #results, #managers and the eight Front Office ids; any other id shows Home.
   Views that stay in the page: Home, Playoff picture, Playoff Trends, Seeding, Live impact, What-If, Teams (Team outlook, Schedule & paths, Rooting guide),
   Standings, Power rankings, Results, Front Office (eight views), Managers and Data & Settings (#updates). FFFL-03c adds Seeding (#seeding, the tracker in seeding mode) and Live impact
   (#impact, hybrid-impact.js), the Playoffs sub-navigation on all four Playoffs views, and shorter visible nav labels (Playoffs, Trends, Rankings, Original app;
-  the headings and the nav aria-label keep the full names). Original app opens the original app.
-  FFFL-UI2 (Phase 2): the top bar is one row with seven groups (Home, Playoffs, What-If, Teams, League, Front Office, Data) and no Original app item (the footer and Data page keep that link),
+  the headings and the nav aria-label keep the full names). (The Original app nav item was removed in FFFL-UI2.)
+  FFFL-UI2 (Phase 2): the top bar is one row with seven groups (Home, Playoffs, What-If, Teams, League, Front Office, Data) and no Original app item (FFFL-UI10b later removed the footer and page links to the original app),
   the status line has a Details panel, the sub-pages of a group are chips (League includes Managers), one content width per setting, a Display button (Width only) and a header "?" for the Stats guide.
   FFFL-03d adds Data & Settings (#updates, hybrid-data.js: the original's Preferences & archives and Data & weekly updates panels; the two Export buttons work, the snapshot-switching
-  controls are shown disabled with a link to classic.html#updates), the original's metric help on every ported view (the containers carry class "ported-body view"), a Menu button for the nav
+  controls are shown disabled), the original's metric help on every ported view (the containers carry class "ported-body view"), a Menu button for the nav
   below 1280 px, and Playoffs as the current nav item on the Playoff picture, Seeding and Live impact. The nav item Data opens Data & Settings.
   Trends mounts the existing odds-tracker.js; What-If and the team views are ported from app.js into hybrid-scenario.js, the Playoff picture,
   Standings, Power rankings and Results into hybrid-league.js, both on top of the unchanged engine.js, espn-overlay.js and sim-worker.js.
@@ -88,7 +87,7 @@
   </div>
   <!-- Menu button (FFFL-03d): hidden at 1280 px and wider. Below that width, once hybrid-preview.js has started, it shows and the nav stays collapsed until it is opened. -->
   <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="shell-nav">Menu</button>
-  <!-- Seven groups (UI2). Each item opens the first page of its group and is current on every page of it (data-views). The original app is linked from the footer and the Data page. -->
+  <!-- Seven groups (UI2). Each item opens the first page of its group and is current on every page of it (data-views). -->
   <nav class="shell-nav" aria-label="Scenario Lab views (Home; Playoffs: Playoff picture, Playoff Trends, Seeding and Live impact; What-If; Teams: Team outlook, Schedule &amp; paths and Rooting guide; League: Standings, Power rankings, Results and Managers; Front Office; Data &amp; Settings; all stay in this page)" id="shell-nav">
     <a href="index.html#home" id="nav-home" data-views="home" aria-current="page">Home</a>
     <a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact">Playoffs</a>
@@ -125,7 +124,7 @@
     </div>
     <!-- aria-labelledby is set by hybrid-preview.js (the selected phase tab); no static aria-label, so the panel has one accessible name. -->
     <section id="workspace" role="tabpanel" tabindex="-1">
-      <noscript><p class="panel hybrid-card">This page needs JavaScript. The original app is at <a href="classic.html">classic.html</a>.</p></noscript>
+      <noscript><p class="panel hybrid-card">This page needs JavaScript.</p></noscript>
     </section>
     <details class="hybrid-footer help">
       <summary>How to read these numbers</summary>
@@ -142,17 +141,16 @@
     <a class="button" id="sub-impact" data-view="impact" href="index.html#impact">Live impact</a>
   </nav>
   <!-- Playoff Trends and Seeding. Seeding is the same mounted tracker in its seeding mode (app.js:32): hybrid-preview.js calls setMode and activate on every entry.
-       #trends-view is the tracker's container: it rewrites everything inside it, so the links sit outside it. The original-app link follows the mode. -->
+       #trends-view is the tracker's container: it rewrites everything inside it, so the links sit outside it. -->
   <section id="trends-page" class="hidden" tabindex="-1" aria-label="Playoff Trends content">
     <div class="page-head">
       <div class="page-head-text"><h1 class="pv-title" id="trends-title">Playoff Trends</h1><p class="page-desc" id="trends-desc">Playoff odds over time from every published poll.</p></div>
-      <div class="page-head-links"><a class="orig-link" id="trends-link" href="classic.html#odds">View in original app ↗</a></div>
     </div>
     <div id="trends-view" class="view hidden"></div>
   </section>
-  <!-- What-If and team views (FFFL-03a) and the league views (FFFL-03b). Each page keeps a link to the same id in the original app. #scenario, #team,
+  <!-- What-If and team views (FFFL-03a) and the league views (FFFL-03b). #scenario, #team,
        #schedule and #rooting are the containers hybrid-scenario.js renders into; #overview, #standings, #rankings and #results are the ones hybrid-league.js
-       renders into. They sit inside the page wrappers so the links and headings stay when the container is rewritten. -->
+       renders into. They sit inside the page wrappers so the headings stay when the container is rewritten. -->
   <section id="ported-page" class="hidden" tabindex="-1" aria-label="What-If and team content">
     <nav id="teams-subnav" class="action-row teams-subnav hidden" aria-label="Team views">
       <a class="button" id="sub-team" data-view="team" href="index.html#team">Team outlook</a>
@@ -168,64 +166,55 @@
     <div id="page-scenario" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">What-If Playoff Machine</h1><p class="page-desc">Pick winners and see the projected bracket, standings and simulated odds.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#scenario">View in original app ↗</a></div>
       </div>
       <div id="scenario" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
     <div id="page-team" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Team outlook</h1><p class="page-desc">Seed range, odds and grade for the focus team.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#team">View in original app ↗</a></div>
       </div>
       <div id="team" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
     <div id="page-schedule" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Schedule &amp; paths</h1><p class="page-desc">Remaining games and what each result does to the odds.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#schedule">View in original app ↗</a></div>
       </div>
       <div id="schedule" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
     <div id="page-rooting" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Rooting guide</h1><p class="page-desc">Which other results help the focus team most.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#rooting">View in original app ↗</a></div>
       </div>
       <div id="rooting" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
     <div id="page-overview" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Playoff picture</h1><p class="page-desc">Projected seeds, first round and upcoming matchups.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#overview">View in original app ↗</a></div>
       </div>
       <div id="overview" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
     <div id="page-standings" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Standings</h1><p class="page-desc">Record, points for and against, and seed today.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#standings">View in original app ↗</a></div>
       </div>
       <div id="standings" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
     <div id="page-rankings" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Power rankings</h1><p class="page-desc">CFP-style rankings and how they moved.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#rankings">View in original app ↗</a></div>
       </div>
       <div id="rankings" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
     <div id="page-results" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Results</h1><p class="page-desc">Scores by week, and the matchups still to play.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#results">View in original app ↗</a></div>
       </div>
       <div id="results" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
-    <!-- Managers (FFFL-04b, hybrid-managers.js). Preview-only route: the original has no Managers view, so the links go to its closest views. -->
+    <!-- Managers (FFFL-04b, hybrid-managers.js). Preview-only route: the original had no Managers view. -->
     <div id="page-managers" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Managers</h1><p class="page-desc">All 12 teams side by side.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#standings">View Standings in original app ↗</a><a class="orig-link" href="classic.html#foleague">View Leaderboard in original app ↗</a></div>
       </div>
       <div id="managers" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
@@ -233,7 +222,6 @@
     <div id="page-impact" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Live impact</h1><p class="page-desc">How live scoring moves playoff odds during games.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#impact">View in original app ↗</a></div>
       </div>
       <div id="impact" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
@@ -242,14 +230,13 @@
     <div id="page-updates" class="ported-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Data &amp; Settings</h1><p class="page-desc">Weekly archives, exports and forecast inputs.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#updates">View in original app ↗</a></div>
       </div>
       <div id="updates" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
   </section>
   <!-- Front Office views (FFFL-04a). front-office.js renders into the containers #frontoffice, #foleague, #fodraft, #fomoves, #folineups, #foluck,
        #foopportunity and #foawards (class view, like #trends-view). UI2: each wrapper has the page header (the one h1 of the route, a description and the
-       original-app link) and front-office.js, in its opt-in compact mode, writes a one-line hero instead of its own banner and h1. The sub-navigation keeps the id
+       header links) and front-office.js, in its opt-in compact mode, writes a one-line hero instead of its own banner and h1. The sub-navigation keeps the id
        "subnav" because the module's week buttons click "#subnav [data-view=folineups]". The page sits outside #ported-page on purpose. -->
   <section id="fo-page" class="hidden" tabindex="-1" aria-label="Front Office content">
     <!-- Same-document #<id> hrefs (FFFL-04b, O5): a week button clicks these links, and with a query string in the address a file-relative
@@ -267,61 +254,53 @@
     <div id="page-frontoffice" class="fo-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Report card</h1><p class="page-desc">Manager grade and the evidence behind it.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#frontoffice">View in original app ↗</a></div>
       </div>
       <div id="frontoffice" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
     </div>
     <div id="page-foleague" class="fo-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Leaderboard</h1><p class="page-desc">Management outcomes ranked across the league.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#foleague">View in original app ↗</a></div>
       </div>
       <div id="foleague" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
     </div>
     <div id="page-fodraft" class="fo-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Draft &amp; keepers</h1><p class="page-desc">Draft and keeper returns against round peers.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#fodraft">View in original app ↗</a></div>
       </div>
       <div id="fodraft" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
     </div>
     <div id="page-fomoves" class="fo-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Roster moves</h1><p class="page-desc">Waiver, free-agent and trade moves, and the players released.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#fomoves">View in original app ↗</a></div>
       </div>
       <div id="fomoves" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
     </div>
     <div id="page-folineups" class="fo-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Lineups</h1><p class="page-desc">Weekly lineups against the best legal lineup.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#folineups">View in original app ↗</a></div>
       </div>
       <div id="folineups" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
     </div>
     <div id="page-foluck" class="fo-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Schedule luck</h1><p class="page-desc">Wins against all-play expectation.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#foluck">View in original app ↗</a></div>
       </div>
       <div id="foluck" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
     </div>
     <div id="page-foopportunity" class="fo-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">Skill &amp; opportunity</h1><p class="page-desc">Outcome index, roster depth and close games.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#foopportunity">View in original app ↗</a></div>
       </div>
       <div id="foopportunity" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
     </div>
     <div id="page-foawards" class="fo-view hidden">
       <div class="page-head">
         <div class="page-head-text"><h1 class="pv-title">League awards</h1><p class="page-desc">Season award leaders.</p></div>
-        <div class="page-head-links"><a class="orig-link" href="classic.html#foawards">View in original app ↗</a></div>
       </div>
       <div id="foawards" class="view"><p class="fo-note">Loading the published snapshot…</p></div>
     </div>
   </section>
-  <footer class="hybrid-footer">FFFL Scenario Lab · Independent league analysis · Not an official ESPN or CFP product · <a href="classic.html">Open the original app</a></footer>
+  <footer class="hybrid-footer">FFFL Scenario Lab · Independent league analysis · Not an official ESPN or CFP product</footer>
 </main>
 <!-- Bottom tab bar (Phase 3, below 900px only): Home, Playoffs, What-If and League open the first page of their group; More opens the More sheet that hybrid-preview.js builds.
      The current tab follows the route through data-views, in the same step that sets aria-current on the top nav. -->

@@ -257,7 +257,7 @@ check('9 CSS: .st-note is one rule that sets color from var(--ds-color-muted) wi
 
 // ---------------------------------------------------------------- 10: staleReasons unchanged, the ESPN fetch stays
 // sha256 of the text of staleReasons() in hybrid-preview.js as it was before UX2 (advisor-core HEAD 78b741ad), cut from 'function staleReasons() {' to the first '\n  }\n' after it; computed in Python by runs/FFFL-UX2/pin_stale.py.
-const STALE_SHA = '18459cf5fb5496e3aa46cf87ad032f4d14b833773c6d43e990b337c31ed8906a';
+const STALE_SHA = 'ffa5ad657f65ae5a2a68cab9352a9e3e9166e7ddc6dd4802cf65037a17ad2049';   // FFFL-UI10b re-pin (old pin 18459cf5): the overdue message no longer says "the original app calls anything over N minutes overdue" but "anything over N minutes is overdue"; nothing else in staleReasons changed
 check('10 staleReasons() is byte-identical to the one before UX2 (sha256 pin) and hybrid-preview.js still requests fetch(\'data/espn-current.json\'', () => {
   const i = js.indexOf('function staleReasons() {'), j = js.indexOf('\n  }\n', i);
   assert.ok(i >= 0 && j > i, 'staleReasons found');
@@ -270,11 +270,11 @@ check('10 staleReasons() is byte-identical to the one before UX2 (sha256 pin) an
 
 // ---------------------------------------------------------------- 11: the frozen files
 const FROZEN = {
-  'classic.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',
+  'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',   // FFFL-UI10b: classic.html is a redirect now; the original's bytes are the fixture
   'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
   'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571',
   'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
-  'index.html': '0c01cc107baecb929e427af30883928b228dd94d5a03be8d1a37d5b8209489d8'
+  'index.html': '23d73f6526d99af3be05c6f987427cb918a0aa181f1549e15d19aa34931839c8'   // FFFL-UI10b re-pin (old pin 0c01cc10): the 21 original-app links, the footer link and the noscript link are gone
 };
 check('11 classic.html, app.js, odds-tracker.js, odds-history.js and index.html are byte-identical to the pre-UX2 files (sha256 pins from runs/FFFL-UX2/evidence/N1-baseline-file-sha256-1.txt)', () => {
   assert.equal(Object.keys(FROZEN).length, 5);
@@ -283,7 +283,7 @@ check('11 classic.html, app.js, odds-tracker.js, odds-history.js and index.html 
 
 // ---------------------------------------------------------------- 12: hybrid-scenario.js changed only in its header comment
 // sha256 of hybrid-scenario.js as it was before UX2 (advisor-core HEAD) with lines 14-15 (the Storage comment, design 6) dropped: split on '\n', drop indexes 13 and 14, join with '\n'; 565 elements from the split (the file ends in a newline); computed in Python by runs/FFFL-UX2/pin_stale.py.
-const SCENARIO_CUT_SHA = '823233010d1db6f5e53b7b9456a06cc9d7f2b8457df32a47762c09d5851896a8', SCENARIO_LINES = 565;
+const SCENARIO_CUT_SHA = 'f893881d8e7f9809bef56663ec2c0f57d9e164650c02d2567270a73cbd15199c', SCENARIO_LINES = 565;   // FFFL-UI10b A1 re-pin (old pin 82323301): the two closing sentences "Open the view in the original app instead." (:547, :552) became "Reload the page to try again."; the cut and the line count are unchanged
 check('12 hybrid-scenario.js differs from the pre-UX2 file only in lines 14-15 (the design 6 comment): same line count, and the file without those two lines matches the sha256 pin', () => {
   const lines = read('hybrid-scenario.js').split('\n');
   assert.equal(lines.length, SCENARIO_LINES, 'line count changed');

@@ -32,7 +32,9 @@ function check(name, fn) {
   catch (e) { failed++; console.log('FAIL ' + name + ': ' + (e && e.message ? e.message.split('\n')[0] : e)); }
 }
 
-const html = read('index.html'), classic = read('classic.html'), style = read('style.css'), yml = read('.github/workflows/espn-publish.yml');
+// FFFL-UI10b: classic.html is a redirect page now; `classic` is the kept copy of the original page (scripts/fixtures/classic-original.html, same bytes and sha256).
+const CLASSIC_FIXTURE = 'scripts/fixtures/classic-original.html';
+const html = read('index.html'), classic = read(CLASSIC_FIXTURE), style = read('style.css'), yml = read('.github/workflows/espn-publish.yml');
 
 // ================================================================ 1 the image files
 // sha256 of the seven files (the four rendered ones are pinned here: their source, runs/FFFL-UI9b/artwork/, is not in the app repository).
@@ -62,8 +64,8 @@ function inlineBytes(src, open, close, label) {
   return Buffer.from(src.slice(start, end), 'base64');
 }
 
-check('classic.html and style.css are unchanged (sha256 pins)', () => {
-  eq(sha256(readBuf('classic.html')), CLASSIC_SHA, 'classic.html sha256');
+check('the kept copy of the original page and style.css are unchanged (sha256 pins)', () => {
+  eq(sha256(readBuf(CLASSIC_FIXTURE)), CLASSIC_SHA, 'classic-original.html sha256');
   eq(sha256(readBuf('style.css')), STYLE_SHA, 'style.css sha256');
 });
 check('assets/ holds exactly the seven image files', () => {
@@ -306,11 +308,11 @@ check('index.html stamped: exactly the 17 links carry ?v=<stamp>, and removing t
   same(looseLinks(r.out), LINKS.map(n => n + '?v=' + r.v), 'links of the stamped page');
   assert.ok(r.out.split('?v=' + r.v).join('') === html, 'the stamped page minus the stamps differs from index.html');
 });
-check('stamped page: the icon, apple-touch-icon, manifest, og:image, logo, the classic.html anchors and the head comment are unchanged', () => {
+check('stamped page: the icon, apple-touch-icon, manifest, og:image, logo and the head comment are unchanged, and there are no classic.html anchors (FFFL-UI10b)', () => {
   const r = runStamp(html, contentsOf(LINKS));
   for (const t of [ICON_TAG, APPLE_TAG, MANIFEST_TAG, META[5], LOGO_TAG]) eq(count(r.out, t), 1, 'occurrences of ' + t + ' in the stamped page');
   eq(count(r.out, 'href="classic.html"'), count(html, 'href="classic.html"'), 'href="classic.html" anchors');
-  assert.ok(count(html, 'href="classic.html"') >= 2, 'index.html has the classic.html anchors');
+  eq(count(html, 'href="classic.html"'), 0, 'index.html has no classic.html anchors since FFFL-UI10b');
   const comment = /<!-- front-office\.css carries[^\n]*-->/.exec(html);
   assert.ok(comment, 'head comment found');
   eq(count(r.out, comment[0]), 1, 'the head comment in the stamped page');

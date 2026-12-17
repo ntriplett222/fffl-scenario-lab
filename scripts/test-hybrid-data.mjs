@@ -359,13 +359,13 @@ await checkAsync('mount: the template button alerts the original message at the 
 
 // ---------------------------------------------------------------- static checks of the preview files
 const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
-check('Data & Settings page (FFFL-03e, UI2 page header): h1, "View in original app" link, no Back to Home, no Refresh and no switching note in the wrapper, the container, inside #ported-page; Refresh is in the header', () => {
+check('Data & Settings page (FFFL-03e, UI2 page header): h1, no "View in original app" link (FFFL-UI10b), no Back to Home, no Refresh and no switching note in the wrapper, the container, inside #ported-page; Refresh is in the header', () => {
   assert.ok(html.includes('<div id="page-updates" class="ported-view hidden">'));
   assert.ok(html.includes('<h1 class="pv-title">Data &amp; Settings</h1>'));
-  assert.ok(html.includes('<a class="orig-link" href="classic.html#updates">View in original app ↗</a>'));
+  assert.ok(!html.includes('href="classic.html#updates"'), 'FFFL-UI10b: no original-app link');
   assert.ok(html.includes('<div id="updates" class="ported-body view">'));
   const iPage = html.indexOf('<div id="page-updates"'), iBox = html.indexOf('<div id="updates"'), page = html.slice(iPage, iBox);
-  assert.ok(!page.includes('Back to Home') && !page.includes('in the original app'), 'UI2: the Back to Home and Open-in-the-original-app pair is replaced by the one page-header link');
+  assert.ok(!page.includes('Back to Home') && !page.includes('in the original app'), 'UI2: the Back to Home and Open-in-the-original-app pair is gone (FFFL-UI10b: and the page-header link too)');
   assert.ok(!page.includes('Refresh') && !page.includes('<button') && !page.includes('updates-note') && !page.includes('Switching snapshots'), 'no Refresh button and no note in the wrapper');
   assert.ok(!html.includes('updates-refresh') && !html.includes('Switching snapshots is available'), 'the disabled Refresh and the note are gone from the page');
   const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));

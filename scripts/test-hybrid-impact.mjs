@@ -275,7 +275,7 @@ check('nav (UI2, seven groups): the short labels, every kept id, href and data-v
   assert.ok(!html.includes('id="nav-trends"') && html.includes('<a class="button" id="sub-trends" data-view="trends" href="index.html#trends">Playoff Trends</a>'), 'Trends is a Playoffs chip');
   assert.ok(!html.includes('id="nav-rankings"') && html.includes('<a class="button" id="sub-rankings" data-view="rankings" href="index.html#rankings">Power rankings</a>'), 'Rankings is a League chip');
   const headerHtml = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  assert.ok(!headerHtml.includes('classic.html') && !html.includes('<a href="classic.html">Original app</a>'), 'no Original app item in the header (the footer keeps the link)');
+  assert.ok(!headerHtml.includes('classic.html') && !html.includes('<a href="classic.html">Original app</a>'), 'no Original app item in the header');
   assert.ok(!html.includes('>Original app home<'), 'old label');
   for (const old of ['id="nav-overview" data-views="overview">Playoff picture', 'id="nav-trends" data-views="trends">Playoff Trends', 'id="nav-rankings" data-views="rankings">Power rankings']) assert.ok(!html.includes(old), old);
   for (const [id, label] of [['home', 'Home'], ['scenario', 'What-If'], ['frontoffice', 'Front Office'], ['team', 'Teams'], ['standings', 'League']]) {
@@ -314,19 +314,20 @@ check('Expand chart dialog: showView closes an open Trends dialog when entering 
   assert.ok(iMode >= 0, 'setMode call found');
   assert.ok(iClose < iMode, 'the dialog is closed before setMode renders into the surface');
 });
-check('Trends page link follows the mode (UI2: one "View in original app" link whose fragment showView sets); no Back to Home; the old Seeding & team outlooks link is gone', () => {
+check('Trends page has no original-app link (FFFL-UI10b: no trends-link, no showView fragment line); no Back to Home; the old Seeding & team outlooks link is gone', () => {
   const tr = html.slice(html.indexOf('<section id="trends-page"'), html.indexOf('</section>', html.indexOf('<section id="trends-page"')));
-  assert.ok(tr.includes('<a class="orig-link" id="trends-link" href="classic.html#odds">View in original app ↗</a>'));
-  assert.equal((tr.match(/class="orig-link"/g) || []).length, 1, 'one link, not one per mode');
-  assert.ok(js.includes("$('trends-link').hash = v === 'seeding' ? '#seeding' : '#odds';"), 'showView points the fragment at seeding or odds');
+  assert.ok(tr.length > 100, 'trends page section found');
+  assert.ok(!tr.includes('trends-link') && !tr.includes('classic.html'), 'no trends-link element');
+  assert.equal((tr.match(/class="orig-link"/g) || []).length, 0, 'no orig-link');
+  assert.ok(!js.includes('trends-link'), 'showView sets no link fragment');
   assert.ok(!tr.includes('Back to Home') && !tr.includes('in the original app'), 'the old link pair is gone');
   assert.ok(!html.includes('Seeding &amp; team outlooks in the original app'), 'old link text');
   assert.ok(!tr.includes('subnav'), 'the sub-navigation is not inside the page section');
 });
-check('Live impact page: h1, the "View in original app" link (UI2: no Back to Home) and the container, inside #ported-page', () => {
+check('Live impact page: h1, no "View in original app" link (FFFL-UI10b; UI2: no Back to Home) and the container, inside #ported-page', () => {
   assert.ok(html.includes('<div id="page-impact" class="ported-view hidden">'));
   assert.ok(html.includes('<h1 class="pv-title">Live impact</h1>'));
-  assert.ok(html.includes('<a class="orig-link" href="classic.html#impact">View in original app ↗</a>'));
+  assert.ok(!html.includes('href="classic.html#impact"'), 'no original-app link');
   const page = html.slice(html.indexOf('<div id="page-impact"'), html.indexOf('<div id="impact"'));
   assert.ok(!page.includes('Back to Home') && !page.includes('in the original app'), 'the old link pair is gone');
   assert.ok(html.includes('<div id="impact" class="ported-body view">'));

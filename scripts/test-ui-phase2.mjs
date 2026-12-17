@@ -85,7 +85,7 @@ check('header: showView sets aria-current from data-views on the nav links and f
   assert.ok(js.includes("if (n.dataset.views.split(' ').indexOf(v) >= 0) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current');"));
   assert.ok(js.includes("document.querySelectorAll('.teams-subnav a[data-view]').forEach(function (n) {"));
 });
-check('header: the logo links to index.html#home with an accessible name; the header has one row (head-row) and no Original app item; the footer still links classic.html', () => {
+check('header: the logo links to index.html#home with an accessible name; the header has one row (head-row) and no Original app item; the footer has no link to the original app (FFFL-UI10b)', () => {
   const header = section(html, '<header class="score-header">', '</header>');
   assert.ok(header.includes('<div class="head-row">'));
   const brand = section(header, '<div class="brand">', '</div>');
@@ -95,7 +95,7 @@ check('header: the logo links to index.html#home with an accessible name; the he
   assert.ok(brand.includes('<img class="stadium-logo"'), 'the logo image is inside the link');
   assert.ok(!header.includes('classic.html') && !/original app/i.test(noHtmlComments(header)), 'no Original app item in the header');
   assert.ok(!nav.includes('classic.html') && !/original app/i.test(nav.match(/aria-label="[^"]*"/)[0]));
-  assert.ok(/<footer class="hybrid-footer">[^<]*<a href="classic\.html">Open the original app<\/a><\/footer>/.test(body), 'the footer link stays');
+  assert.ok(/<footer class="hybrid-footer">FFFL Scenario Lab · Independent league analysis · Not an official ESPN or CFP product<\/footer>/.test(body), 'the footer keeps its text and has no link (FFFL-UI10b)');
   assert.ok(html.indexOf('id="nav-toggle"') > html.indexOf('</div>', html.indexOf('<div class="header-tools">')) && html.indexOf('id="nav-toggle"') < html.indexOf('<nav class="shell-nav"'), 'Menu button between the tools and the nav');
 });
 
@@ -252,7 +252,7 @@ const PAGES = [
   ['foopportunity', 'Skill &amp; opportunity', 'Outcome index, roster depth and close games.'],
   ['foawards', 'League awards', 'Season award leaders.']
 ];
-check('page header: each of the 19 ported and Front Office pages has exactly one h1 with the card text, one p.page-desc with the card description and one "View in original app" link (Managers two)', () => {
+check('page header: each of the 19 ported and Front Office pages has exactly one h1 with the card text, one p.page-desc with the card description and no link in the header (FFFL-UI10b removed the "View in original app" links)', () => {
   assert.equal(PAGES.length, 19);
   for (const [id, h1, desc] of PAGES) {
     const open = '<div id="page-' + id + '"';
@@ -261,38 +261,31 @@ check('page header: each of the 19 ported and Front Office pages has exactly one
     assert.ok(wrap.includes('<h1 class="pv-title">' + h1 + '</h1>'), 'h1 ' + id);
     assert.equal((wrap.match(/<p class="page-desc"/g) || []).length, 1, 'one description ' + id);
     assert.ok(wrap.includes('<p class="page-desc">' + desc + '</p>'), 'description ' + id);
-    assert.ok(wrap.includes('<div class="page-head-links">'), 'links area ' + id);
-    const links = [...wrap.matchAll(/<a class="orig-link" href="([^"]+)">([^<]*)<\/a>/g)].map(m => [m[1], m[2]]);
-    if (id === 'managers') assert.deepEqual(links, [['classic.html#standings', 'View Standings in original app ↗'], ['classic.html#foleague', 'View Leaderboard in original app ↗']]);
-    else assert.deepEqual(links, [['classic.html#' + id, 'View in original app ↗']], 'link ' + id);
-    assert.equal((wrap.match(/<a /g) || []).length, links.length, 'no other link in the header of ' + id);
+    assert.ok(!wrap.includes('page-head-links') && !wrap.includes('orig-link'), 'no links area and no original-app link in ' + id);
+    assert.equal((wrap.match(/<a /g) || []).length, 0, 'no link in the header of ' + id);
   }
 });
-check('page header: Trends and Seeding share one header (h1, description, link) whose text and fragment showView sets by mode', () => {
+check('page header: Trends and Seeding share one header (h1, description; no link since FFFL-UI10b) whose text showView sets by mode', () => {
   const page = section(body, '<section id="trends-page"', '<div id="trends-view"');
   assert.equal((page.match(/<h1[ >]/g) || []).length, 1);
   assert.ok(page.includes('<h1 class="pv-title" id="trends-title">Playoff Trends</h1>'));
   assert.ok(page.includes('<p class="page-desc" id="trends-desc">Playoff odds over time from every published poll.</p>'));
-  assert.ok(page.includes('<a class="orig-link" id="trends-link" href="classic.html#odds">View in original app ↗</a>'));
-  assert.equal((page.match(/<a /g) || []).length, 1);
+  assert.ok(!page.includes('orig-link') && !page.includes('trends-link') && !page.includes('page-head-links'), 'no original-app link and no links area');
+  assert.equal((page.match(/<a /g) || []).length, 0);
   assert.ok(js.includes("$('trends-title').textContent = v === 'seeding' ? 'Seeding' : 'Playoff Trends';"));
   assert.ok(js.includes("$('trends-desc').textContent = v === 'seeding' ? 'Seed-by-seed odds for all 12 teams.' : 'Playoff odds over time from every published poll.';"));
-  assert.ok(js.includes("$('trends-link').hash = v === 'seeding' ? '#seeding' : '#odds';"));
+  assert.ok(!js.includes('trends-link'), 'nothing reads the removed #trends-link (FFFL-UI10b)');
   assert.ok(!js.includes('trends-link-odds') && !js.includes('trends-link-seeding'), 'the two mode links are gone');
 });
-check('page header: 20 static h1 (19 pages and Trends), 21 original-app links, every one to classic.html#<id>; no "Back to Home" and no "in the original app" left in the markup', () => {
+check('page header: 20 static h1 (19 pages and Trends), no original-app link (FFFL-UI10b removed all 21); no "Back to Home" and no "in the original app" left in the markup', () => {
   assert.equal((body.match(/<h1[ >]/g) || []).length, 20);
-  const links = [...body.matchAll(/<a class="orig-link"[^>]*href="([^"]+)"/g)].map(m => m[1]);
-  assert.equal(links.length, 21);
-  for (const l of links) assert.ok(/^classic\.html#(odds|[a-z]+)$/.test(l), l);
-  const fragments = links.map(l => l.replace(/^classic\.html#/, ''));
-  assert.equal(new Set(fragments).size, 19, 'the 21 links reduce to 19 distinct fragments (standings and foleague appear twice because Managers links to them)');
-  assert.deepEqual([...new Set(fragments)].sort(), [...PAGES.map(p => p[0]).filter(id => id !== 'managers'), 'odds'].sort(), 'every page id once, Managers pointing at standings and foleague');
+  assert.equal((body.match(/orig-link/g) || []).length, 0, 'no original-app link left');
+  assert.equal((body.match(/page-head-links/g) || []).length, 0, 'no empty links area left');
   assert.ok(!/Back to Home/.test(body) && !body.includes('in the original app'), 'the old link pairs are gone');
   assert.ok(!body.includes('view-links') && !body.includes('trends-links'), 'the old link rows are gone');
   assert.ok(!/a\('Back to Home'/.test(js), 'no Back to Home link built by the script');
-  assert.equal((body.match(/classic\.html/g) || []).length, 21 + 2 + 1, '21 page links, the noscript link (href and text) and the footer link');
-  assert.equal((body.match(/Open the original app/g) || []).length, 1, 'the footer link');
+  assert.equal((body.match(/classic\.html/g) || []).length, 0, 'no page link, no noscript link and no footer link to classic.html (was 21 + 2 + 1)');
+  assert.equal((body.match(/Open the original app/g) || []).length, 0, 'no footer link');
 });
 
 // ---------------------------------------------------------------- 7 Front Office compact mode
@@ -306,11 +299,11 @@ check('Front Office: front-office.js keeps the original banner template verbatim
   assert.ok(hero.startsWith('<p class="fo-hero">') && hero.endsWith('</p>') && !hero.includes('<h1'), 'one paragraph, no h1');
   assert.ok(hero.includes("'All '+d.teams.length+' teams'") && hero.includes("' · through Week '+p.completedWeek") && hero.includes("' · updated '+C.formatDay(p.generatedAt)"), 'hero text');
 });
-check('Front Office: hybrid-frontoffice.js sets compact only when opts.compact; classic.html is byte-identical and nothing in the original sets it', () => {
+check('Front Office: hybrid-frontoffice.js sets compact only when opts.compact; the original\'s bytes (the fixture) are byte-identical and nothing in the original sets it', () => {
   assert.ok(hfo.includes('if (root.FFFL_FRONT_OFFICE && opts.compact) root.FFFL_FRONT_OFFICE.compact = { formatDay: opts.formatDay };'));
   assert.equal((hfo.match(/\.compact\b/g) || []).length, 1 + (hfo.match(/opts\.compact/g) || []).length, 'compact is assigned once');
-  assert.equal(sha256(readBuf('classic.html')), CLASSIC_SHA, 'classic.html unchanged');
-  for (const f of ['classic.html', 'app.js', 'metric-help.js']) assert.ok(!/FFFL_FRONT_OFFICE\.compact/.test(read(f)), f + ' never sets compact');
+  assert.equal(sha256(readBuf('scripts/fixtures/classic-original.html')), CLASSIC_SHA, 'the original classic.html bytes (fixture) unchanged');
+  for (const f of ['scripts/fixtures/classic-original.html', 'classic.html', 'app.js', 'metric-help.js']) assert.ok(!/FFFL_FRONT_OFFICE\.compact/.test(read(f)), f + ' never sets compact');
   assert.ok(js.includes('compact: true,'), 'only index.html asks for it');
   assert.ok(css.includes('.fo-hero{'), 'hero style');
 });

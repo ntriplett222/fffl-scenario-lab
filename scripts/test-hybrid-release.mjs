@@ -29,19 +29,23 @@ function check(name, fn) {
 const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee';   // 801a987:app/index.html, the original
 const ORIGINAL_IDS = ['home', 'standings', 'rankings', 'results', 'overview', 'odds', 'seeding', 'impact', 'team', 'schedule', 'rooting', 'scenario',
   'frontoffice', 'foleague', 'fodraft', 'fomoves', 'folineups', 'foluck', 'foopportunity', 'foawards', 'updates'];
-const index = read('index.html'), classic = read('classic.html');
+// FFFL-UI10b: classic.html is now a redirect page; the original's bytes are kept in scripts/fixtures/classic-original.html and every check
+// that compared the original (sha, loaded files, inline icon) reads that fixture instead.
+const CLASSIC_FIXTURE = 'scripts/fixtures/classic-original.html';
+const index = read('index.html'), classic = read(CLASSIC_FIXTURE);
 const hybridJs = fs.readdirSync(app).filter(f => /^hybrid-.*\.js$/.test(f)).sort();
 const js = read('hybrid-preview.js');
 
 // ---------------------------------------------------------------- the two pages
-check('classic.html is the original, byte for byte (sha256 of 801a987:index.html)', () => {
-  assert.equal(sha256(readBuf('classic.html')), CLASSIC_SHA);
+check('the kept copy of the original (scripts/fixtures/classic-original.html) is the original, byte for byte (sha256 of 801a987:index.html)', () => {
+  assert.equal(sha256(readBuf(CLASSIC_FIXTURE)), CLASSIC_SHA);
 });
 check('the pages exist under their release names and hybrid-preview.html is gone', () => {
   assert.ok(fs.existsSync(path.join(app, 'index.html')) && fs.existsSync(path.join(app, 'classic.html')));
   assert.equal(fs.existsSync(path.join(app, 'hybrid-preview.html')), false);
   assert.ok(index.includes('id="ported-page"') && index.includes('hybrid-preview.js'), 'index.html is the hybrid');
-  assert.ok(classic.includes('app.js?v=ui-3'), 'classic.html is the original');
+  assert.ok(classic.includes('app.js?v=ui-3'), 'the fixture is the original');
+  assert.ok(read('classic.html').includes("location.replace('index.html'"), 'classic.html is the redirect page');
 });
 
 // ---------------------------------------------------------------- publish allowlist
@@ -80,7 +84,7 @@ check('the publish allowlist has the cp lines for the pages, the hybrid scripts 
   for (const f of ['index.html', 'classic.html', 'hybrid-preview.css', 'hybrid-preview.js', 'hybrid-scenario.js', 'hybrid-league.js', 'hybrid-frontoffice.js',
     'hybrid-managers.js', 'hybrid-impact.js', 'hybrid-data.js']) assert.ok(isAllowed(f), f);
 });
-for (const [name, html] of [['index.html', index], ['classic.html', classic]]) {
+for (const [name, html] of [['index.html', index], ['classic-original.html (fixture)', classic]]) {
   check(name + ': every script and stylesheet it loads is on the allowlist and exists', () => {
     const files = loads(html);
     assert.ok(files.length >= 8, 'found ' + files.length + ' references');
@@ -166,33 +170,27 @@ check('page titles are "<view> · FFFL Scenario Lab" for all 22 pages; no "hybri
 check('no link, string or comment in the hybrid page or scripts targets hybrid-preview.html', () => {
   for (const f of ['index.html', ...hybridJs]) assert.equal(read(f).includes('hybrid-preview.html'), false, f);
 });
-check('every link to the original app targets classic.html, every in-app link targets index.html', () => {
+// FFFL-UI10b: nothing in the hybrid links to the original any more; every in-app link targets index.html#<id>.
+check('no link in index.html targets classic.html; every in-app link targets index.html#<id>', () => {
   const anchors = [...noHtmlComments(index).matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([^<]*)<\/a>/g)].map(m => ({ href: m[1], text: m[2] }));
-  assert.ok(anchors.length >= 50, 'found ' + anchors.length + ' anchors');
-  let toOriginal = 0;
+  assert.ok(anchors.length >= 27, 'found ' + anchors.length + ' anchors (27 expected: skip link, 7 nav, 4 Playoffs chips, 3 Teams chips, 4 League chips, 8 Front Office chips)');
   for (const a of anchors) {
-    if (/original app|^classic\.html$/i.test(a.text)) {
-      assert.ok(/^classic\.html(#\w+)?$/.test(a.href), 'original link: ' + a.text + ' -> ' + a.href);
-      toOriginal++;
-    } else if (/^(classic|index)\.html/.test(a.href)) {
-      assert.ok(/^index\.html#\w+$/.test(a.href), 'in-app link: ' + a.text + ' -> ' + a.href);
-    }
+    assert.equal(/classic\.html/i.test(a.href), false, 'link to the original: ' + a.text + ' -> ' + a.href);
+    assert.equal(/original app/i.test(a.text), false, 'original-app link text: ' + a.text);
+    if (/^index\.html/.test(a.href)) assert.ok(/^index\.html#\w+$/.test(a.href), 'in-app link: ' + a.text + ' -> ' + a.href);
   }
-  assert.ok(toOriginal >= 20, 'original links found: ' + toOriginal);
-  // UI2: no Original app nav item (the footer keeps the link); every page header has one "View in original app" link (Managers two, Trends and Seeding one link whose fragment follows the mode).
-  assert.ok(!/<a href="classic\.html">Original app<\/a>/.test(index), 'no nav item');
-  assert.ok(index.includes('<a href="classic.html">Open the original app</a></footer>'), 'footer link');
-  assert.ok(index.includes('<a class="orig-link" id="trends-link" href="classic.html#odds">View in original app ↗</a>'));
-  assert.ok(js.includes("$('trends-link').hash = v === 'seeding' ? '#seeding' : '#odds';"), 'Seeding fragment is set by showView');
-  assert.equal((noHtmlComments(index).match(/<a class="orig-link"/g) || []).length, 21, '21 page-header links: 10 ported pages, 2 on Managers, 8 Front Office, 1 Trends/Seeding');
+  assert.equal(noHtmlComments(index).includes('classic.html'), false, 'no classic.html anywhere in the markup');
+  assert.equal(/orig-link|trends-link|page-head-links/.test(noHtmlComments(index)), false, 'no orig-link, trends-link or page-head-links markup');
+  assert.equal(js.includes('trends-link'), false, 'showView sets no trends-link fragment');
 });
 check('the link table, the Front Office fallback and the grades link follow the same rule', () => {
-  assert.ok(js.includes("home: 'classic.html',"), "L.home opens the original");
+  assert.equal(js.includes("home: 'classic.html',"), false, 'no L.home entry');
   const strings = [...code(js).matchAll(/'(?:index|classic)\.html[^']*'/g)].map(m => m[0]);
   assert.ok(strings.length >= 20, 'found ' + strings.length + ' link strings');
-  for (const s of strings) assert.ok(s === "'classic.html'" || /^'index\.html#\w+'$/.test(s), s);   // a bare 'index.html' would mean the original
+  for (const s of strings) assert.ok(/^'index\.html#\w+'$/.test(s), s);   // only index.html#<id>; classic.html is a redirect page now
   const fo = read('hybrid-frontoffice.js');
-  assert.ok(fo.includes("location.href = 'classic.html#' + id;") && !fo.includes("'index.html#'"), 'Front Office fallback');
+  assert.equal(code(fo).includes('classic.html'), false, 'Front Office fallback no longer opens classic.html');
+  assert.ok(fo.includes("else { location.hash = '#' + id; window.scrollTo(0, 0); }"), 'Front Office fallback sets the hash');
   assert.ok(read('hybrid-league.js').includes("gradesHref: 'index.html#foleague',"), 'grades link');
 });
 

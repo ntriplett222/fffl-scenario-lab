@@ -58,7 +58,7 @@
     noAdjustment: '—',
     adjustedBlankNote: 'Same as Starter in every row',
     // Preview-only wording (not in app.js):
-    noInput: 'Data & Settings needs the published snapshot, which could not be loaded. Open Data & Settings in the original app instead.'
+    noInput: 'Data & Settings needs the published snapshot, which could not be loaded. Reload the page to try again.'
   });
 
   // ---- the data panel of updates() (app.js:60), as plain values ----
@@ -268,7 +268,7 @@
         }
         catch (err) {
           S.failed = true;
-          message('The Data & Settings view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Open Data & Settings in the original app instead.');
+          message('The Data & Settings view could not be built: ' + (err && err.message ? err.message : 'unknown error') + '. Reload the page to try again.');
         }
       }
       loadEntries();

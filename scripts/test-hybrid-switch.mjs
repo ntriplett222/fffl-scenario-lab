@@ -428,7 +428,7 @@ check('header: one Refresh button with the original title sits in the header too
   assert.equal((html.match(/id="refresh"/g) || []).length, 1);
   assert.ok(!html.includes('updates-refresh') && !html.includes('updates-note') && !html.includes('Switching snapshots'), 'wrapper Refresh and note removed');
   assert.ok(!dataCode.includes('Switching snapshots') && !dataCode.includes('updates-note') && !dataCode.includes('NOTE_ID') && !dataCode.includes('switchNote'));
-  assert.ok(read('classic.html').includes('<button id="refresh" title="Refresh published data">Refresh</button>'), 'the original button this one follows');
+  assert.ok(read('scripts/fixtures/classic-original.html').includes('<button id="refresh" title="Refresh published data">Refresh</button>'), 'the original button this one follows');
 });
 check('hybrid-preview.js: Refresh re-runs the load path and a switch re-opens views (no new mount, no storage write, no new key)', () => {
   assert.ok(jsCode.includes("var b = $('refresh');") && jsCode.includes('wireRefresh();'));

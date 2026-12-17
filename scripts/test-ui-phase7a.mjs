@@ -477,7 +477,7 @@ check('8 source: the note sits directly above the chart container in render(); t
   const T = loadTracker();
   T.set({ base: TBASE, chosen: new Set(['t1']), recovered: { samples: [{ at: '2026-12-03T10:00:00Z', run: 1, odds: { t1: 50 } }, { at: '2026-12-03T11:00:00Z', run: 2, odds: { t1: 51 } }] } });
   assert.ok(T.recovery().startsWith('<details class="trend-disclosure" data-odds-recovery><summary>Recovered December 3 live-preview history (rounded, separate from published odds)</summary>'));
-  assert.ok(read('classic.html').includes('odds-tracker.js'), 'classic.html loads the same module');
+  assert.ok(read('scripts/fixtures/classic-original.html').includes('odds-tracker.js'), 'the original page (kept as a fixture since FFFL-UI10b) loads the same module');
 });
 const MATRIX = Array.from({ length: 12 }, () => Array(12).fill(1666));
 const seedRows = chosen => { const T = loadTracker(); T.set({ base: TBASE, outlookChosen: new Set(chosen) }); const html = T.outlook(prow(1000, FLAT, 3, 'm1', MATRIX)); return { html, rows: html.match(/<tr class="[^"]*"[^>]*><th scope="row"[^>]*>[^<]*<\/th>/g) || [] }; };
