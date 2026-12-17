@@ -1705,7 +1705,7 @@
     if (s === '' || /^(—|–|-|…|n\/a)$/i.test(s)) return null;
     s = s.replace(/(\d),(?=\d{3}\b)/g, '$1');
     if (/streak/i.test(hdr) && (m = /^([WLT])(\d+)$/.exec(s))) return { v: m[1] === 'W' ? +m[2] : m[1] === 'L' ? -m[2] : 0 };
-    if (!/weeks?|window/i.test(hdr) && (m = /^(\d+)\s*[–-]\s*(\d+)(?:\s*[–-]\s*\d+)?$/.exec(s))) return { v: m[1] * 1000 - m[2] };   // record: wins, then fewer losses
+    if (!/weeks?|window/i.test(hdr) && (m = /^(\d+)\s*[–-]\s*(\d+)(?:\s*[–-]\s*(\d+))?$/.exec(s))) return { v: (+m[1] + (m[3] ? +m[3] / 2 : 0)) * 1000 - +m[2] };   // record: wins + ties/2, then fewer losses
     if ((m = /^[A-F][+−-]?\s+(\d+(?:\.\d+)?)/.exec(s))) return { v: +m[1] };   // a grade: "B 85.95" by the number
     m = /^([<>≈~#↑↓▲▼]|W(?=\d))?\s*([+−-])?\s*(\d+(?:\.\d+)?|\.\d+)\s*(%|pp|pts?|points?|seeds?|wins?|losses|departures)?$/i.exec(s);
     if (!m) return { s: s };

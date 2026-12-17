@@ -170,11 +170,13 @@ def analyze(bundle,report,base,slots=SLOTS):
             # Alternative result uses actual opponent lineup, not their optimized roster.
             reversible=bool(not won and not tied and opt and opt['points']>opppts+1e-9)
             to_tie=bool(not won and not tied and opt and abs(opt['points']-opppts)<=1e-9)
-            weeks.append(dict(week=w,actual=actual,opponent=opp,opponentPoints=opppts,result='W' if won else 'T' if tied else 'L',allPlayExpectedWin=allplay,optimal=opt,recoverable=diff,hindsightReversibleLoss=reversible,hindsightTieInsteadOfLoss=to_tie,provisionalActiveScores=provisional,missingStarterScores=missing_starter))
+            # A tie is half a win: a tie whose optimum beats the opponent would have been a win (gain: half a win).
+            tie_to_win=bool(tied and opt and opt['points']>opppts+1e-9)
+            weeks.append(dict(week=w,actual=actual,opponent=opp,opponentPoints=opppts,result='W' if won else 'T' if tied else 'L',allPlayExpectedWin=allplay,optimal=opt,recoverable=diff,hindsightReversibleLoss=reversible,hindsightTieInsteadOfLoss=to_tie,hindsightTieToWin=tie_to_win,provisionalActiveScores=provisional,missingStarterScores=missing_starter))
         require(near(sum(pts.values()),sum(w['actual'] for w in weeks)),'point attribution does not reconcile')
         covered=[w for w in weeks if w['optimal'] is not None]; optsum=sum(w['optimal']['points'] for w in covered); actsum=sum(w['actual'] for w in covered)
         wins=sum(w['result']=='W' for w in weeks);ties=sum(w['result']=='T' for w in weeks);expected=sum(w['allPlayExpectedWin'] for w in weeks)
-        summary[t]=dict(points=rnd(sum(w['actual'] for w in weeks)),wins=wins,losses=done-wins-ties,ties=ties,allPlayExpectedWins=rnd(expected),scheduleLuckWins=rnd(wins+.5*ties-expected),pointsAgainst=rnd(sum(w['opponentPoints'] for w in weeks)),pointsBySource={k:rnd(pts[k]) for k in SOURCES},startsBySource=dict(starts),lineupsCovered=len(covered),lineupsWithProvisionalScores=sum(w['provisionalActiveScores']>0 for w in covered),recoverablePoints=rnd(sum(w['recoverable'] for w in covered)) if covered else None,lineupEfficiencyPct=ratio(actsum,optsum),hindsightReversibleLosses=sum(w['hindsightReversibleLoss'] for w in covered),hindsightTieInsteadOfLoss=sum(w['hindsightTieInsteadOfLoss'] for w in covered))
+        summary[t]=dict(points=rnd(sum(w['actual'] for w in weeks)),wins=wins,losses=done-wins-ties,ties=ties,allPlayExpectedWins=rnd(expected),scheduleLuckWins=rnd(wins+.5*ties-expected),pointsAgainst=rnd(sum(w['opponentPoints'] for w in weeks)),pointsBySource={k:rnd(pts[k]) for k in SOURCES},startsBySource=dict(starts),lineupsCovered=len(covered),lineupsWithProvisionalScores=sum(w['provisionalActiveScores']>0 for w in covered),recoverablePoints=rnd(sum(w['recoverable'] for w in covered)) if covered else None,lineupEfficiencyPct=ratio(actsum,optsum),hindsightReversibleLosses=sum(w['hindsightReversibleLoss'] for w in covered),hindsightTieInsteadOfLoss=sum(w['hindsightTieInsteadOfLoss'] for w in covered),hindsightTieToWins=sum(w['hindsightTieToWin'] for w in covered))
         details[t]=dict(weeks=weeks)
     # Draft capital: own original observed stint contribution, with round cohort comparison
     # (not a positional replacement value or decision-quality rating).
@@ -278,7 +280,28 @@ def self_test():
     x=[dict(playerId=1,role='starter',eligibleSlots=[2,23]),dict(playerId=2,role='starter',eligibleSlots=[2]),dict(playerId=3,role='bench',eligibleSlots=[23])]
     assert optimal(x,{1:20,2:19,3:1},{2:1,23:1})['points']==39
     assert optimal(x,{1:20,2:None,3:1},{2:1,23:1}) is None
-    print('PASS: score fallback provenance and refusal, legal FLEX optimization, IR exclusion, negative D/ST, source attribution, ownership stints, paired drop comparison, all-play luck, reconciliation, aggregate privacy.')
+    # A loss never gets the tie-to-win flag; the loss flags keep their meaning.
+    assert detail['a']['weeks'][0]['hindsightTieToWin'] is False and a['hindsightTieToWins']==0 and b['hindsightTieToWins']==0
+    # Tied week (20-20): a tie is half a win, so an optimum above the opponent flips it to a win; an equal optimum does not.
+    # An optimum below the actual score is refused above, so "below" is reached only as an uncovered lineup (no optimum).
+    def tie_case(bench,dst=True):
+        ro=[];pe=[]
+        for t,pl in (('a',[(1,2,'starter',[2,23],10),(2,23,'starter',[23],5 if dst else 10)]+([(-1,16,'starter',[16],5)] if dst else [])+([(3,20,'bench',[2,23,20],bench)] if bench is not None else [])),('b',[(4,2,'starter',[2,23],10),(5,23,'starter',[23],5),(-2,16,'starter',[16],5)])):
+            ro.append(dict(week=1,team=t,entries=[dict(playerId=q,role=role,slot=slot,eligibleSlots=elig) for q,slot,role,elig,_ in pl],officialPoints=sum(v for _,_,role,_,v in pl if role=='starter'),poolCandidateSupported=True,poolKnownStarterAgreement=True,poolReconciled=True))
+            pe+=[dict(week=1,team=t,playerId=q,actual=v,poolCandidate=v,projection=9,projectionDecisionTimeVerified=False) for q,_,_,_,v in pl]
+        sa=ro[0]['officialPoints'];sb=ro[1]['officialPoints']
+        return analyze(dict(draft=[],rosters=ro,performance=pe,transactions=[],ownership=[]),dict(season=2026,completedWeek=1),dict(season=2026,completedWeek=1,teams=[{'id':'a'},{'id':'b'}],weeks=[dict(week=1,games=[dict(a='a',b='b',scoreA=sa,scoreB=sb)])]),slots)
+    out,detail=tie_case(15);wa,wb=detail['a']['weeks'][0],detail['b']['weeks'][0]
+    assert wa['result']=='T' and wb['result']=='T' and wa['optimal']['points']==30 and wb['optimal']['points']==20
+    assert wa['hindsightTieToWin'] is True and wa['hindsightReversibleLoss'] is False and wa['hindsightTieInsteadOfLoss'] is False
+    assert wb['hindsightTieToWin'] is False and wb['hindsightReversibleLoss'] is False and wb['hindsightTieInsteadOfLoss'] is False
+    sa,sb=out['teams']['a'],out['teams']['b']
+    assert (sa['ties'],sa['wins'],sa['losses'],sa['hindsightTieToWins'],sa['hindsightReversibleLosses'],sa['hindsightTieInsteadOfLoss'])==(1,0,0,1,0,0) and sb['hindsightTieToWins']==0
+    out,detail=tie_case(5);wa=detail['a']['weeks'][0]
+    assert wa['optimal']['points']==20 and wa['result']=='T' and not (wa['hindsightTieToWin'] or wa['hindsightReversibleLoss'] or wa['hindsightTieInsteadOfLoss']) and out['teams']['a']['hindsightTieToWins']==0
+    out,detail=tie_case(None,False);wa=detail['a']['weeks'][0]
+    assert wa['optimal'] is None and wa['result']=='T' and wa['hindsightTieToWin'] is False and out['teams']['a']['hindsightTieToWins']==0 and out['teams']['a']['lineupsCovered']==0
+    print('PASS: score fallback provenance and refusal, legal FLEX optimization, IR exclusion, negative D/ST, source attribution, ownership stints, paired drop comparison, all-play luck, reconciliation, aggregate privacy, tie-to-win flag (optimum above, equal, uncovered).')
 
 def main():
     R=load('front-office-reconstruct');C=R.load('espn-collector');A=R.load('front-office-audit')
