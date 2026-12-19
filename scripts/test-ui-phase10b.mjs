@@ -35,7 +35,7 @@ const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569e
 const PINS = {
   'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
   'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
-  '.github/workflows/espn-publish.yml': '332bc618e1fbc6b8367217f15f287e2ef08d5db5d284e20d210f6997abc206fb',
+  '.github/workflows/espn-publish.yml': '00b2febcc3ba3abbac9a050d74222bb7f687848d2619cdaafabec85ddaae7f15',
   '.github/workflows/validate.yml': '5338740920fe8a09cbd17f063f2c1cd66bc0f86bce4bdf7043a0aed68d0f99a6'
 };
 const ORIGINAL_IDS = ['home', 'standings', 'rankings', 'results', 'overview', 'odds', 'seeding', 'impact', 'team', 'schedule', 'rooting', 'scenario',

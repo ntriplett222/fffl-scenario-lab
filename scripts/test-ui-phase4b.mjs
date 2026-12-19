@@ -893,7 +893,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     'hybrid-frontoffice.js': 'f98faffcec516757966780c710895c86a918d4187ee70b550038a7addc5a11b6', 'hybrid-managers.js': '62f9af29d99cc1748599502c5496a3b0f522fdf675d146f82b99bf16954fa3e7'
   };
   const OPTIONAL = {
-    /* UI9b re-pins the publish workflow (new assets mkdir and cp lines, manifest, the content-hash stamp step; old pin 97ccf616) */ 'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852', '.github/workflows/espn-publish.yml': '332bc618e1fbc6b8367217f15f287e2ef08d5db5d284e20d210f6997abc206fb',
+    /* UI9b re-pins the publish workflow (new assets mkdir and cp lines, manifest, the content-hash stamp step; old pin 97ccf616) */ 'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852', '.github/workflows/espn-publish.yml': '00b2febcc3ba3abbac9a050d74222bb7f687848d2619cdaafabec85ddaae7f15',
     '.github/workflows/validate.yml': '5338740920fe8a09cbd17f063f2c1cd66bc0f86bce4bdf7043a0aed68d0f99a6'
   };
   for (const [f, h] of Object.entries(H)) assert.equal(sha256(readBuf(f)), h, f);
