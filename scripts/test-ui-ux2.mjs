@@ -274,7 +274,7 @@ const FROZEN = {
   'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
   'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571',
   'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
-  'index.html': '23d73f6526d99af3be05c6f987427cb918a0aa181f1549e15d19aa34931839c8'   // FFFL-UI10b re-pin (old pin 0c01cc10): the 21 original-app links, the footer link and the noscript link are gone
+  'index.html': '004416e9c288c089a4f02f6bdcc96ee95f2d4bf8196758cab36fcbb74ebd4cb3'   // FFFL-PS3 re-pin (old pin 23d73f65, the UI10b re-pin): the Post-season route, chip, page, stylesheet and script links
 };
 check('11 classic.html, app.js, odds-tracker.js, odds-history.js and index.html are byte-identical to the pre-UX2 files (sha256 pins from runs/FFFL-UX2/evidence/N1-baseline-file-sha256-1.txt)', () => {
   assert.equal(Object.keys(FROZEN).length, 5);

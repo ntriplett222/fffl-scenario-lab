@@ -157,10 +157,10 @@ check('no "hybrid preview" or preview tag in the page: title, markup, noscript t
   assert.equal(/preview-tag/.test(resolveTokens(read('hybrid-preview.css'))), false, 'tag CSS');
   assert.ok(/<noscript>[\s\S]*?<\/noscript>/.test(visible) && !/preview/i.test(visible.match(/<noscript>[\s\S]*?<\/noscript>/)[0]), 'noscript text');
 });
-check('page titles are "<view> · FFFL Scenario Lab" for all 22 pages; no "hybrid preview" in any string of the scripts', () => {
+check('page titles are "<view> · FFFL Scenario Lab" for all 23 pages; no "hybrid preview" in any string of the scripts', () => {
   const PAGE = js.slice(js.indexOf('var PAGE = {'), js.indexOf('function viewFromHash'));
   const titles = [...PAGE.matchAll(/title: '([^']*)'/g)].map(m => m[1]);
-  assert.equal(titles.length, 22);
+  assert.equal(titles.length, 23);
   for (const t of titles) assert.ok(t === 'FFFL Scenario Lab' || /^[^·]+ · FFFL Scenario Lab$/.test(t), t);
   assert.equal(titles.filter(t => t === 'FFFL Scenario Lab').length, 1, 'only Home has the bare name');
   for (const f of hybridJs) assert.equal(/hybrid preview/i.test(code(read(f))), false, f);

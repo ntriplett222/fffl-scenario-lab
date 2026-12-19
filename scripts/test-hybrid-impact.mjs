@@ -271,7 +271,7 @@ check('impactModel cell rules on crafted inputs: dashes, tiny and exact percenta
 // ---------------------------------------------------------------- static checks of the preview files
 const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 check('nav (UI2, seven groups): the short labels, every kept id, href and data-views; Trends, Rankings, Results, Managers and Original app are no longer nav items; the aria-label keeps the full names', () => {
-  assert.ok(html.includes('<a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact">Playoffs</a>'), 'Playoffs');
+  assert.ok(html.includes('<a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact postseason">Playoffs</a>'), 'Playoffs');
   assert.ok(!html.includes('id="nav-trends"') && html.includes('<a class="button" id="sub-trends" data-view="trends" href="index.html#trends">Playoff Trends</a>'), 'Trends is a Playoffs chip');
   assert.ok(!html.includes('id="nav-rankings"') && html.includes('<a class="button" id="sub-rankings" data-view="rankings" href="index.html#rankings">Power rankings</a>'), 'Rankings is a League chip');
   const headerHtml = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
@@ -334,17 +334,17 @@ check('Live impact page: h1, no "View in original app" link (FFFL-UI10b; UI2: no
   assert.ok(html.indexOf('id="page-impact"') > html.indexOf('<section id="ported-page"') && html.indexOf('id="page-impact"') < html.indexOf('<section id="fo-page"'), 'inside #ported-page');
   assert.ok(js.includes("var IMPACT = ['impact']") || /var IMPACT = \[/.test(js), 'impact list');
 });
-check('Playoffs sub-navigation: one element, four in-preview links with data-view, visible on all four Playoffs views, outside both pages', () => {
+check('Playoffs sub-navigation: one element, five in-preview links with data-view (FFFL-PS3: Post-season first), visible on all five Playoffs views, outside both pages', () => {
   assert.equal((html.match(/id="playoffs-subnav"/g) || []).length, 1, 'exactly one element with the id');
   const start = html.indexOf('<nav id="playoffs-subnav"'), po = html.slice(start, html.indexOf('</nav>', start));
   assert.ok(/class="[^"]*\bteams-subnav\b/.test(po.split('>')[0]), 'keeps teams-subnav for the aria-current loop');
-  for (const [id, label] of [['overview', 'Playoff picture'], ['trends', 'Playoff Trends'], ['seeding', 'Seeding'], ['impact', 'Live impact']]) {
+  for (const [id, label] of [['postseason', 'Post-season'], ['overview', 'Playoff picture'], ['trends', 'Playoff Trends'], ['seeding', 'Seeding'], ['impact', 'Live impact']]) {
     assert.ok(po.includes(`data-view="${id}" href="index.html#${id}">${label}</a>`), id);
   }
   assert.ok(!po.includes('classic.html'), 'no link to the original');
-  assert.equal((po.match(/<a /g) || []).length, 4);
+  assert.equal((po.match(/<a /g) || []).length, 5);
   assert.ok(start > html.indexOf('id="home-view"') && start < html.indexOf('<section id="trends-page"') && start < html.indexOf('<section id="ported-page"'), 'before both pages');
-  assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact'));"), 'visibility line');
+  assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact' || v === 'postseason'));"), 'visibility line');
   assert.ok(!js.includes("classList.toggle('hidden', v !== 'overview')"), 'the old visibility line is gone');
 });
 check('script order and mounts: scenario < league < managers < impact < metric-help < preview; mountImpact after mountManagers in both paths', () => {

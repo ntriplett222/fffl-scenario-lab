@@ -1,47 +1,28 @@
-/* FFFL-PS1 · post-season page. Colors are custom properties on :root (light by default, dark with prefers-color-scheme). No external resources.
+/* FFFL-PS1 post-season page, scoped for the app in FFFL-PS3. Every selector starts with .ps-page or .ps-view, so loading this file next to hybrid-preview.css changes nothing else.
+   .ps-page  = the standalone page (postseason.html marks its body with it): it sets the page background, text, the light and dark token values and the page header and footer.
+   .ps-view  = the post-season components (the app's view container, and <main> of the standalone page). Colors are the app's tokens (--bg, --panel, --line, --text, --muted,
+               --teal for the accent, --red, --gold) with the dark values as fallbacks; the colors the app has no token for are --ps-* custom properties with their fallbacks.
+   The standalone page defines the same token names itself, light by default and dark with prefers-color-scheme, so it keeps both looks. No external resources.
    Layout works at 390 px with no page-level horizontal scroll: text wraps, and the roster table scrolls inside its own wrapper. */
-:root {
+
+/* ---------------------------------------------------------------- the standalone page */
+.ps-page {
   color-scheme: light dark;
   --bg: #f4f7f9;
   --panel: #ffffff;
   --text: #14232b;
   --muted: #4a5f6a;
   --line: #c6d2d9;
-  --accent: #0b6e8a;
-  --mine: #e2f1f6;
-  --warn-bg: #fff3d1;
-  --warn-text: #5e4200;
-  --warn-line: #d9a928;
-  --must: #a8201a;
-  --doubtful: #9a4500;
-  --questionable: #7a5c00;
-  --info: #35505c;
-  --win: #14633a;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #07151f;
-    --panel: #10232e;
-    --text: #f1f6f8;
-    --muted: #b5c8d1;
-    --line: #34505b;
-    --accent: #75dfce;
-    --mine: #17323f;
-    --warn-bg: #3a2f0b;
-    --warn-text: #ffe39a;
-    --warn-line: #a8832a;
-    --must: #ffaba2;
-    --doubtful: #ffc58a;
-    --questionable: #f4cc68;
-    --info: #b5c8d1;
-    --win: #8be0b0;
-  }
-}
-
-[hidden] { display: none !important; }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body {
+  --teal: #0b6e8a;
+  --red: #a8201a;
+  --gold: #7a5c00;
+  --ps-mine: #e2f1f6;
+  --ps-warn-bg: #fff3d1;
+  --ps-warn-text: #5e4200;
+  --ps-warn-line: #d9a928;
+  --ps-doubtful: #9a4500;
+  --ps-info: #35505c;
+  --ps-win: #14633a;
   margin: 0;
   min-height: 100vh;
   background: var(--bg);
@@ -49,77 +30,106 @@ body {
   font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
   overflow-x: hidden;
   overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
 }
-.ps-head, .ps-main, .ps-footer { max-width: 56rem; margin: 0 auto; padding: 0 14px; }
-.ps-head { padding-top: 18px; }
-h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
-.ps-sub { margin: 2px 0 0; color: var(--muted); }
-h2 { margin: 0 0 8px; font-size: 1.15rem; }
-h3 { margin: 14px 0 6px; font-size: 1rem; }
-h4 { margin: 10px 0 4px; font-size: .9rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
-p { margin: 6px 0; }
-ul { margin: 6px 0; padding-left: 1.2rem; }
-li { margin: 3px 0; }
+@media (prefers-color-scheme: dark) {
+  .ps-page {
+    --bg: #07151f;
+    --panel: #10232e;
+    --text: #f1f6f8;
+    --muted: #b5c8d1;
+    --line: #34505b;
+    --teal: #75dfce;
+    --red: #ffaba2;
+    --gold: #f4cc68;
+    --ps-mine: #17323f;
+    --ps-warn-bg: #3a2f0b;
+    --ps-warn-text: #ffe39a;
+    --ps-warn-line: #a8832a;
+    --ps-doubtful: #ffc58a;
+    --ps-info: #b5c8d1;
+    --ps-win: #8be0b0;
+  }
+}
+.ps-page [hidden] { display: none !important; }
+.ps-page * { box-sizing: border-box; }
+.ps-page .ps-head, .ps-page .ps-main, .ps-page .ps-footer { max-width: 56rem; margin: 0 auto; padding: 0 14px; }
+.ps-page .ps-head { padding-top: 18px; }
+.ps-page h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+.ps-page .ps-sub { margin: 2px 0 0; color: var(--muted); }
+.ps-page .ps-open { margin: 8px 0 0; }
+.ps-page .ps-open a { color: var(--teal, #75dfce); font-weight: 650; }
+.ps-page .ps-footer { padding-top: 4px; padding-bottom: 24px; color: var(--muted); font-size: .9rem; }
 
-.ps-message { margin: 18px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-.ps-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 8px; }
-.ps-toolbar label { font-weight: 650; }
-select {
+/* ---------------------------------------------------------------- the components (the standalone <main> and the app's view container) */
+.ps-view { min-width: 0; overflow-wrap: break-word; }
+.ps-view [hidden] { display: none !important; }
+.ps-view * { box-sizing: border-box; }
+.ps-view h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.ps-view h3 { margin: 14px 0 6px; font-size: 1rem; }
+.ps-view h4 { margin: 10px 0 4px; font-size: .9rem; color: var(--muted, #b5c8d1); text-transform: uppercase; letter-spacing: .03em; }
+.ps-view p { margin: 6px 0; }
+.ps-view ul { margin: 6px 0; padding-left: 1.2rem; }
+.ps-view li { margin: 3px 0; }
+
+.ps-view .ps-message { margin: 18px 0; padding: 12px 14px; border: 1px solid var(--line, #34505b); border-radius: 8px; background: var(--panel, #10232e); }
+.ps-view .ps-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 16px 0 8px; }
+.ps-view .ps-toolbar label { font-weight: 650; }
+.ps-view select {
   flex: 1 1 14rem;
   min-width: 0;
   max-width: 100%;
   min-height: 40px;
   padding: 6px 10px;
   font: inherit;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--line);
+  color: var(--text, #f1f6f8);
+  background: var(--panel, #10232e);
+  border: 1px solid var(--line, #34505b);
   border-radius: 8px;
 }
-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ps-updated p { margin: 4px 0; color: var(--muted); }
-.ps-updated .stale { padding: 8px 12px; color: var(--warn-text); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 8px; font-weight: 650; }
-.ps-fixed { margin: 10px 0 16px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; }
+.ps-view select:focus-visible { outline: 2px solid var(--teal, #75dfce); outline-offset: 2px; }
+.ps-view .ps-updated p { margin: 4px 0; color: var(--muted, #b5c8d1); }
+.ps-view .ps-updated .stale { padding: 8px 12px; color: var(--ps-warn-text, #ffe39a); background: var(--ps-warn-bg, #3a2f0b); border: 1px solid var(--ps-warn-line, #a8832a); border-radius: 8px; font-weight: 650; }
+.ps-view .ps-fixed { margin: 10px 0 16px; padding: 8px 12px; border-left: 3px solid var(--teal, #75dfce); background: var(--panel, #10232e); border-radius: 0 8px 8px 0; }
 
-.ps-section { margin: 0 0 18px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
-.note { color: var(--muted); }
-.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; }
-.facts dt { color: var(--muted); font-weight: 650; }
-.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.totals { color: var(--muted); }
-.gain { font-weight: 700; }
-.best-note { font-weight: 700; color: var(--win); }
-.flags { list-style: none; padding-left: 0; }
-.flag { padding: 6px 10px; border-left: 4px solid var(--info); background: var(--bg); border-radius: 0 6px 6px 0; }
-.flag-must { border-left-color: var(--must); color: var(--must); font-weight: 650; }
-.flag-doubtful { border-left-color: var(--doubtful); color: var(--doubtful); font-weight: 650; }
-.flag-questionable { border-left-color: var(--questionable); color: var(--questionable); font-weight: 650; }
-.locked, .empty-best { color: var(--muted); }
+.ps-view .ps-section { margin: 0 0 18px; padding: 12px 14px; background: var(--panel, #10232e); border: 1px solid var(--line, #34505b); border-radius: 10px; min-width: 0; }
+.ps-view .ps-foot { padding: 4px 0 8px; color: var(--muted, #b5c8d1); font-size: .9rem; }
+.ps-view .note { color: var(--muted, #b5c8d1); }
+.ps-view .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; }
+.ps-view .facts dt { color: var(--muted, #b5c8d1); font-weight: 650; }
+.ps-view .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ps-view .totals { color: var(--muted, #b5c8d1); }
+.ps-view .gain { font-weight: 700; }
+.ps-view .best-note { font-weight: 700; color: var(--ps-win, #8be0b0); }
+.ps-view .flags { list-style: none; padding-left: 0; }
+.ps-view .flag { padding: 6px 10px; border-left: 4px solid var(--ps-info, #b5c8d1); background: var(--bg, #07151f); border-radius: 0 6px 6px 0; }
+.ps-view .flag-must { border-left-color: var(--red, #ffaba2); color: var(--red, #ffaba2); font-weight: 650; }
+.ps-view .flag-doubtful { border-left-color: var(--ps-doubtful, #ffc58a); color: var(--ps-doubtful, #ffc58a); font-weight: 650; }
+.ps-view .flag-questionable { border-left-color: var(--gold, #f4cc68); color: var(--gold, #f4cc68); font-weight: 650; }
+.ps-view .locked, .ps-view .empty-best { color: var(--muted, #b5c8d1); }
 
-.table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 8px; }
-.roster { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: .92rem; }
-.roster th, .roster td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.roster th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 650; }
-.roster tr:last-child td { border-bottom: 0; }
-.roster .num { text-align: right; font-variant-numeric: tabular-nums; }
-.roster .bench td, .roster .ir td { color: var(--muted); }
+.ps-view .table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line, #34505b); border-radius: 8px; }
+.ps-view .roster { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: .92rem; }
+.ps-view .roster th, .ps-view .roster td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line, #34505b); white-space: nowrap; }
+.ps-view .roster th { position: sticky; top: 0; background: var(--panel, #10232e); color: var(--muted, #b5c8d1); font-weight: 650; }
+.ps-view .roster tr:last-child td { border-bottom: 0; }
+.ps-view .roster .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ps-view .roster .bench td, .ps-view .roster .ir td { color: var(--muted, #b5c8d1); }
 
-.games { list-style: none; padding-left: 0; }
-.game { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--line); border-left-width: 4px; border-radius: 6px; }
-.game.mine { background: var(--mine); border-left-color: var(--accent); }
-.side { min-width: 0; overflow-wrap: anywhere; }
-.side .pts { font-variant-numeric: tabular-nums; color: var(--muted); }
-.side.win .team { font-weight: 700; }
-.won, .tie { color: var(--win); font-size: .85rem; font-weight: 650; }
-.tbd { color: var(--muted); font-style: italic; }
-.vs, .raw { color: var(--muted); font-size: .85rem; }
-
-.ps-footer { padding-top: 4px; padding-bottom: 24px; color: var(--muted); font-size: .9rem; }
+.ps-view .games { list-style: none; padding-left: 0; }
+.ps-view .game { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 8px; border: 1px solid var(--line, #34505b); border-left-width: 4px; border-radius: 6px; }
+.ps-view .game.mine { background: var(--ps-mine, #17323f); border-left-color: var(--teal, #75dfce); }
+.ps-view .side { min-width: 0; overflow-wrap: anywhere; }
+.ps-view .side .pts { font-variant-numeric: tabular-nums; color: var(--muted, #b5c8d1); }
+.ps-view .side.win .team { font-weight: 700; }
+.ps-view .won, .ps-view .tie { color: var(--ps-win, #8be0b0); font-size: .85rem; font-weight: 650; }
+.ps-view .tbd { color: var(--muted, #b5c8d1); font-style: italic; }
+.ps-view .vs, .ps-view .raw { color: var(--muted, #b5c8d1); font-size: .85rem; }
 
 @media (max-width: 480px) {
-  body { font-size: 14.5px; }
-  h1 { font-size: 1.3rem; }
-  .ps-section { padding: 10px 10px; }
-  .facts { grid-template-columns: 1fr; gap: 0; }
-  .facts dd { margin-bottom: 6px; }
+  .ps-page { font-size: 14.5px; }
+  .ps-page h1 { font-size: 1.3rem; }
+  .ps-view .ps-section { padding: 10px 10px; }
+  .ps-view .facts { grid-template-columns: 1fr; gap: 0; }
+  .ps-view .facts dd { margin-bottom: 6px; }
 }

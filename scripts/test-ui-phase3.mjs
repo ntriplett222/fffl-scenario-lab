@@ -1,5 +1,5 @@
 // FFFL-UI3 host test: UI handoff Phase 3 (mobile navigation below 900 px and phone tables).
-// Static and vm checks: the bottom tab bar and its current-tab mapping for the 22 routes (syncPhoneChrome runs in a vm), the shared sheet (open, close, Tab trap, Escape, focus return,
+// Static and vm checks: the bottom tab bar and its current-tab mapping for the 23 routes (syncPhoneChrome runs in a vm), the shared sheet (open, close, Tab trap, Escape, focus return,
 // one at a time) run in a vm against a small fake DOM, the More, Team and Pages sheets, the page switchers' short labels, the Front Office picker, the shared table helper
 // (enhanceTables runs in a vm against fake tables) with its CSS, the Playoff picture and Leaderboard column orders, and classic.html unchanged.
 // Run from app/:  node scripts/test-ui-phase3.mjs
@@ -35,7 +35,7 @@ const season = JSON.parse(read('scripts/fixtures/week-13/season-2026.json'));
 const PHONE_CSS = css.slice(css.indexOf('Phase 3 phone navigation'), css.indexOf('shared table helper'));
 
 const FRONT = ['frontoffice', 'foleague', 'fodraft', 'fomoves', 'folineups', 'foluck', 'foopportunity', 'foawards'];
-const ALL_VIEWS = ['home', 'overview', 'trends', 'seeding', 'impact', 'scenario', 'team', 'schedule', 'rooting', 'standings', 'rankings', 'results', 'managers', 'updates', ...FRONT];
+const ALL_VIEWS = ['home', 'overview', 'trends', 'seeding', 'impact', 'postseason', 'scenario', 'team', 'schedule', 'rooting', 'standings', 'rankings', 'results', 'managers', 'updates', ...FRONT];
 const section = (src, open, close) => { const i = src.indexOf(open); assert.ok(i >= 0, 'found ' + open); const j = src.indexOf(close, i); assert.ok(j > i, 'closed ' + open); return src.slice(i, j); };
 const attrs = tag => Object.fromEntries([...tag.matchAll(/\s([a-z-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
 const dec = s => s.replace(/&amp;/g, '&');
@@ -188,7 +188,7 @@ const TAB_TAGS = (() => {
   const bar = section(html, '<nav class="tabbar"', '</nav>');
   return [...bar.matchAll(/<(a|button)\s([^>]*)>([\s\S]*?)<\/\1>/g)].map(m => ({ tag: m[1], a: attrs(' ' + m[2]), inner: m[3], label: (m[3].match(/<span>([^<]*)<\/span>/) || [])[1] }));
 })();
-const TAB_VIEW = v => ['home'].includes(v) ? 'tb-home' : ['overview', 'trends', 'seeding', 'impact'].includes(v) ? 'tb-overview' : v === 'scenario' ? 'tb-scenario'
+const TAB_VIEW = v => ['home'].includes(v) ? 'tb-home' : ['overview', 'trends', 'seeding', 'impact', 'postseason'].includes(v) ? 'tb-overview' : v === 'scenario' ? 'tb-scenario'
   : ['standings', 'rankings', 'results', 'managers'].includes(v) ? 'tb-standings' : 'tb-more';
 check('tab bar: nav#tabbar has its own aria-label (not the desktop nav\'s) and exactly five tabs in order Home, Playoffs, What-If, League, More with the card hrefs', () => {
   const tag = attrs(html.match(/<nav class="tabbar"[^>]*>/)[0]);
@@ -214,10 +214,10 @@ check('tab bar: More is a button with aria-haspopup="dialog" and aria-expanded, 
   assert.ok(js.includes("if (more) more.addEventListener('click', function () { openSheet(more, 'More', fillMore); });"));
   assert.ok(js.includes("var tb = $('team-btn'), more = $('tb-more');"));
 });
-check('tab bar: the data-views of the five tabs map each of the 22 route views to exactly one tab, equal the values of ROUTES, and More holds Teams, the 8 Front Office ids and Data', () => {
+check('tab bar: the data-views of the five tabs map each of the 23 route views to exactly one tab, equal the values of ROUTES, and More holds Teams, the 8 Front Office ids and Data', () => {
   const all = TAB_TAGS.flatMap(t => t.a['data-views'].split(' '));
-  assert.equal(all.length, 22);
-  assert.equal(new Set(all).size, 22, 'no view on two tabs');
+  assert.equal(all.length, 23);
+  assert.equal(new Set(all).size, 23, 'no view on two tabs');
   assert.deepEqual([...all].sort(), [...ALL_VIEWS].sort());
   assert.deepEqual([...new Set(routeTable())].sort(), [...ALL_VIEWS].sort(), 'the tabs name exactly the views ROUTES can open');
   assert.deepEqual(TAB_TAGS[4].a['data-views'].split(' ').sort(), ['team', 'schedule', 'rooting', ...FRONT, 'updates'].sort());
@@ -226,7 +226,7 @@ check('tab bar: the data-views of the five tabs map each of the 22 route views t
   for (const [t, g] of [[0, 0], [1, 1], [2, 2], [3, 4]]) assert.equal(TAB_TAGS[t].a['data-views'], navLinks[g].views);
   assert.deepEqual(TAB_TAGS[4].a['data-views'].split(' ').sort(), [3, 5, 6].flatMap(g => navLinks[g].views.split(' ')).sort());
 });
-check('tab bar: syncPhoneChrome (run in a vm) makes exactly one tab current for each of the 22 views, and showView calls it', () => {
+check('tab bar: syncPhoneChrome (run in a vm) makes exactly one tab current for each of the 23 views, and showView calls it', () => {
   const tabs = TAB_TAGS.map(t => ({ id: t.a.id, dataset: { views: t.a['data-views'] }, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } }));
   const calls = [];
   const ctx = vm.createContext({ document: { querySelectorAll: sel => { assert.equal(sel, '.tabbar [data-views]'); return tabs; } }, syncFoPicker: v => calls.push(['fo', v]), placePhoneStatus: v => calls.push(['status', v]) });
@@ -325,7 +325,7 @@ check('switchers: buildSwitchers (run in a vm on nodes made from the static mark
 check('switchers: the static chip markup is unchanged (one link per destination, no lbl- spans in index.html); Home #phase-tabs keeps role=tablist, role=tab buttons, roving tabindex and the arrow-key handler', () => {
   assert.ok(!/lbl-(full|short)/.test(html), 'the spans are added at run time only');
   const hrefs = [];
-  for (const [id, order, hrefOf] of [['playoffs-subnav', ['overview', 'trends', 'seeding', 'impact'], v => 'index.html#' + v], ['teams-subnav', ['team', 'schedule', 'rooting'], v => 'index.html#' + v],
+  for (const [id, order, hrefOf] of [['playoffs-subnav', ['postseason', 'overview', 'trends', 'seeding', 'impact'], v => 'index.html#' + v], ['teams-subnav', ['team', 'schedule', 'rooting'], v => 'index.html#' + v],
     ['league-subnav', ['standings', 'rankings', 'results', 'managers'], v => 'index.html#' + v], ['subnav', FRONT, v => '#' + v]]) {
     const block = section(html, '<nav id="' + id + '"', '</nav>');
     const links = [...block.matchAll(/<a [^>]*>/g)].map(m => attrs(m[0]));
@@ -333,8 +333,8 @@ check('switchers: the static chip markup is unchanged (one link per destination,
     assert.deepEqual(links.map(l => l.href), order.map(hrefOf), id);
     hrefs.push(...links.map(l => l.href));
   }
-  assert.equal(hrefs.length, 19);
-  assert.equal(new Set(hrefs).size, 19, 'one link per destination');
+  assert.equal(hrefs.length, 20);
+  assert.equal(new Set(hrefs).size, 20, 'one link per destination');
   const tl = section(html, '<div id="phase-tabs"', '</div>');
   assert.equal(attrs(tl.split('>')[0] + '>').role, 'tablist');
   const tabs = [...tl.matchAll(/<button [^>]*>/g)].map(m => attrs(m[0]));

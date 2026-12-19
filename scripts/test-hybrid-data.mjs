@@ -377,7 +377,7 @@ check('Data & Settings page (FFFL-03e, UI2 page header): h1, no "View in origina
 check('nav: Data item replaces Archive & Data; the Playoffs item covers four views (UI2); the aria-label adds Data & Settings and no longer names the original app (UI2: no Original app item); the header comment lists it', () => {
   assert.ok(html.includes('<a href="index.html#updates" id="nav-updates" data-views="updates">Data</a>'));
   assert.ok(!html.includes('Archive &amp; Data') && !html.includes('>Archive'));
-  assert.ok(html.includes('<a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact">Playoffs</a>'));
+  assert.ok(html.includes('<a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact postseason">Playoffs</a>'));
   assert.ok(!html.includes('id="nav-trends"') && html.includes('<a class="button" id="sub-trends" data-view="trends" href="index.html#trends">Playoff Trends</a>'), 'UI2: Trends is a Playoffs chip, not a nav item');
   const label = decode(html.match(/<nav class="shell-nav" aria-label="([^"]*)"/)[1]);
   assert.ok(label.includes('Data & Settings') && !/original app/i.test(label));

@@ -45,6 +45,8 @@
 <!-- front-office.css carries the original Trends rules (trend-*, odds-panel, dialog); hybrid-preview.css loads after it and wins. style.css is not loaded. -->
 <link rel="stylesheet" href="front-office.css">
 <link rel="stylesheet" href="hybrid-preview.css">
+<!-- postseason.css (FFFL-PS3): every rule starts with .ps-page or .ps-view, so it only styles the Post-season view. -->
+<link rel="stylesheet" href="postseason.css">
 </head>
 <body>
 <a class="skip" id="skip-link" href="#workspace">Skip to Home content</a>
@@ -90,7 +92,7 @@
   <!-- Seven groups (UI2). Each item opens the first page of its group and is current on every page of it (data-views). -->
   <nav class="shell-nav" aria-label="Scenario Lab views (Home; Playoffs: Playoff picture, Playoff Trends, Seeding and Live impact; What-If; Teams: Team outlook, Schedule &amp; paths and Rooting guide; League: Standings, Power rankings, Results and Managers; Front Office; Data &amp; Settings; all stay in this page)" id="shell-nav">
     <a href="index.html#home" id="nav-home" data-views="home" aria-current="page">Home</a>
-    <a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact">Playoffs</a>
+    <a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact postseason">Playoffs</a>
     <a href="index.html#scenario" id="nav-scenario" data-views="scenario">What-If</a>
     <a href="index.html#team" id="nav-team" data-views="team schedule rooting">Teams</a>
     <a href="index.html#standings" id="nav-standings" data-views="standings rankings results managers">League</a>
@@ -135,6 +137,7 @@
        (#trends-page for Playoff Trends and Seeding, #ported-page for the Playoff picture and Live impact), so there is exactly one copy.
        hybrid-preview.js shows it and sets aria-current on the active link (the class teams-subnav is what that loop finds). -->
   <nav id="playoffs-subnav" class="action-row teams-subnav hidden" aria-label="Playoff views">
+    <a class="button" id="sub-postseason" data-view="postseason" href="index.html#postseason">Post-season</a>
     <a class="button" id="sub-overview" data-view="overview" href="index.html#overview">Playoff picture</a>
     <a class="button" id="sub-trends" data-view="trends" href="index.html#trends">Playoff Trends</a>
     <a class="button" id="sub-seeding" data-view="seeding" href="index.html#seeding">Seeding</a>
@@ -225,6 +228,13 @@
       </div>
       <div id="impact" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
     </div>
+    <!-- Post-season (FFFL-PS3, postseason.js): the published post-season data for the app's selected team. Reached through the Playoffs sub-navigation (outside this section) and from Home. -->
+    <div id="page-postseason" class="ported-view hidden">
+      <div class="page-head">
+        <div class="page-head-text"><h1 class="pv-title">Post-season</h1><p class="page-desc">This week, lineup check, roster and bracket for your team.</p></div>
+      </div>
+      <div id="postseason" class="ps-view"><p class="pv-small">Loading post-season data…</p></div>
+    </div>
     <!-- Data & Settings (FFFL-03d, hybrid-data.js): the original's #updates view. The archive select and Preview weekly JSON are inside the container (enabled since FFFL-03e);
          Refresh is in the page header, as in the original. -->
     <div id="page-updates" class="ported-view hidden">
@@ -306,7 +316,7 @@
      The current tab follows the route through data-views, in the same step that sets aria-current on the top nav. -->
 <nav class="tabbar" id="tabbar" aria-label="Main sections">
   <a class="tab" id="tb-home" href="index.html#home" data-views="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 11 12 3.8 20.5 11M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg><span>Home</span></a>
-  <a class="tab" id="tb-overview" href="index.html#overview" data-views="overview trends seeding impact"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h6v4H4zM4 15h6v4H4zM14 10h6v4h-6zM10 7h2v10h-2M12 12h2"/></svg><span>Playoffs</span></a>
+  <a class="tab" id="tb-overview" href="index.html#overview" data-views="overview trends seeding impact postseason"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h6v4H4zM4 15h6v4H4zM14 10h6v4h-6zM10 7h2v10h-2M12 12h2"/></svg><span>Playoffs</span></a>
   <a class="tab" id="tb-scenario" href="index.html#scenario" data-views="scenario"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>What-If</span></a>
   <a class="tab" id="tb-standings" href="index.html#standings" data-views="standings rankings results managers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>League</span></a>
   <button type="button" class="tab" id="tb-more" data-views="team schedule rooting frontoffice foleague fodraft fomoves folineups foluck foopportunity foawards updates" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>More</span></button>
@@ -336,6 +346,8 @@
 <script src="metric-help.js"></script>
 <!-- Front Office mount and router glue (FFFL-04a): exports FFFL_HYBRID_FRONT_OFFICE; hybrid-preview.js mounts it. -->
 <script src="hybrid-frontoffice.js"></script>
+<!-- Post-season view (FFFL-PS3): exports FFFL_POSTSEASON (mount); it starts no page on its own here, because this page's body does not carry class ps-page. -->
+<script src="postseason.js"></script>
 <script src="hybrid-preview.js"></script>
 </body>
 </html>

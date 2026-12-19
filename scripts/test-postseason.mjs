@@ -410,7 +410,7 @@ async function runPage({ fetchImpl, hash = '', stored = null, storage = 'ok' }) 
   els['ps-message'].textContent = 'Loading post-season data...';
   els['ps-content'].hidden = true; els['ps-footer'].hidden = true;
   const rec = { replace: [], win: {}, intervals: 0, writes: [] };
-  const doc = { readyState: 'complete', getElementById: id => els[id] || null, createElement: () => ({ value: '', textContent: '' }), addEventListener() {} };
+  const doc = { readyState: 'complete', body: { classList: { contains: c => c === 'ps-page' } }, getElementById: id => els[id] || null, createElement: () => ({ value: '', textContent: '' }), addEventListener() {} };
   const sandbox = {
     document: doc, fetch: fetchImpl, location: { hash },
     history: { replaceState: (...a) => rec.replace.push(a) },
@@ -484,6 +484,29 @@ await checkAsync('wiring: missing data (404, rejected fetch, bad JSON, wrong sch
     assert.equal(rec.intervals, 0, name);
   }
 });
+await checkAsync('wiring: a page whose body lacks class ps-page, has no classList, or has no body (the app page) starts nothing: elements untouched, no fetch, no listener, no interval, no storage, no throw', async () => {
+  const bodies = { 'a body without ps-page': { classList: { contains: c => c === 'other' } }, 'a body without classList': {}, 'no body': undefined };
+  for (const [name, body] of Object.entries(bodies)) {
+    const els = {}, rec = { fetch: 0, listeners: 0, intervals: 0, storage: 0, history: 0, lookups: 0 };
+    for (const id of IDS) els[id] = fakeEl(id);
+    els['ps-message'].textContent = 'Loading post-season data...';
+    els['ps-content'].hidden = true; els['ps-footer'].hidden = true;
+    const doc = { readyState: 'complete', body, getElementById: id => { rec.lookups++; return els[id] || null; }, createElement: () => ({ value: '', textContent: '' }), addEventListener() { rec.listeners++; } };
+    const sandbox = {
+      document: doc, fetch: () => { rec.fetch++; return Promise.resolve(reply(200, JSON.stringify(FIXTURE))); }, location: { hash: '#team=got' },
+      history: { replaceState: () => { rec.history++; } }, addEventListener: () => { rec.listeners++; }, setInterval: () => { rec.intervals++; return 1; },
+      localStorage: { getItem: () => { rec.storage++; return 'wow'; }, setItem: () => { rec.storage++; } },
+    };
+    vm.runInContext(SRC, vm.createContext(sandbox), { filename: 'postseason.js' });
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(typeof sandbox.FFFL_POSTSEASON, 'object', name + ': the module is still defined');
+    assert.deepEqual(rec, { fetch: 0, listeners: 0, intervals: 0, storage: 0, history: 0, lookups: 0 }, name);
+    assert.equal(els['ps-message'].textContent, 'Loading post-season data...', name); assert.equal(els['ps-message'].hidden, false, name);
+    assert.equal(els['ps-content'].hidden, true, name); assert.equal(els['ps-footer'].hidden, true, name);
+    for (const id of IDS) { assert.equal(els[id].innerHTML, '', name + ' ' + id); assert.equal(els[id].children.length, 0, name + ' ' + id); assert.equal(els[id].count('change'), 0, name + ' ' + id); }
+    assert.equal(els['ps-picker'].value, '', name); assert.equal(els['ps-credit'].textContent, '', name);
+  }
+});
 
 // ---------------------------------------------------------------- static checks of the page files
 const FILES = { 'postseason.html': HTML, 'postseason.css': CSS, 'postseason.js': SRC };
@@ -523,17 +546,24 @@ check('the script writes markup only from its own escaping functions; no eval, d
   assert.equal(count(code, 'localStorage.'), 2);
   assert.ok(code.includes("typeof root.document === 'undefined'"), 'the wiring is guarded by a document check');
 });
-check('css: light and dark themes as custom properties on :root, explicit body background, the roster scrolls in its own wrapper, 390 px rules', () => {
-  const root = [...CSS.matchAll(/:root\s*\{([^}]*)\}/g)].map(m => m[1]);
-  assert.equal(root.length, 2, 'a light :root and a dark :root');
-  for (const block of root) for (const v of ['--bg', '--panel', '--text', '--muted', '--line', '--accent']) assert.ok(block.includes(v + ':'), v);
-  assert.ok(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root/.test(CSS));
-  assert.ok(/\bbody\s*\{[^}]*background\s*:\s*var\(--bg\)/.test(CSS), 'an explicit body background');
-  assert.ok(/\.table-wrap\s*\{[^}]*overflow-x\s*:\s*auto/.test(CSS) && /\.table-wrap\s*\{[^}]*max-width\s*:\s*100%/.test(CSS));
-  assert.ok(/\.roster\s*\{[^}]*min-width/.test(CSS), 'the table keeps its width and scrolls inside the wrapper');
-  assert.ok(/\[hidden\]\s*\{\s*display\s*:\s*none/.test(CSS));
+check('css (scoped, FFFL-PS3): light and dark themes as custom properties on .ps-page, explicit page background, the roster scrolls in its own wrapper, 390 px rules, every selector scoped', () => {
+  const LIGHT = /^\.ps-page\s*\{([^}]*)\}/m, DARK = /@media \(prefers-color-scheme: dark\)\s*\{\s*\.ps-page\s*\{([^}]*)\}\s*\}/;
+  const light = (CSS.match(LIGHT) || [])[1], dark = (CSS.match(DARK) || [])[1];
+  assert.equal(typeof light, 'string', 'a light .ps-page token block'); assert.equal(typeof dark, 'string', 'a dark .ps-page token block inside prefers-color-scheme: dark');
+  assert.equal(count(CSS, '--bg:'), 2, 'a light and a dark token block, no more');
+  const TOKENS = ['--bg', '--gold', '--line', '--muted', '--panel', '--ps-doubtful', '--ps-info', '--ps-mine', '--ps-warn-bg', '--ps-warn-line', '--ps-warn-text', '--ps-win', '--red', '--teal', '--text'];
+  for (const [name, block] of [['light', light], ['dark', dark]]) assert.deepEqual([...block.matchAll(/(--[a-z-]+)\s*:/g)].map(m => m[1]).sort(), TOKENS, name + ' token set');
+  assert.ok(/\bbackground\s*:\s*var\(--bg\)/.test(light), 'an explicit .ps-page background');
+  assert.ok(/\.ps-view \.table-wrap\s*\{[^}]*overflow-x\s*:\s*auto/.test(CSS) && /\.ps-view \.table-wrap\s*\{[^}]*max-width\s*:\s*100%/.test(CSS));
+  assert.ok(/\.ps-view \.roster\s*\{[^}]*min-width/.test(CSS), 'the table keeps its width and scrolls inside the wrapper');
+  assert.ok(/\.ps-page \[hidden\]\s*\{\s*display\s*:\s*none/.test(CSS) && /\.ps-view \[hidden\]\s*\{\s*display\s*:\s*none/.test(CSS), 'scoped [hidden] rules');
   assert.ok(/@media \(max-width: 480px\)/.test(CSS));
-  assert.ok(!/color\s*:\s*#[0-9a-f]{3,8}\b/i.test(CSS.replace(/:root\s*\{[^}]*\}/g, '')), 'text colors outside :root come from the tokens');
+  const outside = CSS.replace(LIGHT, '').replace(DARK, '');
+  assert.ok(!outside.includes('--bg:'), 'both token blocks were removed from the remainder');
+  assert.ok(!/color\s*:\s*#[0-9a-f]{3,8}\b/i.test(outside), 'text colors outside the token blocks come from the tokens');
+  const selectors = [...CSS.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].map(m => m[1].trim()).filter(p => !p.startsWith('@')).flatMap(p => p.split(',').map(s => s.trim()));
+  assert.ok(selectors.length > 40, 'the selectors were found: ' + selectors.length);
+  for (const s of selectors) assert.ok(/^\.ps-(?:page|view)(?![\w-])/.test(s), 'every selector starts with .ps-page or .ps-view: ' + s);
 });
 check('the new files stay clear of the names other pinned tests ban in every app-root js/css/html file (tx- classes, enhanceTables calls, aria-sort)', () => {
   for (const [f, s] of Object.entries(FILES)) {

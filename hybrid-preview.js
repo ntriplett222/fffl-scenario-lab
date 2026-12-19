@@ -45,11 +45,12 @@
     opportunity: 'index.html#foopportunity', awards: 'index.html#foawards', team: 'index.html#team', schedule: 'index.html#schedule',
     rooting: 'index.html#rooting', standings: 'index.html#standings', rankings: 'index.html#rankings', results: 'index.html#results',
     managers: 'index.html#managers',   // preview-only (FFFL-04b): the original has no Managers view
-    data: 'index.html#updates'   // FFFL-03d: Data & Settings is a preview view
+    data: 'index.html#updates',   // FFFL-03d: Data & Settings is a preview view
+    postseason: 'index.html#postseason'   // FFFL-PS3: the post-season view (postseason.js)
   };
   var st = { season: null, input: null, source: 'unavailable', espn: null, odds: null, fo: null, standings: null };
   var ui = { phase: 'playoffs', team: null, width: 'wide', size: 100, userPhase: false, suggested: ['playoffs', ''], view: 'home' };
-  var trendsMounted = false, ported = null, league = null, front = null, managers = null, impact = null, dataView = null;
+  var trendsMounted = false, ported = null, league = null, front = null, managers = null, impact = null, dataView = null, postseason = null;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -815,6 +816,19 @@
     if (ui.phase === 'review' || ui.phase === 'draft') ensureFo();   // UI9a: only these two phases show Front Office data; set before the cards are built
     ui.favs = currentFavs();   // UI10a: the Favorite teams card reads this (the builders do not read storage or the favorites state)
     add(ws, buildPhase(ui.phase));
+    homePostseason(ws.lastChild);
+  }
+  // FFFL-PS3: the one Post-season panel on Home, under the hero. It appears only when postseason.js has data (summary() is null otherwise) and shows the selected team's
+  // game this week as the module computed it; the full view is one link away. It adds no other link target than the Post-season view.
+  function homePostseason(built) {
+    var sum = postseason && typeof postseason.summary === 'function' ? postseason.summary() : null;
+    if (!built || !sum) return;
+    var body = el('div');
+    if (sum.message) add(body, p(sum.message));
+    sum.rows.forEach(function (r) { add(body, p(r[0] + ': ' + r[1])); });
+    var panel = card('Post-season · ' + sum.name, body, actions(a('Open the post-season view', L.postseason, 'button')));
+    panel.id = 'home-postseason';
+    built.insertBefore(panel, built.children[1] || null);
   }
   function loadingState() {
     var s = el('section', 'panel hybrid-card');
@@ -835,13 +849,15 @@
     frontoffice: 'frontoffice', foleague: 'foleague', fodraft: 'fodraft', fomoves: 'fomoves', folineups: 'folineups', foluck: 'foluck',
     foopportunity: 'foopportunity', foawards: 'foawards', managers: 'managers',   // managers: preview-only (FFFL-04b)
     seeding: 'seeding', impact: 'impact',   // FFFL-03c: Seeding (the tracker in seeding mode) and Live impact (hybrid-impact.js)
-    updates: 'updates' };                   // FFFL-03d: Data & Settings (hybrid-data.js)
+    updates: 'updates',                     // FFFL-03d: Data & Settings (hybrid-data.js)
+    postseason: 'postseason' };             // FFFL-PS3: Post-season (postseason.js)
   var PORTED = ['scenario', 'team', 'schedule', 'rooting'];            // rendered by hybrid-scenario.js
   var LEAGUE = ['overview', 'standings', 'rankings', 'results'];       // rendered by hybrid-league.js (FFFL-03b)
   var FRONT = ['frontoffice', 'foleague', 'fodraft', 'fomoves', 'folineups', 'foluck', 'foopportunity', 'foawards']; // rendered by front-office.js (FFFL-04a), original order (app.js:18)
   var MANAGERS = ['managers'];                                         // rendered by hybrid-managers.js (FFFL-04b), inside #ported-page
   var IMPACT = ['impact'];                                             // rendered by hybrid-impact.js (FFFL-03c), inside #ported-page
   var UPDATES = ['updates'];                                           // rendered by hybrid-data.js (FFFL-03d), inside #ported-page
+  var POSTSEASON = ['postseason'];                                     // rendered by postseason.js (FFFL-PS3), inside #ported-page
   var TRENDS = ['trends', 'seeding'];                                  // both show #trends-page and the one mounted tracker (Seeding is its seeding mode)
   var PAGE = {
     home: { title: 'FFFL Scenario Lab', skip: 'Skip to Home content', target: 'workspace' },
@@ -858,6 +874,7 @@
     results: { title: 'Results · FFFL Scenario Lab', skip: 'Skip to Results content', target: 'ported-page', label: 'Results content' },
     managers: { title: 'Managers · FFFL Scenario Lab', skip: 'Skip to Managers content', target: 'ported-page', label: 'Managers content' },
     updates: { title: 'Data & Settings · FFFL Scenario Lab', skip: 'Skip to Data & Settings content', target: 'ported-page', label: 'Data & Settings content' },
+    postseason: { title: 'Post-season · FFFL Scenario Lab', skip: 'Skip to Post-season content', target: 'ported-page', label: 'Post-season content' },
     frontoffice: { title: 'Report card · FFFL Scenario Lab', skip: 'Skip to Report card content', target: 'fo-page', label: 'Report card content' },
     foleague: { title: 'Leaderboard · FFFL Scenario Lab', skip: 'Skip to Leaderboard content', target: 'fo-page', label: 'Leaderboard content' },
     fodraft: { title: 'Draft & keepers · FFFL Scenario Lab', skip: 'Skip to Draft & keepers content', target: 'fo-page', label: 'Draft & keepers content' },
@@ -884,7 +901,7 @@
     if (d) d.close();
   }
   function showView(v) {
-    var onTrends = v === 'trends' || v === 'seeding', onPorted = PORTED.indexOf(v) >= 0, onLeague = LEAGUE.indexOf(v) >= 0, onManagers = MANAGERS.indexOf(v) >= 0, onImpact = IMPACT.indexOf(v) >= 0, onData = UPDATES.indexOf(v) >= 0, onShell = onPorted || onLeague || onManagers || onImpact || onData, onFront = FRONT.indexOf(v) >= 0, skip = $('skip-link'), page = PAGE[v];
+    var onTrends = v === 'trends' || v === 'seeding', onPorted = PORTED.indexOf(v) >= 0, onLeague = LEAGUE.indexOf(v) >= 0, onManagers = MANAGERS.indexOf(v) >= 0, onImpact = IMPACT.indexOf(v) >= 0, onData = UPDATES.indexOf(v) >= 0, onPost = POSTSEASON.indexOf(v) >= 0, onShell = onPorted || onLeague || onManagers || onImpact || onData || onPost, onFront = FRONT.indexOf(v) >= 0, skip = $('skip-link'), page = PAGE[v];
     if (!onTrends || v === 'seeding') closeTrendsDialog();   // the Expand chart dialog belongs to Trends: closed when leaving it and when entering Seeding
     ui.view = v;
     // Un-hide before activating: the tracker sizes its chart from the container's width.
@@ -895,7 +912,8 @@
     $('ported-page').classList.toggle('hidden', !onShell);
     PORTED.concat(LEAGUE, MANAGERS, IMPACT, UPDATES).forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });
     $('teams-subnav').classList.toggle('hidden', !(v === 'team' || v === 'schedule' || v === 'rooting'));
-    $('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact'));   // choice A: on all four Playoffs views (it sits outside both pages)
+    POSTSEASON.forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });   // FFFL-PS3: Post-season is the fifth view inside #ported-page
+    $('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact' || v === 'postseason'));   // choice A: on all five Playoffs views (it sits outside both pages)
     if (onTrends) $('trends-page').setAttribute('aria-label', v === 'seeding' ? 'Seeding content' : 'Playoff Trends content');
     if (onTrends) $('trends-title').textContent = v === 'seeding' ? 'Seeding' : 'Playoff Trends';   // the page's one h1 (outside #trends-view, which the tracker rewrites)
     // The description of the one Trends page header follows the mode as well.
@@ -924,6 +942,7 @@
     if (onManagers && managers) managers.open(); // computes the shared baseline if no other view has; fetches data/front-office.json once per input
     if (onImpact && impact) impact.open();   // the only view that computes the extra pregame comparison forecast, once per input (without liveModel it computes nothing)
     if (onData && dataView) dataView.open(); // Data & Settings computes nothing: it prints the shared input and reads data/history/index.json once
+    if (onPost && postseason) postseason.open(); // FFFL-PS3: builds the view once and fetches data/postseason-2026.json (at most every 5 minutes); it never starts a forecast
     if (onFront && front) openFront(v);     // Front Office never starts a forecast; the module fetches and validates data/front-office.json itself
   }
   function wireViews() {
@@ -1095,6 +1114,16 @@
     });
     if (ui.view === 'impact') impact.open();
   }
+  // FFFL-PS3: hand the Post-season container to postseason.js. It reads only data/postseason-2026.json (no snapshot needed), so it mounts at start-up; the data is
+  // fetched when the view opens or when Home asks for the panel's facts (load), and at most every 5 minutes. The selected team is the app's (ui.team).
+  function mountPostseason() {
+    var P = globalThis.FFFL_POSTSEASON, box = $('postseason');
+    if (postseason || !box) return;
+    if (!P || typeof P.mount !== 'function') return;   // the container keeps its loading line; Home shows no panel
+    postseason = P.mount(box, function () { return ui.team; });
+    if (ui.view === 'postseason') postseason.open();
+    postseason.load().then(function () { renderPhase(); });
+  }
   function dataMessage(text) {
     var box = $('updates'), s = el('section', 'panel hybrid-card pv-panel');
     box.textContent = '';
@@ -1254,6 +1283,7 @@
     if (managers) managers.focusChanged(id);
     if (impact && typeof impact.focusChanged === 'function') impact.focusChanged(id);   // UI8b design 3: moves ds-team-focus in place
     if (dataView && typeof dataView.focusChanged === 'function') dataView.focusChanged(id);   // UI8b design 3: same for the Data & Settings tables
+    if (postseason) postseason.focusChanged(id);   // FFFL-PS3: the Post-season view draws again for the new team
     if (front) frontFocusChanged(id);
   }
   function setupTeams() {
@@ -2260,6 +2290,7 @@
     var mine = safeGet(PREFS_KEY) || {}, orig = safeGet(ORIGINAL_PREFS_KEY) || {};
     ui.size = validSize(mine.size) || 100;   // UI6: a stored size that is not "auto" or 90 to 200 in steps of 10 is ignored
     setWidth(validWidth(mine.width) || validWidth(orig.width) || 'wide', false);
+    mountPostseason();   // FFFL-PS3: once, here; the module needs no snapshot
     ui.loading = true;
     renderPhase();
     load().then(function () {
@@ -2289,6 +2320,7 @@
       mountManagers();
       mountImpact();
       mountData();
+      if (postseason) postseason.focusChanged(ui.team);   // FFFL-PS3: the selected team is known now
     }).catch(function () { ui.loading = false; renderFreshness(); renderTeamButton(); renderPhase(); mountTrends(); mountFront(); mountPorted(); mountLeague(); mountManagers(); mountImpact(); mountData(); });
   }
   init();

@@ -2,7 +2,8 @@
 <!--
   FFFL-PS1 post-season page: a lineup check for every team, ranked by ESPN projection only. Standalone: it reads data/postseason-2026.json
   (collected by scripts/espn-postseason.py) and uses only postseason.css and postseason.js from this folder. No external resources.
-  The owner shares this page's address; the main site does not link to it.
+  The owner shares this page's address. Since FFFL-PS3 the same view is also in the app (index.html#postseason), which loads postseason.css and postseason.js too;
+  <body class="ps-page"> is what makes postseason.js start this standalone page (the app's page does not carry it).
 -->
 <html lang="en">
 <head>
@@ -14,12 +15,13 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="stylesheet" href="postseason.css">
 </head>
-<body>
+<body class="ps-page">
 <header class="ps-head">
   <h1>FFFL post-season</h1>
   <p class="ps-sub">Lineup check by ESPN projection, for every team</p>
+  <p class="ps-open"><a href="index.html#postseason">Open in Scenario Lab</a></p>
 </header>
-<main class="ps-main">
+<main class="ps-main ps-view">
   <p id="ps-message" class="ps-message" role="status">Loading post-season data&hellip;</p>
   <noscript><p class="ps-message">This page needs JavaScript to show the post-season data.</p></noscript>
   <div id="ps-content" hidden>
