@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  FFFL-PS1 post-season page: a lineup check for every team, ranked by ESPN projection only. Standalone: it reads data/postseason-2026.json
+  (collected by scripts/espn-postseason.py) and uses only postseason.css and postseason.js from this folder. No external resources.
+  The owner shares this page's address; the main site does not link to it.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>FFFL post-season lineup check</title>
+<meta name="description" content="Post-season matchups, bracket and a best-lineup check by ESPN projection for every team in the FFFL fantasy football league.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="postseason.css">
+</head>
+<body>
+<header class="ps-head">
+  <h1>FFFL post-season</h1>
+  <p class="ps-sub">Lineup check by ESPN projection, for every team</p>
+</header>
+<main class="ps-main">
+  <p id="ps-message" class="ps-message" role="status">Loading post-season data&hellip;</p>
+  <noscript><p class="ps-message">This page needs JavaScript to show the post-season data.</p></noscript>
+  <div id="ps-content" hidden>
+    <div class="ps-toolbar">
+      <label for="ps-picker">Team</label>
+      <select id="ps-picker"></select>
+    </div>
+    <div id="ps-updated" class="ps-updated"></div>
+    <p id="ps-note" class="ps-fixed"></p>
+    <section class="ps-section" aria-labelledby="ps-h-week">
+      <h2 id="ps-h-week">This week</h2>
+      <div id="ps-this-week"></div>
+    </section>
+    <section class="ps-section" aria-labelledby="ps-h-lineup">
+      <h2 id="ps-h-lineup">Lineup check</h2>
+      <div id="ps-lineup"></div>
+    </section>
+    <section class="ps-section" aria-labelledby="ps-h-roster">
+      <h2 id="ps-h-roster">Roster</h2>
+      <div id="ps-roster"></div>
+    </section>
+    <section class="ps-section" aria-labelledby="ps-h-bracket">
+      <h2 id="ps-h-bracket">Bracket</h2>
+      <div id="ps-bracket"></div>
+    </section>
+  </div>
+</main>
+<footer id="ps-footer" class="ps-footer" hidden>
+  <p id="ps-credit"></p>
+</footer>
+<script src="postseason.js"></script>
+</body>
+</html>
