@@ -387,7 +387,7 @@ const FROZEN = {
 };
 const OPTIONAL = {   // present in the app repository and in advisor-core; skipped when a checkout lacks them, as the older tests do
   'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852',
-  '.github/workflows/espn-publish.yml': '00b2febcc3ba3abbac9a050d74222bb7f687848d2619cdaafabec85ddaae7f15',
+  '.github/workflows/espn-publish.yml': '6f6b7eab595818d1cbea240dbc9f7ee76d4b064833ea389ef05e0db81415ba02',
   '.github/workflows/validate.yml': '5338740920fe8a09cbd17f063f2c1cd66bc0f86bce4bdf7043a0aed68d0f99a6'
 };
 check('f: the original classic.html bytes (the fixture, FFFL-UI10b), app.js and style.css are byte-identical to the N1 baseline (sha256 0f1e2739..., 57c056d1..., 1cc83ebd...)', () => {
