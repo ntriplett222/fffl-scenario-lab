@@ -86,6 +86,17 @@ jobs:
           if [ "$status" -ne 0 ]; then exit "$status"; fi
           line="$(head -n 1 "$out")"
           { printf 'Collected: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; printf 'Collector: %s\n' "${line:-(no output)}"; } > "$RUNNER_TEMP/fffl-postseason-note.txt"
+      - name: Collect projected lineups
+        if: github.event_name == 'workflow_dispatch' && inputs.refresh_espn
+        env:
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+        run: |
+          # Non-blocking (FFFL-PO1): a failure logs one line and keeps the previous data/lineups-2026.json.
+          if ! python3 scripts/espn-projected-lineups.py "$RUNNER_TEMP/fffl-lineups.json"; then
+            rm -f "$RUNNER_TEMP/fffl-lineups.json"
+            echo '::warning::Projected lineups not collected; data/lineups-2026.json kept as it was.'
+          fi
       - name: Import verified finalized week before Front Office refresh
         run: |
           set -euo pipefail
@@ -142,6 +153,8 @@ jobs:
           if [ -f data/front-office.json ]; then git add -- data/front-office.json; fi
           if [ -f "$RUNNER_TEMP/fffl-postseason.json" ]; then python3 scripts/espn-postseason.py --install "$RUNNER_TEMP/fffl-postseason.json"; fi
           if [ -f data/postseason-2026.json ]; then git add -- data/postseason-2026.json; fi
+          if [ -f "$RUNNER_TEMP/fffl-lineups.json" ]; then python3 scripts/espn-projected-lineups.py --install "$RUNNER_TEMP/fffl-lineups.json" || echo '::warning::Projected lineups not installed; data/lineups-2026.json kept as it was.'; fi
+          if [ -f data/lineups-2026.json ]; then git add -- data/lineups-2026.json; fi
           changed=false
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
@@ -185,6 +198,7 @@ jobs:
           if [ -f data/odds-history.json ]; then cp data/odds-history.json _site/data/; fi
           if [ -f data/front-office.json ]; then cp data/front-office.json _site/data/; fi
           if [ -f data/postseason-2026.json ]; then cp data/postseason-2026.json _site/data/; fi
+          if [ -f data/lineups-2026.json ]; then cp data/lineups-2026.json _site/data/; fi
           touch _site/.nojekyll
       - name: Stamp script and stylesheet links
         if: steps.publish.outputs.deploy == 'true'
@@ -202,7 +216,7 @@ jobs:
           path: _site
       - name: Clean temporary input
         if: always()
-        run: rm -rf "$RUNNER_TEMP/fffl-sync" "$RUNNER_TEMP/fffl-postseason.json" "$RUNNER_TEMP/fffl-postseason-out.txt" "$RUNNER_TEMP/fffl-postseason-note.txt" "$RUNNER_TEMP/fffl-commit-message.txt"
+        run: rm -rf "$RUNNER_TEMP/fffl-sync" "$RUNNER_TEMP/fffl-postseason.json" "$RUNNER_TEMP/fffl-postseason-out.txt" "$RUNNER_TEMP/fffl-postseason-note.txt" "$RUNNER_TEMP/fffl-commit-message.txt" "$RUNNER_TEMP/fffl-lineups.json"
   deploy:
     needs: prepare
     if: needs.prepare.outputs.deploy == 'true'
