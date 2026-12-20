@@ -1,4 +1,5 @@
 name: ESPN Refresh and Publish
+run-name: ${{ inputs.scheduled_poll && 'ESPN publish - scheduled poll' || format('ESPN publish - {0} by {1}', github.event_name, github.actor) }}
 on:
   workflow_dispatch:
     inputs:
@@ -74,7 +75,17 @@ jobs:
         env:
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
           ESPN_S2: ${{ secrets.ESPN_S2 }}
-        run: python3 scripts/espn-postseason.py "$RUNNER_TEMP/fffl-postseason.json"
+        run: |
+          set -euo pipefail
+          # Keep the collector's stdout line and the UTC time for the commit message (FFFL-PS4).
+          # A failing collector still fails this step with its own exit code and writes no note.
+          out="$RUNNER_TEMP/fffl-postseason-out.txt"
+          status=0
+          python3 scripts/espn-postseason.py "$RUNNER_TEMP/fffl-postseason.json" > "$out" || status=$?
+          cat "$out"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+          line="$(head -n 1 "$out")"
+          { printf 'Collected: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; printf 'Collector: %s\n' "${line:-(no output)}"; } > "$RUNNER_TEMP/fffl-postseason-note.txt"
       - name: Import verified finalized week before Front Office refresh
         run: |
           set -euo pipefail
@@ -110,6 +121,7 @@ jobs:
         id: publish
         env:
           POLL_MINUTES: ${{ inputs.poll_minutes }}
+          SCHEDULED_POLL: ${{ inputs.scheduled_poll }}
         run: |
           set -euo pipefail
           sync="$RUNNER_TEMP/fffl-sync"
@@ -134,11 +146,22 @@ jobs:
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            # The body records who started the run and what the collector found (FFFL-PS4).
+            # It is written to a file, so no collector text is expanded by the shell.
+            msg="$RUNNER_TEMP/fffl-commit-message.txt"
             if [ "${{ inputs.refresh_front_office }}" = true ]; then
-              git commit -m 'Publish Front Office manager analytics'
+              printf '%s\n\n' 'Publish Front Office manager analytics' > "$msg"
             else
-              git commit -m 'Record ESPN playoff odds poll'
+              printf '%s\n\n' 'Record ESPN playoff odds poll' > "$msg"
             fi
+            if [ "$SCHEDULED_POLL" = true ]; then
+              printf 'Trigger: scheduled poll (Cloudflare scheduler)\n' >> "$msg"
+            else
+              printf 'Trigger: other (%s by %s)\n' "$GITHUB_EVENT_NAME" "$GITHUB_ACTOR" >> "$msg"
+            fi
+            printf 'Run: %s (id %s), event %s, attempt %s\n' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ID" "$GITHUB_EVENT_NAME" "$GITHUB_RUN_ATTEMPT" >> "$msg"
+            if [ -f "$RUNNER_TEMP/fffl-postseason-note.txt" ]; then cat "$RUNNER_TEMP/fffl-postseason-note.txt" >> "$msg"; fi
+            git commit -F "$msg"
             git push origin HEAD:main
             changed=true
           fi
@@ -179,7 +202,7 @@ jobs:
           path: _site
       - name: Clean temporary input
         if: always()
-        run: rm -rf "$RUNNER_TEMP/fffl-sync" "$RUNNER_TEMP/fffl-postseason.json"
+        run: rm -rf "$RUNNER_TEMP/fffl-sync" "$RUNNER_TEMP/fffl-postseason.json" "$RUNNER_TEMP/fffl-postseason-out.txt" "$RUNNER_TEMP/fffl-postseason-note.txt" "$RUNNER_TEMP/fffl-commit-message.txt"
   deploy:
     needs: prepare
     if: needs.prepare.outputs.deploy == 'true'
