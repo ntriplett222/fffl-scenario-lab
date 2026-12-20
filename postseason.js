@@ -1,7 +1,8 @@
 /* FFFL-PS1 · The post-season page: a lineup check for every team, ranked by ESPN projection only. A plain script (no build step): it defines
    globalThis.FFFL_POSTSEASON, a frozen object of pure functions. They take the data object (data/postseason-2026.json), a team id and a "now" time
-   (a Date or milliseconds) and return strings (HTML with every data text escaped) or plain structures. The browser wiring at the bottom runs only when a
-   document exists, so loading this file in Node (scripts/test-postseason.mjs, in a vm context with no DOM) runs none of it.
+   (a Date or milliseconds) and return strings (HTML with every data text escaped) or plain structures. FFFL-PS3 adds mount(container, getTeam), the view inside the app
+   (index.html#postseason and the Home panel's summary), which uses the same renderer. The standalone-page wiring at the bottom runs only when a document exists and
+   the page marks itself (<body class="ps-page">), so loading this file in Node (scripts/test-postseason.mjs, in a vm context with no DOM) or in index.html runs none of it.
 
    Data contract: whatever `validate()` in scripts/espn-postseason.py accepts. Points the page handles:
    - lineups holds a SUBSET of the team ids: a team without a key has no game this week (a bye, or no roster data) but stays in the picker;
@@ -160,9 +161,10 @@
   }
 
   // ------------------------------------------------------------ section: This week
-  function thisWeekHtml(data, id) {
+  // The label and value rows of the This week section for a team that has a game ('game' state); null for any other state. thisWeekHtml and homeSummary share it.
+  function weekRows(data, id) {
     var st = weekState(data, id);
-    if (st.kind !== 'game') return stateMessage(st.kind);
+    if (st.kind !== 'game') return null;
     var lu = st.lu, opp = lu.opponent === undefined ? null : lu.opponent, tier = tierFor(data, id, lu.week);
     var t = data.teams[id], seed = isObj(t) && isNum(t.seed) ? t.seed : null;
     var rows = [['Team', nameOf(data, id) + (seed !== null ? ' (seed ' + seed + ')' : '')], ['Week', 'Week ' + lu.week]];
@@ -177,7 +179,25 @@
       rows.push(['Live score', 'You ' + fmt(lu.points) + DOT + on + ' ' + fmt(lu.opponentPoints)]);
       rows.push(['ESPN projection', 'You ' + fmt(lu.projected) + DOT + on + ' ' + fmt(lu.opponentProjected)]);
     }
+    return rows;
+  }
+
+  function thisWeekHtml(data, id) {
+    var rows = weekRows(data, id);
+    if (rows === null) return stateMessage(weekState(data, id).kind);
     return facts(rows);
+  }
+
+  // The Home panel's facts for one team: { teamId, name, rows: [[label, value]], message }. rows holds Week, Opponent, Bracket (when there is one) and Live score for a
+  // team with a game; message is the fixed sentence for a team with no game, a post-season that is over, or no current week. null for data that is not the schema.
+  function homeSummary(data, teamId) {
+    if (!isValid(data)) return null;
+    var id = has(data.teams, teamId) ? teamId : Object.keys(data.teams)[0], rows = weekRows(data, id), keep = ['Week', 'Opponent', 'Bracket', 'Live score'];
+    if (rows === null) {
+      var kind = weekState(data, id).kind;
+      return { teamId: id, name: nameOf(data, id), rows: [], message: kind === 'over' ? OVER : kind === 'pending' ? PENDING : NO_GAME };
+    }
+    return { teamId: id, name: nameOf(data, id), rows: rows.filter(function (r) { return keep.indexOf(r[0]) >= 0; }), message: '' };
   }
 
   // ------------------------------------------------------------ section: Lineup check
@@ -341,51 +361,145 @@
     };
   }
 
+  // ------------------------------------------------------------ one renderer for the standalone page and the app view
+  var LOADING = 'Loading post-season data…';
+  var REFETCH_MS = 5 * 60 * 1000;
+
+  function localTime(d) {
+    try { return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return utcStamp(d); }
+  }
+
+  // els: message, content, footer, updated, thisWeek, lineup, roster, bracket, note, credit (elements).
+  function showMessage(els, text) {
+    els.message.textContent = text;
+    els.message.hidden = false;
+    els.content.hidden = true;
+    els.footer.hidden = true;
+  }
+
+  // Fills the elements for one team. Returns the view (see buildView), or null after showing the unavailable message (no data, or a render that threw).
+  function paint(els, data, teamId) {
+    var v;
+    try { v = buildView(data, teamId, new Date(), localTime); } catch (e) { v = { available: false }; }
+    if (!v.available) { showMessage(els, UNAVAILABLE); return null; }
+    try {
+      els.updated.innerHTML = v.updated;
+      els.thisWeek.innerHTML = v.thisWeek;
+      els.lineup.innerHTML = v.lineup;
+      els.roster.innerHTML = v.roster;
+      els.bracket.innerHTML = v.bracket;
+      els.note.textContent = v.note;
+      els.credit.textContent = v.credit;
+      els.message.hidden = true;
+      els.content.hidden = false;
+      els.footer.hidden = false;
+    } catch (e) { showMessage(els, UNAVAILABLE); return null; }
+    return v;
+  }
+
+  // The view inside the app (FFFL-PS3). container is the app's own element; getTeam returns the app's selected team id. The team picker is the app's: this view has none.
+  // open() fetches the data the first time and again when the last fetch is more than 5 minutes old; load() does the same without drawing (the Home panel uses it);
+  // focusChanged() draws again for the app's new team; summary() is the Home panel's facts, or null while there is no data. Nothing is computed.
+  function mount(container, getTeam) {
+    var dc = root.document, m = { data: null, tried: false, at: 0, pending: null, opened: false, els: null, clock: false };
+    function el(tag, cls, text) {
+      var n = dc.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+    function team() { try { return typeof getTeam === 'function' ? getTeam() : null; } catch (e) { return null; } }
+    function build() {
+      var message = el('p', 'ps-message', LOADING), content = el('div', 'ps-content'), foot = el('div', 'ps-foot'), credit = el('p', 'ps-credit'),
+        updated = el('div', 'ps-updated'), note = el('p', 'ps-fixed'), parts = {};
+      message.setAttribute('role', 'status');
+      content.hidden = true;
+      foot.hidden = true;
+      content.appendChild(updated);
+      content.appendChild(note);
+      [['thisWeek', 'This week'], ['lineup', 'Lineup check'], ['roster', 'Roster'], ['bracket', 'Bracket']].forEach(function (s) {
+        var sec = el('section', 'ps-section'), h = el('h2', null, s[1]), body = el('div', 'ps-body');
+        h.id = 'psv-h-' + s[0];
+        sec.setAttribute('aria-labelledby', h.id);
+        sec.appendChild(h);
+        sec.appendChild(body);
+        content.appendChild(sec);
+        parts[s[0]] = body;
+      });
+      foot.appendChild(credit);
+      while (container.firstChild) container.removeChild(container.firstChild);
+      container.appendChild(message);
+      container.appendChild(content);
+      container.appendChild(foot);
+      m.els = { message: message, content: content, footer: foot, updated: updated, thisWeek: parts.thisWeek, lineup: parts.lineup, roster: parts.roster, bracket: parts.bracket, note: note, credit: credit };
+    }
+    function paintNow() {
+      if (!m.els) return;
+      if (!m.tried) { showMessage(m.els, LOADING); return; }
+      paint(m.els, m.data, team());
+    }
+    function load() {
+      if (m.pending) return m.pending;
+      if (m.tried && Date.now() - m.at <= REFETCH_MS) return Promise.resolve(m.data);
+      var f = typeof root.fetch === 'function' ? root.fetch.bind(root) : null;
+      m.pending = loadData(f).then(function (d) {
+        m.pending = null;
+        m.tried = true;
+        m.at = Date.now();
+        if (d || !m.data) m.data = d;   // a failed re-fetch keeps the data already shown (the stale warning still applies)
+        return m.data;
+      });
+      return m.pending;
+    }
+    function startClock() {
+      if (m.clock || typeof root.setInterval !== 'function') return;
+      m.clock = true;
+      root.setInterval(function () {
+        try { if (m.opened && m.els && m.data && !m.els.content.hidden) m.els.updated.innerHTML = updatedHtml(m.data, new Date(), localTime); } catch (e) { /* the next full render repairs it */ }
+      }, 60000);
+    }
+    function open() {
+      m.opened = true;
+      if (!m.els) build();
+      paintNow();
+      return load().then(function () { paintNow(); startClock(); }).catch(function () { /* drawn state stays */ });
+    }
+    function focusChanged() { if (m.opened) paintNow(); }
+    function summary() { return m.data ? homeSummary(m.data, team()) : null; }
+    return Object.freeze({ open: open, load: load, focusChanged: focusChanged, summary: summary });
+  }
+
   root.FFFL_POSTSEASON = Object.freeze({
     DATA_URL: DATA_URL, STORE_KEY: STORE_KEY, UNAVAILABLE: UNAVAILABLE, FIXED_TEXT: FIXED_TEXT, ALREADY_BEST: ALREADY_BEST, NO_GAME: NO_GAME, OVER: OVER, PENDING: PENDING,
-    STALE_TEXT: STALE_TEXT, STALE_MS: STALE_MS,
+    STALE_TEXT: STALE_TEXT, STALE_MS: STALE_MS, REFETCH_MS: REFETCH_MS,
     isValid: isValid, parseData: parseData, loadData: loadData, teamOptions: teamOptions, hashTeam: hashTeam, teamHash: teamHash, chooseTeam: chooseTeam,
     weekState: weekState, thisWeekHtml: thisWeekHtml, lineupCheckHtml: lineupCheckHtml, rosterHtml: rosterHtml, bracketHtml: bracketHtml,
-    updatedInfo: updatedInfo, updatedHtml: updatedHtml, buildView: buildView, esc: esc, fmt: fmt
+    updatedInfo: updatedInfo, updatedHtml: updatedHtml, buildView: buildView, homeSummary: homeSummary, mount: mount, esc: esc, fmt: fmt
   });
 
-  // ------------------------------------------------------------ browser wiring (not run without a document)
+  // ------------------------------------------------------------ the standalone page (runs only on a page that marks itself: <body class="ps-page">)
   if (typeof root.document === 'undefined' || !root.document || typeof root.document.getElementById !== 'function') return;
 
   var doc = root.document;
+  if (!(doc.body && doc.body.classList && typeof doc.body.classList.contains === 'function' && doc.body.classList.contains('ps-page'))) return;
   function byId(id) { return doc.getElementById(id); }
   var state = { data: null, team: null };
 
   function readStore() { try { return root.localStorage.getItem(STORE_KEY); } catch (e) { return null; } }
   function writeStore(v) { try { root.localStorage.setItem(STORE_KEY, v); } catch (e) { /* storage blocked: the choice stays in the URL */ } }
-  function localTime(d) {
-    try { return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return utcStamp(d); }
+
+  function pageEls() {
+    return {
+      message: byId('ps-message'), content: byId('ps-content'), footer: byId('ps-footer'), updated: byId('ps-updated'), thisWeek: byId('ps-this-week'),
+      lineup: byId('ps-lineup'), roster: byId('ps-roster'), bracket: byId('ps-bracket'), note: byId('ps-note'), credit: byId('ps-credit')
+    };
   }
 
-  function showUnavailable() {
-    byId('ps-message').textContent = UNAVAILABLE;
-    byId('ps-message').hidden = false;
-    byId('ps-content').hidden = true;
-    byId('ps-footer').hidden = true;
-  }
+  function showUnavailable() { showMessage(pageEls(), UNAVAILABLE); }
 
   function render() {
-    var v;
-    try { v = buildView(state.data, state.team, new Date(), localTime); } catch (e) { v = { available: false }; }
-    if (!v.available) { showUnavailable(); return; }
-    try {
-      byId('ps-picker').value = v.teamId;
-      byId('ps-updated').innerHTML = v.updated;
-      byId('ps-this-week').innerHTML = v.thisWeek;
-      byId('ps-lineup').innerHTML = v.lineup;
-      byId('ps-roster').innerHTML = v.roster;
-      byId('ps-bracket').innerHTML = v.bracket;
-      byId('ps-note').textContent = v.note;
-      byId('ps-credit').textContent = v.credit;
-      byId('ps-message').hidden = true;
-      byId('ps-content').hidden = false;
-      byId('ps-footer').hidden = false;
-    } catch (e) { showUnavailable(); }
+    var v = paint(pageEls(), state.data, state.team);
+    if (v) { try { byId('ps-picker').value = v.teamId; } catch (e) { /* the picker keeps its value */ } }
   }
 
   function renderUpdated() {

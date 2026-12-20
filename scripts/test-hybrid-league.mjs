@@ -392,7 +392,7 @@ check('results: a 0 score stays 0, a null score is "—", and the default follow
 // ---------------------------------------------------------------- routes, links and R1 (static checks of the preview files)
 const html = read('index.html'), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css')), scen = read('hybrid-scenario.js');
 check('preview page (UI2): each new route has a page with h1, no "View in original app" link (FFFL-UI10b), no Back to Home, and a sub-page chip (plus its group nav item) inside the preview', () => {
-  const titles = { overview: 'Playoff picture', standings: 'Standings', rankings: 'Power rankings', results: 'Results' }, groupNav = { overview: ['Playoffs', 'overview trends seeding impact'], standings: ['League', 'standings rankings results managers'] };
+  const titles = { overview: 'Playoff picture', standings: 'Standings', rankings: 'Power rankings', results: 'Results' }, groupNav = { overview: ['Playoffs', 'overview trends seeding impact postseason'], standings: ['League', 'standings rankings results managers'] };
   for (const [id, title] of Object.entries(titles)) {
     assert.ok(html.includes(`<div id="page-${id}" class="ported-view hidden">`), 'page ' + id);
     assert.ok(html.includes(`<h1 class="pv-title">${title}</h1>`), 'h1 ' + id);
@@ -415,7 +415,7 @@ check('sub-navigation: League on Standings, Power rankings, Results and (UI2) Ma
   for (const id of ['standings', 'rankings', 'results', 'managers']) assert.ok(league.includes(`data-view="${id}" href="index.html#${id}"`), id);
   const po = html.slice(html.indexOf('<nav id="playoffs-subnav"'), html.indexOf('</nav>', html.indexOf('<nav id="playoffs-subnav"')));
   for (const s of ['href="index.html#overview"', 'href="index.html#trends"', 'href="index.html#seeding"', 'href="index.html#impact"']) assert.ok(po.includes(s), s);
-  assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact'));"), 'Playoffs sub-navigation on all four Playoffs views');
+  assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact' || v === 'postseason'));"), 'Playoffs sub-navigation on all five Playoffs views (FFFL-PS3 added Post-season)');
   assert.ok(js.includes("$('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results' || v === 'managers'))"), 'UI2: the League chips also show on Managers');
   const tr = html.slice(html.indexOf('<section id="trends-page"'), html.indexOf('</section>', html.indexOf('<section id="trends-page"')));
   assert.ok(!tr.includes('subnav') && !tr.includes('Playoff picture'), 'nothing is added to the Trends page');

@@ -449,7 +449,7 @@ check('script order, mount and focus changes; the existing league lines are unch
   assert.ok(i1 > 0 && i1 < i2 && i2 < i3, 'script order');
   assert.ok(js.includes('if (league) league.focusChanged(id);'));
   assert.ok(js.includes('if (managers) managers.focusChanged(id);'));
-  assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact'));"));
+  assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact' || v === 'postseason'));"));
   assert.ok(js.includes("$('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results' || v === 'managers'))"), 'UI2: the League chips also show on Managers');
   assert.equal((js.match(/mountManagers\(\)/g) || []).length, 3, 'definition and the two mount paths');
   assert.ok(js.indexOf('mountLeague();') < js.indexOf('mountManagers();'));

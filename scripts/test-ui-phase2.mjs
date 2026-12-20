@@ -32,10 +32,10 @@ const FO_CSS_SHA = '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c5
 const html = read('index.html'), body = noHtmlComments(html), js = read('hybrid-preview.js'), css = resolveTokens(read('hybrid-preview.css'));
 const fo = read('front-office.js'), hfo = read('hybrid-frontoffice.js'), tracker = read('odds-tracker.js');
 
-// The 22 route views of the hybrid, in the order of the nav groups.
+// The 23 route views of the hybrid (FFFL-PS3 added postseason), in the order of the nav groups.
 const GROUPS = [
   ['Home', 'index.html#home', 'nav-home', 'home'],
-  ['Playoffs', 'index.html#overview', 'nav-overview', 'overview trends seeding impact'],
+  ['Playoffs', 'index.html#overview', 'nav-overview', 'overview trends seeding impact postseason'],
   ['What-If', 'index.html#scenario', 'nav-scenario', 'scenario'],
   ['Teams', 'index.html#team', 'nav-team', 'team schedule rooting'],
   ['League', 'index.html#standings', 'nav-standings', 'standings rankings results managers'],
@@ -43,7 +43,7 @@ const GROUPS = [
   ['Data', 'index.html#updates', 'nav-updates', 'updates']
 ];
 const FRONT = ['frontoffice', 'foleague', 'fodraft', 'fomoves', 'folineups', 'foluck', 'foopportunity', 'foawards'];
-const ALL_VIEWS = ['home', 'overview', 'trends', 'seeding', 'impact', 'scenario', 'team', 'schedule', 'rooting', 'standings', 'rankings', 'results', 'managers', 'updates', ...FRONT];
+const ALL_VIEWS = ['home', 'overview', 'trends', 'seeding', 'impact', 'postseason', 'scenario', 'team', 'schedule', 'rooting', 'standings', 'rankings', 'results', 'managers', 'updates', ...FRONT];
 const section = (src, open, close) => { const i = src.indexOf(open); assert.ok(i >= 0, 'found ' + open); const j = src.indexOf(close, i); assert.ok(j > i, 'closed ' + open); return src.slice(i, j); };
 const attrs = tag => Object.fromEntries([...tag.matchAll(/\s([a-z-]+)="([^"]*)"/g)].map(m => [m[1], m[2]]));
 
@@ -65,10 +65,10 @@ check('header: exactly seven nav groups in order Home, Playoffs, What-If, Teams,
   assert.equal(navLinks.filter(l => l.current).length, 1, 'one static aria-current (Home)');
   assert.ok(navLinks[0].current);
 });
-check('header: the data-views of the seven groups cover all 22 route views exactly once, and they are the values of ROUTES', () => {
+check('header: the data-views of the seven groups cover all 23 route views exactly once, and they are the values of ROUTES', () => {
   const all = navLinks.flatMap(l => l.views.split(' '));
-  assert.equal(all.length, 22);
-  assert.equal(new Set(all).size, 22, 'no view in two groups');
+  assert.equal(all.length, 23);
+  assert.equal(new Set(all).size, 23, 'no view in two groups');
   assert.deepEqual([...all].sort(), [...ALL_VIEWS].sort());
   const { values } = routeTable();
   assert.deepEqual([...new Set(values)].sort(), [...ALL_VIEWS].sort(), 'the groups name exactly the views ROUTES can open');
@@ -153,8 +153,8 @@ function chips(id, order, hrefOf) {
   assert.deepEqual(links.map(l => l.id), order.map(v => 'sub-' + v));
   for (const l of links) assert.equal(l.class, 'button');
 }
-check('chips: Playoffs (#playoffs-subnav) has overview, trends, seeding, impact; Teams has team, schedule, rooting', () => {
-  chips('playoffs-subnav', ['overview', 'trends', 'seeding', 'impact'], v => 'index.html#' + v);
+check('chips: Playoffs (#playoffs-subnav) has postseason (FFFL-PS3, first), overview, trends, seeding, impact; Teams has team, schedule, rooting', () => {
+  chips('playoffs-subnav', ['postseason', 'overview', 'trends', 'seeding', 'impact'], v => 'index.html#' + v);
   chips('teams-subnav', ['team', 'schedule', 'rooting'], v => 'index.html#' + v);
 });
 check('chips: League (#league-subnav) has standings, rankings, results, managers; Front Office keeps the id "subnav" with its eight #<id> chips', () => {
@@ -162,7 +162,7 @@ check('chips: League (#league-subnav) has standings, rankings, results, managers
   chips('subnav', FRONT, v => '#' + v);
   assert.ok(js.includes("$('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results' || v === 'managers'));"));
   assert.ok(js.includes("$('teams-subnav').classList.toggle('hidden', !(v === 'team' || v === 'schedule' || v === 'rooting'));"));
-  assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact'));"));
+  assert.ok(js.includes("$('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact' || v === 'postseason'));"));
   assert.ok(fo.includes("document.querySelector('#subnav [data-view=folineups]')"), 'the Front Office week buttons still click a chip of #subnav');
   assert.ok(/\.teams-subnav \.button\[aria-current=page\]\{[^}]*color:var\(--gold\)/.test(css), 'the current chip is gold');
   assert.ok(/\.teams-subnav \.button\{[^}]*height:36px[^}]*border-radius:18px[^}]*font-size:14px[^}]*font-weight:650/.test(css), '36 px pill, 14 px, weight 650');
@@ -277,8 +277,8 @@ check('page header: Trends and Seeding share one header (h1, description; no lin
   assert.ok(!js.includes('trends-link'), 'nothing reads the removed #trends-link (FFFL-UI10b)');
   assert.ok(!js.includes('trends-link-odds') && !js.includes('trends-link-seeding'), 'the two mode links are gone');
 });
-check('page header: 20 static h1 (19 pages and Trends), no original-app link (FFFL-UI10b removed all 21); no "Back to Home" and no "in the original app" left in the markup', () => {
-  assert.equal((body.match(/<h1[ >]/g) || []).length, 20);
+check('page header: 21 static h1 (19 pages, Trends and Post-season, FFFL-PS3), no original-app link (FFFL-UI10b removed all 21); no "Back to Home" and no "in the original app" left in the markup', () => {
+  assert.equal((body.match(/<h1[ >]/g) || []).length, 21);
   assert.equal((body.match(/orig-link/g) || []).length, 0, 'no original-app link left');
   assert.equal((body.match(/page-head-links/g) || []).length, 0, 'no empty links area left');
   assert.ok(!/Back to Home/.test(body) && !body.includes('in the original app'), 'the old link pairs are gone');
