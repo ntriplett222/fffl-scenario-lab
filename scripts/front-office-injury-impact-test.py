@@ -136,3 +136,13 @@ def run(m):
         else:
             raise AssertionError('stale source match accepted')
     print('PASS: scope, source joins, conflicts, multiple locks, opportunity, both-team scenarios, byes and replacement attribution.')
+
+
+if __name__ == '__main__':
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location('injury_impact', Path(__file__).with_name('front-office-injury-impact.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    run(module)
