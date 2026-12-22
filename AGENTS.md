@@ -9,7 +9,7 @@ All tests, about 25 seconds. Run it from the repository root exactly as written.
 (`PASS 40/40`); each test's full output is in `.test-output/<file>.log`.
 
 ```bash
-mkdir -p .test-output; n=0; bad=0; for f in scripts/validate.mjs scripts/test-*.mjs scripts/test-*.py scripts/*-test.py; do case $f in *.py) r=python3;; *) r=node;; esac; n=$((n+1)); PYTHONDONTWRITEBYTECODE=1 $r "$f" >".test-output/${f##*/}.log" 2>&1 </dev/null || { bad=$((bad+1)); echo "FAIL $f"; }; done; [ $bad = 0 ] && echo "PASS $n/$n" || echo "FAIL $bad of $n"
+mkdir -p .test-output; ls scripts/validate.mjs scripts/test-*.mjs scripts/test-*.py scripts/*-test.py | xargs -P 4 -I{} sh -c 'f={}; case $f in *.py) r=python3;; *) r=node;; esac; PYTHONDONTWRITEBYTECODE=1 $r $f >.test-output/${f##*/}.log 2>&1 </dev/null && echo "ok $f" || echo "FAIL $f"' | awk '/^FAIL/{b++; print} {n++} END{if(b) print "FAIL " b " of " n; else print "PASS " n "/" n; exit b>0}'
 ```
 
 - Data check only: `node scripts/validate.mjs`
