@@ -43,38 +43,61 @@ const NOTICES = ['Reload the page to try again', 'rather than guessing', 'could 
   'Not available for imported previews', 'Previous-week archive unavailable', 'Front Office data is unavailable', 'Odds unavailable', 'Playoff odds are unavailable',
   'Schedule luck unavailable', 'Roster depth unavailable', "Post-season data isn.t available", 'Waiting for the first successful poll'].join('|');
 
-// Fails with the text of the first notice inside the element.
-async function noNotice(page, selector) {
-  const notice = await page.evaluate((s, words) => {
+// The data files the publish workflow writes only when it has them. While one is absent, the app says so: the named views must show these
+// wordings (and no other notice), and the status line `status`. Everything else is judged as usual. Only the disk decides what is absent.
+const FO_NOTICE = 'Management analytics have not been published yet';
+const ODDS_HOME = ['Odds unavailable', 'Playoff odds are unavailable'];
+const POST_NOTICE = "Post-season data isn't available yet.";
+const OPTIONAL = [
+  { file: 'postseason-2026.json', views: { postseason: [POST_NOTICE], 'postseason.html': [POST_NOTICE] } },
+  { file: 'front-office.json', views: {
+    ...Object.fromEntries(FRONT.map(view => [view, [FO_NOTICE]])), managers: ['Front Office data is unavailable'],
+    'home:draft': ['Roster depth unavailable'], 'home:review': ['Schedule luck unavailable'] } },
+  { file: 'odds-history.json', status: 'Odds unavailable', views: {
+    trends: ['History has not been published yet', 'Waiting for the first successful poll'], seeding: ['History has not been published yet'],
+    'home:playoffs': ODDS_HOME, 'home:season': ODDS_HOME } },
+  { file: 'espn-current.json', status: 'ESPN forecast timestamp unavailable', inSeasonOnly: true, views: {} }
+];
+const present = (root, file) => fs.existsSync(path.join(root, 'data', file));
+const absent = root => OPTIONAL.filter(o => !present(root, o.file));
+const noticesFor = (root, view, phase) => absent(root).flatMap(o => o.views[view === 'home' ? 'home:' + phase : view] ?? []);
+
+// Fails on any notice inside the element other than the expected ones, and when an expected one does not show.
+async function checkNotices(page, selector, expected = []) {
+  const notices = await page.evaluate((s, words) => {
     const box = document.querySelector(s);
-    if (!box) return null;
+    if (!box) return [];
     const found = [...box.querySelectorAll('*')].filter(e => new RegExp(words).test(e.textContent)
       || e.matches('.callout.unavailable, .odds-error, .ps-message:not([hidden])'));
-    const inner = found.find(e => !found.some(other => other !== e && e.contains(other)));
-    return inner ? inner.textContent.replace(/\s+/g, ' ').trim() : null;
+    return found.filter(e => !found.some(other => other !== e && e.contains(other)))
+      .map(e => ({ text: e.textContent.replace(/\s+/g, ' ').trim(), shown: e.getClientRects().length > 0 }));
   }, selector, NOTICES);
-  assert(notice === null, 'the view shows a notice: ' + notice);
+  const other = notices.find(n => !expected.some(words => n.text.includes(words)));
+  assert(!other, 'the view shows a notice: ' + other?.text);
+  const lost = expected.find(words => !notices.some(n => n.shown && n.text.includes(words)));
+  assert(!lost, `the view does not show "${lost}" although its data file is absent`);
 }
 
 // The element a route renders into.
 const container = view => view === 'home' ? '#workspace' : ['trends', 'seeding'].includes(view) ? '#trends-view' : '#' + view;
 
 // Waits until the route's content is there.
-async function settle(page, view) {
+async function settle(page, root, view, phase) {
   const target = view === 'home' ? 'workspace' : ['trends', 'seeding'].includes(view) ? 'trends-page' : FRONT.includes(view) ? 'fo-page' : 'ported-page';
   await page.poll(`#${target} did not open`, id => document.getElementById(id)?.getClientRects().length > 0, [target]);
   await page.poll('team focus never became ready', () => document.querySelector('#team-focus') && !document.querySelector('#team-focus').disabled);
   const waiting = id => !/Loading|Computing the/.test(document.getElementById(id).innerText);
   await page.poll('still shows Loading', waiting, [target]);
   await page.stable('#' + target);
-  await noNotice(page, container(view));
+  const notices = noticesFor(root, view, phase);
+  await checkNotices(page, container(view), notices);
   if (view === 'home') await page.poll('a figure is still being computed', () => ![...document.querySelectorAll('#workspace .mini-stats strong')].some(e => e.textContent === '\u2026'), [], 30_000);
-  if (view === 'trends') await page.poll('no odds chart', () => !!document.querySelector('#trends-view [data-odds-chart]'));
-  if (view === 'seeding') await page.poll('no seeding table', () => !!document.querySelector('#trends-view [data-seed-observation] option'));
-  if (FRONT.includes(view)) await page.poll('no Front Office report', v => !!document.querySelector(`#${v} .fo-hero`), [view]);
+  if (view === 'trends' && !notices.length) await page.poll('no odds chart', () => !!document.querySelector('#trends-view [data-odds-chart]'));
+  if (view === 'seeding' && !notices.length) await page.poll('no seeding table', () => !!document.querySelector('#trends-view [data-seed-observation] option'));
+  if (FRONT.includes(view) && !notices.length) await page.poll('no Front Office report', v => !!document.querySelector(`#${v} .fo-hero`), [view]);
   if (view === 'scenario') await page.poll('What-If has no result', () => document.querySelectorAll('#scenarioResult tbody tr').length === 12
     && ![...document.querySelectorAll('#scenarioResult tbody td:last-child')].some(td => td.textContent.trim() === '\u2026'), [], 30_000);
-  if (view === 'postseason') await page.poll('no post-season data', () => document.querySelector('#postseason .ps-content')?.hidden === false);
+  if (view === 'postseason' && !notices.length) await page.poll('no post-season data', () => document.querySelector('#postseason .ps-content')?.hidden === false);
   if (view === 'updates') await page.poll('no archive list', () => document.querySelectorAll('#archive option').length > 1);
   await page.stable('#' + target);
   return target;
@@ -129,7 +152,7 @@ async function phoneLayout(page, tabBar) {
 
 // The judgements for one view of the app; `view` is the route that should be showing, `phase` the Home phase.
 async function judge(page, root, view, phase) {
-  const target = await settle(page, view);
+  const target = await settle(page, root, view, phase);
   const seen = await page.evaluate(read, target);
   const want = ROUTES[view], phone = page.width < 900, h1 = view === 'home' ? PHASES[phase][2] : want.h1;
   assert.deepEqual(seen.h1, [h1], `h1 is ${JSON.stringify(seen.h1)}, expected "${h1}"`);
@@ -137,9 +160,12 @@ async function judge(page, root, view, phase) {
   assert.equal(seen.title, title, `page title is "${seen.title}", expected "${title}"`);
   assert(seen.text > 60, `the view is nearly empty (${seen.text} characters)`);
   // The app falls back quietly when a published file cannot be used.
-  const overlay = fs.existsSync(path.join(root, 'data', 'espn-current.json'));
-  const fallback = seen.fallback.filter(t => overlay || !t.includes('forecast timestamp'));
-  assert.deepEqual(fallback, [], 'the status line says: ' + fallback[0]);
+  const season = json(root, 'season-2026.json'), inSeason = season.completedWeek < season.regularSeasonWeeks;
+  const status = absent(root).filter(o => o.status && (inSeason || !o.inSeasonOnly)).map(o => o.status);
+  const other = seen.fallback.find(t => !status.some(words => t.includes(words)));
+  assert(!other, 'the status line says: ' + other);
+  const lost = status.find(words => !seen.fallback.some(t => t.includes(words)));
+  assert(!lost, `the status line does not say "${lost}" although its data file is absent`);
   assert(!seen.source.includes('overlay unavailable or invalid'), 'the ESPN overlay was not applied');
 
   assert(phone ? seen.tabBar && !seen.topNav : seen.topNav && !seen.tabBar, `wrong main menu shown (top menu ${seen.topNav}, tab bar ${seen.tabBar})`);
@@ -186,41 +212,44 @@ const bracketGames = post => post.bracket.reduce((n, week) => n + week.games.len
 function expected(root, view, phase, focus) {
   const season = json(root, 'season-2026.json');
   const teams = season.teams.length, done = season.completedWeek, left = season.regularSeasonWeeks - done;
-  const overlay = fs.existsSync(path.join(root, 'data', 'espn-current.json')) ? json(root, 'espn-current.json') : null;
+  const overlay = present(root, 'espn-current.json') ? json(root, 'espn-current.json') : null;
+  const office = present(root, 'front-office.json'), odds = present(root, 'odds-history.json'), post = present(root, 'postseason-2026.json');
   const projections = overlay?.projectionWeeks?.[done + 1] ?? season.projections;
   const next = season.weeks[done]?.games ?? [];
   const mine = season.weeks.slice(done).flatMap(w => w.games).filter(g => g.a === focus || g.b === focus).length;
   const report = () => json(root, 'front-office.json').teams[focus];
   const table = (name, count) => [name + ' rows', rows(name), count];
+  if (FRONT.includes(view) && !office) return [['report line', '.fo-hero', 0]];
 
   if (view === 'home') {
     const favorites = season.teams.filter(t => t.id === 'dak' || t.id === 'got').length;   // the app's default favorites
-    const common = [['question links', '.question-link', 7], ['post-season lines', '#home-postseason p', null]];
-    const race = [table('Playoff race', teams), table('Favorite teams', favorites), ['odds readout', '.readout', 1]];
+    const common = [['question links', '.question-link', 7], post ? ['post-season lines', '#home-postseason p', null] : ['post-season panel', '#home-postseason', 0]];
+    const race = [table('Playoff race', teams), table('Favorite teams', favorites), ['odds readout', '.readout', odds ? 1 : 0]];
     if (phase === 'playoffs') return [...common, ...race, ['figures', '.mini-stats strong', 3], ['Front Office card', '.fo-card a', 3]];
     if (phase === 'season') {
       const playing = next.some(g => g.a === focus || g.b === focus);
       return [...common, ...race, ['figures', '.mini-stats strong', playing ? 7 : 3],
         ...(playing ? [['next opponent', '.matchup-head', 1]] : [['text', 'No remaining regular-season game']])];
     }
-    if (phase === 'draft') return [...common, ['figures', '.mini-stats strong', 3], ['roster depth lines', '.depth-list li', 3], ['Front Office card', '.fo-card a', 3]];
-    return [...common, ['figures', '.mini-stats strong', 6], ['links to more views', '.link-list li', 2]];
+    if (phase === 'draft') return [...common, ['figures', '.mini-stats strong', 3], ['roster depth lines', '.depth-list li', office ? 3 : 0], ['Front Office card', '.fo-card a', 3]];
+    return [...common, ['figures', '.mini-stats strong', office ? 6 : 3], ['links to more views', '.link-list li', 2]];
   }
   switch (view) {
-    case 'postseason': return [['sections', '.ps-body', 4], ['bracket games', '.bweek .game', bracketGames(json(root, 'postseason-2026.json'))]];
+    case 'postseason': return post ? [['sections', '.ps-body', 4], ['bracket games', '.bweek .game', bracketGames(json(root, 'postseason-2026.json'))]]
+      : [['post-season content', '.ps-content:not([hidden])', 0]];
     case 'overview': return [table('Projected playoff picture', teams), table('Expected-score standings', teams), ['first-round boxes', '.pv-bracket .pv-metric', 4],
       ...(left ? [['upcoming matchups', '.pv-weeks .pv-match', null]] : [['text', 'No upcoming matchups']])];
-    case 'trends': return [['chart lines', 'svg.odds-main-chart path, svg.odds-main-chart polyline', null], ['team choices', '#trend-teams .odds-team', teams],
+    case 'trends': return !odds ? [['odds chart', 'svg.odds-main-chart', 0]] : [['chart lines', 'svg.odds-main-chart path, svg.odds-main-chart polyline', null], ['team choices', '#trend-teams .odds-team', teams],
       ['selected poll rows', '.trend-inspector tbody tr', null], ['seeding matrix rows', 'table.odds-heat tbody tr', teams]];
-    case 'seeding': return [['team choices', '#trend-teams .odds-team', teams], ['seeding matrix rows', 'table.odds-heat tbody tr', teams],
+    case 'seeding': return !odds ? [['seeding matrix rows', 'table.odds-heat tbody tr', 0]] : [['team choices', '#trend-teams .odds-team', teams], ['seeding matrix rows', 'table.odds-heat tbody tr', teams],
       ['team outlook cards', '.odds-outlook-card', null], ['observations', '[data-seed-observation] option', null]];
     case 'impact': return overlay?.liveModel ? [table('Live scoring impact table', teams)] : [['text', 'Live scoring details are unavailable']];
     case 'scenario': return [table('Simulated standings for this scenario', teams), ['bracket games', '.wi-bgame', 4], ['team choices', '#watchTeam option', teams],
       ['game cards', '.wi-card', left * 6], ...(left ? [] : [['text', 'Regular season complete.']])];
     case 'team': {
-      const office = json(root, 'front-office.json');
-      const grade = office.completedWeek === done && office.teams[focus]?.reportCard;
-      return [['figures', '.pv-metric b', 9], ['seed columns', '.pv-col', teams], ...(grade ? [['grade card', '.fo-overview-grade', 1]] : [])];
+      const file = office ? json(root, 'front-office.json') : null;
+      const grade = file?.completedWeek === done && file.teams[focus]?.reportCard;
+      return [['figures', '.pv-metric b', 9], ['seed columns', '.pv-col', teams], ...(grade || !office ? [['grade card', '.fo-overview-grade', office ? 1 : 0]] : [])];
     }
     case 'schedule': return [['remaining games', '.pv-match', mine], ...(mine ? [] : [['text', 'Regular season complete.']])];
     case 'rooting': return left ? [['matchups', '.pv-row', next.length]] : [['text', 'No remaining games.']];
@@ -231,7 +260,7 @@ function expected(root, view, phase, focus) {
       const games = season.weeks[done - 1].games.length;
       return [['weeks', '#lgWeek option', season.weeks.length], ['games', '.pv-match', games], ['scores', '.pv-score', games * 2]];
     }
-    case 'managers': return [table('All league teams', teams), ['roster rows', '.mg-roster tbody tr', null]];
+    case 'managers': return [table('All league teams', teams), ['roster rows', '.mg-roster tbody tr', office ? null : 0]];
     case 'updates': return [['archive choices', '#archive option', json(root, 'history/index.json').length + 1], ['export button', '#exportData', 1],
       ...(overlay ? [table('ESPN forecast inputs', teams)] : []), ...(projections ? [table('Input assumptions', teams)] : [['text', 'No current lineup projections']])];
     case 'frontoffice': return [table('Overall grade components', null), table('Roster management breakdown', null), ['figures', '.fo-kpi strong', null], ['point sources', '.fo-source', null]];
@@ -300,7 +329,7 @@ function standings(season) {
 async function standingsNumbers(page, root) {
   const want = standings(json(root, 'season-2026.json'));
   await page.open('index.html#standings');
-  await settle(page, 'standings');
+  await settle(page, root, 'standings');
   const rows = await page.evaluate(() => {
     const table = [...document.querySelectorAll('#standings table')].find(t => t.querySelector('tbody tr'));
     const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
@@ -319,11 +348,11 @@ async function frontOfficeNumbers(page, root) {
   const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(office.generatedAt));
   const rest = ` · through Week ${office.completedWeek} · updated ${day}`;
   await page.open('index.html#foleague');
-  await settle(page, 'foleague');
+  await settle(page, root, 'foleague');
   const hero = () => page.evaluate(() => [...document.querySelectorAll('.fo-hero')].find(e => e.getClientRects().length)?.textContent.trim());
   assert.equal(await hero(), `All ${season.teams.length} teams${rest}`, `Leaderboard says "${await hero()}", expected "All ${season.teams.length} teams${rest}"`);
   await page.evaluate(() => { location.hash = '#frontoffice'; });
-  await settle(page, 'frontoffice');
+  await settle(page, root, 'frontoffice');
   const focus = await page.evaluate(() => document.getElementById('team-focus').value);
   const name = season.teams.find(t => t.id === focus)?.name;
   assert.equal(await hero(), name + rest, `Report card says "${await hero()}", expected "${name + rest}"`);
@@ -338,7 +367,7 @@ async function postseasonNumbers(page, root) {
   const name = t => data.teams[t]?.name || t;
   const num = x => typeof x !== 'number' || !Number.isFinite(x) ? '—' : x.toFixed(1).replace(/^-(0\.0)$/, '$1');
   await page.open('index.html#postseason', `localStorage.setItem('fffl-portal-v1', ${JSON.stringify(JSON.stringify({ focus: id }))})`);
-  await settle(page, 'postseason');
+  await settle(page, root, 'postseason');
   const seen = await page.evaluate(() => {
     const box = document.getElementById('postseason'), text = e => e.textContent.replace(/\s+/g, ' ').trim();
     const [week, lineup] = box.querySelectorAll('.ps-body');
@@ -375,11 +404,18 @@ async function postseasonNumbers(page, root) {
   roster.forEach((r, i) => assert.deepEqual(seen.roster[i], r, `roster row ${i + 1} is ${seen.roster[i].join(' / ')}, data/ gives ${r.join(' / ')}`));
 }
 
+// False without the file, or with one that has neither a bracket game nor a lineup this week. A broken file stays listed, and fails.
+function hasPostseasonNumbers(root) {
+  if (!present(root, 'postseason-2026.json')) return false;
+  try {
+    const post = json(root, 'postseason-2026.json');
+    return bracketGames(post) > 0 || (!post.final && post.currentWeek != null && Object.keys(post.lineups).length > 0);
+  } catch { return true; }
+}
+
 // ---------------- the list of checks ----------------
 export function buildChecks(root) {
   const suggested = suggestedPhase(json(root, 'season-2026.json'));
-  const post = json(root, 'postseason-2026.json');
-  const teamCount = Object.keys(post.teams).length, games = bracketGames(post);
   const checks = [];
   for (const [width, height] of SIZES) {
     const add = (name, run) => checks.push({ name: `${width} ${name}`, width, height, run });
@@ -389,7 +425,7 @@ export function buildChecks(root) {
     view('#no-such-view', 'index.html#no-such-view', 'home');
     for (const phase of Object.keys(PHASES)) add('home:' + phase, async page => {
       await page.open('index.html#home');
-      await settle(page, 'home');
+      await settle(page, root, 'home', suggested);
       await page.evaluate(p => document.getElementById('tab-' + p).click(), phase);
       await judge(page, root, 'home', phase);
     });
@@ -402,16 +438,23 @@ export function buildChecks(root) {
       await page.open('postseason.html');
       await page.poll('still shows Loading', () => !/Loading/.test(document.querySelector('main').innerText));
       await page.stable('main');
-      await noNotice(page, 'main');
-      await page.poll('no post-season data', () => document.getElementById('ps-content')?.hidden === false);
+      const notices = noticesFor(root, 'postseason.html');
+      await checkNotices(page, 'main', notices);
+      if (!notices.length) await page.poll('no post-season data', () => document.getElementById('ps-content')?.hidden === false);
       const seen = await page.evaluate(() => ({ h1: [...document.querySelectorAll('h1')].map(h => h.textContent.trim()), teams: document.querySelectorAll('#ps-picker option').length, games: document.querySelectorAll('#ps-bracket .game').length }));
       assert.deepEqual(seen.h1, ['FFFL post-season'], `h1 is ${JSON.stringify(seen.h1)}`);
-      assert(seen.teams === teamCount && seen.games === games && games > 0, `shows ${seen.teams} teams of ${teamCount} and ${seen.games} bracket games of ${games}`);
+      const post = present(root, 'postseason-2026.json') ? json(root, 'postseason-2026.json') : null;
+      const teams = post ? Object.keys(post.teams).length : 0, games = post ? bracketGames(post) : 0;
+      assert(seen.teams === teams && seen.games === games, `shows ${seen.teams} teams of ${teams} and ${seen.games} bracket games of ${games}`);
       if (width < 900) await phoneLayout(page, false);
     });
   }
   const [width, height] = SIZES[0];
-  for (const [name, run] of [['standings', standingsNumbers], ['frontoffice', frontOfficeNumbers], ['postseason', postseasonNumbers]]) {
+  // A number check is listed only when there is something to compare it with.
+  const numbers = [['standings', standingsNumbers]];
+  if (present(root, 'front-office.json')) numbers.push(['frontoffice', frontOfficeNumbers]);
+  if (hasPostseasonNumbers(root)) numbers.push(['postseason', postseasonNumbers]);
+  for (const [name, run] of numbers) {
     checks.push({ name: 'numbers ' + name, width, height, run: page => run(page, root) });
   }
   return checks;
