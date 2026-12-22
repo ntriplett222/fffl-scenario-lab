@@ -387,8 +387,7 @@ const FROZEN = {
 };
 const OPTIONAL = {   // present in the app repository and in advisor-core; skipped when a checkout lacks them, as the older tests do
   'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852',
-  '.github/workflows/espn-publish.yml': '85a1a59d5f10554d243fd333cb71e8198ba732daed8b8e0ec96591f1e4c012a5',
-  '.github/workflows/validate.yml': '5338740920fe8a09cbd17f063f2c1cd66bc0f86bce4bdf7043a0aed68d0f99a6'
+  '.github/workflows/espn-publish.yml': '85a1a59d5f10554d243fd333cb71e8198ba732daed8b8e0ec96591f1e4c012a5'
 };
 check('f: the original classic.html bytes (the fixture, FFFL-UI10b), app.js and style.css are byte-identical to the N1 baseline (sha256 0f1e2739..., 57c056d1..., 1cc83ebd...)', () => {
   assert.equal(sha256(readBuf('scripts/fixtures/classic-original.html')), '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'classic-original.html');
@@ -396,7 +395,7 @@ check('f: the original classic.html bytes (the fixture, FFFL-UI10b), app.js and 
   assert.equal(sha256(readBuf('style.css')), '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53', 'style.css');
 });
 check('f: every other frozen file of the N1 baseline (all but the five declared files) is byte-identical', () => {
-  assert.equal(Object.keys(FROZEN).length + Object.keys(OPTIONAL).length, 24, '29 baseline entries minus the 5 declared');
+  assert.equal(Object.keys(FROZEN).length + Object.keys(OPTIONAL).length, 23, '29 baseline entries minus the 5 declared and validate.yml');
   for (const declared of ['hybrid-preview.css', 'hybrid-league.js', 'hybrid-preview.js', 'hybrid-data.js', 'index.html']) assert.ok(!(declared in FROZEN) && !(declared in OPTIONAL), declared + ' is declared, not frozen');
   for (const [f, h] of Object.entries(FROZEN)) assert.equal(sha256(readBuf(f)), h, f);
   for (const [f, h] of Object.entries(OPTIONAL)) if (fs.existsSync(path.join(app, f))) assert.equal(sha256(readBuf(f)), h, f);

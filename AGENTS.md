@@ -5,11 +5,12 @@ publishes it; a Cloudflare Worker (its source is not in this repository) starts 
 
 ## Commands
 
-All tests, about 25 seconds. Run it from the repository root exactly as written. It prints failing files and one summary line
-(`PASS 40/40`); each test's full output is in `.test-output/<file>.log`.
+All tests, about 25 seconds, the same command GitHub runs on a pull request. It prints one line per test and then one summary
+line (`PASS 55/55` or `FAIL k of n`); each test's full output is in `.test-output/<file>.log` (self-tests:
+`<file>.self-test.log`). Add `--only <pattern>` to run the tests whose name contains the pattern.
 
 ```bash
-mkdir -p .test-output; ls scripts/validate.mjs scripts/test-*.mjs scripts/test-*.py scripts/*-test.py | xargs -P 4 -I{} sh -c 'f={}; case $f in *.py) r=python3;; *) r=node;; esac; PYTHONDONTWRITEBYTECODE=1 $r $f >.test-output/${f##*/}.log 2>&1 </dev/null && echo "ok $f" || echo "FAIL $f"' | awk '/^FAIL/{b++; print} {n++} END{if(b) print "FAIL " b " of " n; else print "PASS " n "/" n; exit b>0}'
+node scripts/run-tests.mjs --offline
 ```
 
 - Data check only: `node scripts/validate.mjs`

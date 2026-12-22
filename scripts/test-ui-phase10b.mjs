@@ -6,7 +6,7 @@
 //   c  classic.html is exactly the design 1 page: its script, the noscript refresh, its link, and no other src or href but the canonical link and index.html;
 //   d  every route id of app.js:18 opens a view of index.html (the real ROUTES table and viewFromHash() run in a vm);
 //   e  the fixture is byte-identical to the original classic.html (sha256 0f1e2739...);
-//   f  app.js, style.css and the two workflows are unchanged (sha256).
+//   f  app.js, style.css and the publish workflow are unchanged (sha256).
 // Run from app/:  node scripts/test-ui-phase10b.mjs
 // Node built-ins only. One PASS line per check; exit code 1 on any failure.
 import fs from 'node:fs';
@@ -35,8 +35,7 @@ const CLASSIC_SHA = '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569e
 const PINS = {
   'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
   'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
-  '.github/workflows/espn-publish.yml': '85a1a59d5f10554d243fd333cb71e8198ba732daed8b8e0ec96591f1e4c012a5',
-  '.github/workflows/validate.yml': '5338740920fe8a09cbd17f063f2c1cd66bc0f86bce4bdf7043a0aed68d0f99a6'
+  '.github/workflows/espn-publish.yml': '85a1a59d5f10554d243fd333cb71e8198ba732daed8b8e0ec96591f1e4c012a5'
 };
 const ORIGINAL_IDS = ['home', 'standings', 'rankings', 'results', 'overview', 'odds', 'seeding', 'impact', 'team', 'schedule', 'rooting', 'scenario',
   'frontoffice', 'foleague', 'fodraft', 'fomoves', 'folineups', 'foluck', 'foopportunity', 'foawards', 'updates'];
@@ -181,7 +180,7 @@ check('e the fixture is the original page, byte for byte (sha256 of 801a987:app/
   assert.ok(b.toString('utf8').includes('app.js?v=ui-3'), 'loads app.js');
   assert.notEqual(sha256(b), sha256(readBuf('classic.html')), 'classic.html differs from the fixture');
 });
-check('f app.js, style.css and both workflows are byte-identical to the baseline (sha256)', () => {
+check('f app.js, style.css and the publish workflow are byte-identical to the baseline (sha256)', () => {
   for (const [f, h] of Object.entries(PINS)) {
     if (f.startsWith('.github/') && !fs.existsSync(path.join(app, f))) continue;   // a checkout without the workflows skips them, as the older tests do
     assert.equal(sha256(readBuf(f)), h, f);

@@ -2,6 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(node scripts/validate.mjs)",
+      "Bash(node scripts/run-tests.mjs *)",
       "Bash(node scripts/test-*)",
       "Bash(python3 scripts/test-*)",
       "Bash(python3 scripts/*-test.py)",
