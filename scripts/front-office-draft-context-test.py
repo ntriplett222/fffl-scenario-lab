@@ -40,3 +40,13 @@ def run(module):
     ball.roster_codes[2,1,'X']=set()
     assert module.apply(deepcopy(base),bundle,ball,{},analytics)['teams'][team]['draft'][0]['availability']['missed']==[]
     print('PASS: draft injury context, both QBs out, bye, post-departure continuity, played override, and actual replacement')
+
+
+if __name__ == '__main__':
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location('draft_context', Path(__file__).with_name('front-office-draft-context.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    run(module)
