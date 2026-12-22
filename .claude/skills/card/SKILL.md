@@ -10,7 +10,8 @@ Work through these steps in order. The card's state lives in the issue, its bran
 resume it. "The rules file" is the repository's `AGENTS.md` or `CLAUDE.md`.
 
 1. **Find the card.**
-   - A number: `gh issue view <number> --comments`.
+   - A number: `gh issue view <number> --json number,title,state,labels,body,comments`. (With `--comments` instead, `gh` leaves
+     out the card's own text when its output is not a terminal.)
    - A description: write a draft issue (goal, scope, not in scope, checks, lane) and show it to the owner. Create the issue
      with `gh issue create`, labelled with its lane, only after they agree. Then continue with its number.
    - Nothing: list open issues labelled `ready` and ask which one.
