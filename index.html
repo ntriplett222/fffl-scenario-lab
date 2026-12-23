@@ -47,6 +47,8 @@
 <link rel="stylesheet" href="hybrid-preview.css">
 <!-- postseason.css (FFFL-PS3): every rule starts with .ps-page or .ps-view, so it only styles the Post-season view. -->
 <link rel="stylesheet" href="postseason.css">
+<!-- playout.css (card 45): every rule starts with #watch, so it only styles the Watch a matchup view. -->
+<link rel="stylesheet" href="playout.css">
 </head>
 <body>
 <a class="skip" id="skip-link" href="#workspace">Skip to Home content</a>
@@ -90,12 +92,12 @@
   <!-- Menu button (FFFL-03d): hidden at 1280 px and wider. Below that width, once hybrid-preview.js has started, it shows and the nav stays collapsed until it is opened. -->
   <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="shell-nav">Menu</button>
   <!-- Seven groups (UI2). Each item opens the first page of its group and is current on every page of it (data-views). -->
-  <nav class="shell-nav" aria-label="Scenario Lab views (Home; Playoffs: Playoff picture, Playoff Trends, Seeding and Live impact; What-If; Teams: Team outlook, Schedule &amp; paths and Rooting guide; League: Standings, Power rankings, Results and Managers; Front Office; Data &amp; Settings; all stay in this page)" id="shell-nav">
+  <nav class="shell-nav" aria-label="Scenario Lab views (Home; Playoffs: Playoff picture, Playoff Trends, Seeding and Live impact; What-If; Teams: Team outlook, Schedule &amp; paths and Rooting guide; League: Standings, Power rankings, Results, Watch and Managers; Front Office; Data &amp; Settings; all stay in this page)" id="shell-nav">
     <a href="index.html#home" id="nav-home" data-views="home" aria-current="page">Home</a>
     <a href="index.html#overview" id="nav-overview" data-views="overview trends seeding impact postseason">Playoffs</a>
     <a href="index.html#scenario" id="nav-scenario" data-views="scenario">What-If</a>
     <a href="index.html#team" id="nav-team" data-views="team schedule rooting">Teams</a>
-    <a href="index.html#standings" id="nav-standings" data-views="standings rankings results managers">League</a>
+    <a href="index.html#standings" id="nav-standings" data-views="standings rankings results watch managers">League</a>
     <a href="index.html#frontoffice" id="nav-frontoffice" data-views="frontoffice foleague fodraft fomoves folineups foluck foopportunity foawards">Front Office</a>
     <a href="index.html#updates" id="nav-updates" data-views="updates">Data</a>
   </nav>
@@ -164,6 +166,7 @@
       <a class="button" id="sub-standings" data-view="standings" href="index.html#standings">Standings</a>
       <a class="button" id="sub-rankings" data-view="rankings" href="index.html#rankings">Power rankings</a>
       <a class="button" id="sub-results" data-view="results" href="index.html#results">Results</a>
+      <a class="button" id="sub-watch" data-view="watch" href="index.html#watch">Watch</a>
       <a class="button" id="sub-managers" data-view="managers" href="index.html#managers">Managers</a>
     </nav>
     <div id="page-scenario" class="ported-view hidden">
@@ -213,6 +216,13 @@
         <div class="page-head-text"><h1 class="pv-title">Results</h1><p class="page-desc">Scores by week, and the matchups still to play.</p></div>
       </div>
       <div id="results" class="ported-body view"><p class="pv-small">Loading the published snapshot…</p></div>
+    </div>
+    <!-- Watch a matchup (card 45, hybrid-playout.js): reads data/lineups-2026.json when it first opens. -->
+    <div id="page-watch" class="ported-view hidden">
+      <div class="page-head">
+        <div class="page-head-text"><h1 class="pv-title">Watch a matchup</h1><p class="page-desc">One simulated week of a matchup, kickoff by kickoff.</p></div>
+      </div>
+      <div id="watch" class="pw-view"><p class="pv-small">Loading the published lineups…</p></div>
     </div>
     <!-- Managers (FFFL-04b, hybrid-managers.js). Preview-only route: the original had no Managers view. -->
     <div id="page-managers" class="ported-view hidden">
@@ -318,7 +328,7 @@
   <a class="tab" id="tb-home" href="index.html#home" data-views="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 11 12 3.8 20.5 11M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg><span>Home</span></a>
   <a class="tab" id="tb-overview" href="index.html#overview" data-views="overview trends seeding impact postseason"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h6v4H4zM4 15h6v4H4zM14 10h6v4h-6zM10 7h2v10h-2M12 12h2"/></svg><span>Playoffs</span></a>
   <a class="tab" id="tb-scenario" href="index.html#scenario" data-views="scenario"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>What-If</span></a>
-  <a class="tab" id="tb-standings" href="index.html#standings" data-views="standings rankings results managers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>League</span></a>
+  <a class="tab" id="tb-standings" href="index.html#standings" data-views="standings rankings results watch managers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>League</span></a>
   <button type="button" class="tab" id="tb-more" data-views="team schedule rooting frontoffice foleague fodraft fomoves folineups foluck foopportunity foawards updates" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span>More</span></button>
 </nav>
 <!-- Bundled offline copy (sets globalThis.FFFL_EMBEDDED); used only when the published JSON cannot be fetched. -->
@@ -348,6 +358,8 @@
 <script src="hybrid-frontoffice.js"></script>
 <!-- Post-season view (FFFL-PS3): exports FFFL_POSTSEASON (mount); it starts no page on its own here, because this page's body does not carry class ps-page. -->
 <script src="postseason.js"></script>
+<!-- Watch a matchup (card 45): exports FFFL_HYBRID_PLAYOUT (mount); needs the engine and the number rules above. -->
+<script src="hybrid-playout.js"></script>
 <script src="hybrid-preview.js"></script>
 </body>
 </html>

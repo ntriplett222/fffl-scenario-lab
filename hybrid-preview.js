@@ -50,7 +50,7 @@
   };
   var st = { season: null, input: null, source: 'unavailable', espn: null, odds: null, fo: null, standings: null };
   var ui = { phase: 'playoffs', team: null, width: 'wide', size: 100, userPhase: false, suggested: ['playoffs', ''], view: 'home' };
-  var trendsMounted = false, ported = null, league = null, front = null, managers = null, impact = null, dataView = null, postseason = null;
+  var trendsMounted = false, ported = null, league = null, front = null, managers = null, impact = null, dataView = null, postseason = null, playout = null;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -849,7 +849,7 @@
   // ---- views: Home (default), Playoff Trends, What-If and the team views -------------------------------------
   // Route ids are the original app's (app.js:18). #odds is the original's id for Trends; any id not listed here shows Home.
   var ROUTES = { home: 'home', trends: 'trends', odds: 'trends', scenario: 'scenario', team: 'team', schedule: 'schedule', rooting: 'rooting',
-    overview: 'overview', standings: 'standings', rankings: 'rankings', results: 'results',
+    overview: 'overview', standings: 'standings', rankings: 'rankings', results: 'results', watch: 'watch',
     frontoffice: 'frontoffice', foleague: 'foleague', fodraft: 'fodraft', fomoves: 'fomoves', folineups: 'folineups', foluck: 'foluck',
     foopportunity: 'foopportunity', foawards: 'foawards', managers: 'managers',   // managers: preview-only (FFFL-04b)
     seeding: 'seeding', impact: 'impact',   // FFFL-03c: Seeding (the tracker in seeding mode) and Live impact (hybrid-impact.js)
@@ -858,6 +858,7 @@
   var PORTED = ['scenario', 'team', 'schedule', 'rooting'];            // rendered by hybrid-scenario.js
   var LEAGUE = ['overview', 'standings', 'rankings', 'results'];       // rendered by hybrid-league.js (FFFL-03b)
   var FRONT = ['frontoffice', 'foleague', 'fodraft', 'fomoves', 'folineups', 'foluck', 'foopportunity', 'foawards']; // rendered by front-office.js (FFFL-04a), original order (app.js:18)
+  var WATCH = ['watch'];                                               // rendered by hybrid-playout.js (card 45), inside #ported-page
   var MANAGERS = ['managers'];                                         // rendered by hybrid-managers.js (FFFL-04b), inside #ported-page
   var IMPACT = ['impact'];                                             // rendered by hybrid-impact.js (FFFL-03c), inside #ported-page
   var UPDATES = ['updates'];                                           // rendered by hybrid-data.js (FFFL-03d), inside #ported-page
@@ -876,6 +877,7 @@
     standings: { title: 'Standings · FFFL Scenario Lab', skip: 'Skip to Standings content', target: 'ported-page', label: 'Standings content' },
     rankings: { title: 'Power rankings · FFFL Scenario Lab', skip: 'Skip to Power rankings content', target: 'ported-page', label: 'Power rankings content' },
     results: { title: 'Results · FFFL Scenario Lab', skip: 'Skip to Results content', target: 'ported-page', label: 'Results content' },
+    watch: { title: 'Watch a matchup · FFFL Scenario Lab', skip: 'Skip to Watch a matchup content', target: 'ported-page', label: 'Watch a matchup content' },
     managers: { title: 'Managers · FFFL Scenario Lab', skip: 'Skip to Managers content', target: 'ported-page', label: 'Managers content' },
     updates: { title: 'Data & Settings · FFFL Scenario Lab', skip: 'Skip to Data & Settings content', target: 'ported-page', label: 'Data & Settings content' },
     postseason: { title: 'Post-season · FFFL Scenario Lab', skip: 'Skip to Post-season content', target: 'ported-page', label: 'Post-season content' },
@@ -905,7 +907,7 @@
     if (d) d.close();
   }
   function showView(v) {
-    var onTrends = v === 'trends' || v === 'seeding', onPorted = PORTED.indexOf(v) >= 0, onLeague = LEAGUE.indexOf(v) >= 0, onManagers = MANAGERS.indexOf(v) >= 0, onImpact = IMPACT.indexOf(v) >= 0, onData = UPDATES.indexOf(v) >= 0, onPost = POSTSEASON.indexOf(v) >= 0, onShell = onPorted || onLeague || onManagers || onImpact || onData || onPost, onFront = FRONT.indexOf(v) >= 0, skip = $('skip-link'), page = PAGE[v];
+    var onTrends = v === 'trends' || v === 'seeding', onPorted = PORTED.indexOf(v) >= 0, onLeague = LEAGUE.indexOf(v) >= 0, onManagers = MANAGERS.indexOf(v) >= 0, onWatch = WATCH.indexOf(v) >= 0, onImpact = IMPACT.indexOf(v) >= 0, onData = UPDATES.indexOf(v) >= 0, onPost = POSTSEASON.indexOf(v) >= 0, onShell = onPorted || onLeague || onManagers || onImpact || onData || onPost || onWatch, onFront = FRONT.indexOf(v) >= 0, skip = $('skip-link'), page = PAGE[v];
     if (!onTrends || v === 'seeding') closeTrendsDialog();   // the Expand chart dialog belongs to Trends: closed when leaving it and when entering Seeding
     ui.view = v;
     // Un-hide before activating: the tracker sizes its chart from the container's width.
@@ -914,7 +916,7 @@
     $('trends-page').classList.toggle('hidden', !onTrends);
     $('trends-view').classList.toggle('hidden', !onTrends); // the tracker's 60 s refresh and Expand chart check this class
     $('ported-page').classList.toggle('hidden', !onShell);
-    PORTED.concat(LEAGUE, MANAGERS, IMPACT, UPDATES).forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });
+    PORTED.concat(LEAGUE, WATCH, MANAGERS, IMPACT, UPDATES).forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });
     $('teams-subnav').classList.toggle('hidden', !(v === 'team' || v === 'schedule' || v === 'rooting'));
     POSTSEASON.forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });   // FFFL-PS3: Post-season is the fifth view inside #ported-page
     $('playoffs-subnav').classList.toggle('hidden', !(v === 'overview' || v === 'trends' || v === 'seeding' || v === 'impact' || v === 'postseason'));   // choice A: on all five Playoffs views (it sits outside both pages)
@@ -922,7 +924,7 @@
     if (onTrends) $('trends-title').textContent = v === 'seeding' ? 'Seeding' : 'Playoff Trends';   // the page's one h1 (outside #trends-view, which the tracker rewrites)
     // The description of the one Trends page header follows the mode as well.
     if (onTrends) $('trends-desc').textContent = v === 'seeding' ? 'Seed-by-seed odds for all 12 teams.' : 'Playoff odds over time from every published poll.';
-    $('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results' || v === 'managers'));   // UI2: Managers is the fourth League page
+    $('league-subnav').classList.toggle('hidden', !(v === 'standings' || v === 'rankings' || v === 'results' || v === 'watch' || v === 'managers'));   // UI2: Managers is the fourth League page
     $('fo-page').classList.toggle('hidden', !onFront);   // the Front Office page sits outside #ported-page; its own sub-navigation (#subnav) is always visible inside it
     FRONT.forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });
     if (onShell) $('ported-page').setAttribute('aria-label', page.label);
@@ -946,6 +948,7 @@
     if (onManagers && managers) managers.open(); // computes the shared baseline if no other view has; fetches data/front-office.json once per input
     if (onImpact && impact) impact.open();   // the only view that computes the extra pregame comparison forecast, once per input (without liveModel it computes nothing)
     if (onData && dataView) dataView.open(); // Data & Settings computes nothing: it prints the shared input and reads data/history/index.json once
+    if (playout) { if (onWatch) playout.open(); else playout.leave(); }   // card 45: leaving stops its animation, timers and sound
     if (onPost && postseason) postseason.open(); // FFFL-PS3: builds the view once and fetches data/postseason-2026.json (at most every 5 minutes); it never starts a forecast
     if (onFront && front) openFront(v);     // Front Office never starts a forecast; the module fetches and validates data/front-office.json itself
   }
@@ -1128,6 +1131,18 @@
     if (ui.view === 'postseason') postseason.open();
     postseason.load().then(function () { renderPhase(); });
   }
+  // Card 45: hand the Watch a matchup container to hybrid-playout.js. It reads data/lineups-2026.json when the view first opens; the snapshot only supplies team names.
+  function mountPlayout() {
+    var P = globalThis.FFFL_HYBRID_PLAYOUT, box = $('watch');
+    if (playout || !box) return;
+    if (!P || !P.mount || !globalThis.FFFL || !globalThis.FFFL_FORMAT) {
+      box.textContent = '';
+      add(box, p('The Watch module (engine.js, number-format.js and hybrid-playout.js) could not be loaded. Reload the page to try again.'));
+      return;
+    }
+    playout = P.mount({ container: box, getSeason: function () { return st.season; }, getFocus: function () { return ui.team; } });
+    if (ui.view === 'watch') playout.open();
+  }
   function dataMessage(text) {
     var box = $('updates'), s = el('section', 'panel hybrid-card pv-panel');
     box.textContent = '';
@@ -1309,7 +1324,7 @@
   var SHORT_LABELS = {
     'sub-overview': 'Picture', 'sub-trends': 'Trends', 'sub-seeding': 'Seeding', 'sub-impact': 'Live',
     'sub-team': 'Outlook', 'sub-schedule': 'Schedule', 'sub-rooting': 'Rooting',
-    'sub-standings': 'Standings', 'sub-rankings': 'Rankings', 'sub-results': 'Results', 'sub-managers': 'Managers',
+    'sub-standings': 'Standings', 'sub-rankings': 'Rankings', 'sub-results': 'Results', 'sub-watch': 'Watch', 'sub-managers': 'Managers',
     'tab-playoffs': 'Race', 'tab-season': 'Season', 'tab-draft': 'Draft', 'tab-review': 'Review'
   };
   var sh = { root: null, panel: null, title: null, list: null, done: null, opener: null };   // the one sheet; opener is set while it is open
@@ -2322,10 +2337,11 @@
       mountPorted();
       mountLeague();
       mountManagers();
+      mountPlayout();
       mountImpact();
       mountData();
       if (postseason) postseason.focusChanged(ui.team);   // FFFL-PS3: the selected team is known now
-    }).catch(function () { ui.loading = false; renderFreshness(); renderTeamButton(); renderPhase(); mountTrends(); mountFront(); mountPorted(); mountLeague(); mountManagers(); mountImpact(); mountData(); });
+    }).catch(function () { ui.loading = false; renderFreshness(); renderTeamButton(); renderPhase(); mountTrends(); mountFront(); mountPorted(); mountLeague(); mountManagers(); mountPlayout(); mountImpact(); mountData(); });
   }
   init();
 

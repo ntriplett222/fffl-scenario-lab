@@ -82,7 +82,8 @@ check('the publish allowlist has the cp lines for the pages, the hybrid scripts 
   for (const f of ['data/season-2026.json', 'data/embedded.js', 'data/history/index.json', 'data/history/week-12.json', 'data/front-office.json']) assert.ok(isAllowed(f), f);
   for (const bad of ['data/data/embedded.js', 'data/history/data/history/index.json']) assert.equal(allow.includes(bad), false, 'destination folder doubled: ' + bad);
   for (const f of ['index.html', 'classic.html', 'hybrid-preview.css', 'hybrid-preview.js', 'hybrid-scenario.js', 'hybrid-league.js', 'hybrid-frontoffice.js',
-    'hybrid-managers.js', 'hybrid-impact.js', 'hybrid-data.js']) assert.ok(isAllowed(f), f);
+    'hybrid-managers.js', 'hybrid-impact.js', 'hybrid-data.js',
+    'hybrid-playout.js', 'playout.css']) assert.ok(isAllowed(f), f);
 });
 for (const [name, html] of [['index.html', index], ['classic-original.html (fixture)', classic]]) {
   check(name + ': every script and stylesheet it loads is on the allowlist and exists', () => {
@@ -157,10 +158,10 @@ check('no "hybrid preview" or preview tag in the page: title, markup, noscript t
   assert.equal(/preview-tag/.test(resolveTokens(read('hybrid-preview.css'))), false, 'tag CSS');
   assert.ok(/<noscript>[\s\S]*?<\/noscript>/.test(visible) && !/preview/i.test(visible.match(/<noscript>[\s\S]*?<\/noscript>/)[0]), 'noscript text');
 });
-check('page titles are "<view> · FFFL Scenario Lab" for all 23 pages; no "hybrid preview" in any string of the scripts', () => {
+check('page titles are "<view> · FFFL Scenario Lab" for all 24 pages; no "hybrid preview" in any string of the scripts', () => {
   const PAGE = js.slice(js.indexOf('var PAGE = {'), js.indexOf('function viewFromHash'));
   const titles = [...PAGE.matchAll(/title: '([^']*)'/g)].map(m => m[1]);
-  assert.equal(titles.length, 23);
+  assert.equal(titles.length, 24);
   for (const t of titles) assert.ok(t === 'FFFL Scenario Lab' || /^[^·]+ · FFFL Scenario Lab$/.test(t), t);
   assert.equal(titles.filter(t => t === 'FFFL Scenario Lab').length, 1, 'only Home has the bare name');
   for (const f of hybridJs) assert.equal(/hybrid preview/i.test(code(read(f))), false, f);

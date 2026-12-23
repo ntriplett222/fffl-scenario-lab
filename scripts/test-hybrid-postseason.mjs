@@ -132,8 +132,8 @@ await check('links: postseason.css after hybrid-preview.css, postseason.js after
 });
 await check('showView and wiring in hybrid-preview.js: onPost shows the page and opens the view; the pinned PORTED.concat line is unchanged; mountPostseason is called once (in init); changeTeam tells the view', () => {
   const sv = js.slice(js.indexOf('function showView(v) {'), js.indexOf('function wireViews('));
-  assert.ok(sv.includes("onPost = POSTSEASON.indexOf(v) >= 0") && sv.includes('onImpact || onData || onPost'), 'onPost joins onShell');
-  assert.ok(sv.includes("PORTED.concat(LEAGUE, MANAGERS, IMPACT, UPDATES).forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });"), 'the existing toggle line is unchanged');
+  assert.ok(sv.includes("onPost = POSTSEASON.indexOf(v) >= 0") && sv.includes('onImpact || onData || onPost || onWatch'), 'onPost joins onShell');
+  assert.ok(sv.includes("PORTED.concat(LEAGUE, WATCH, MANAGERS, IMPACT, UPDATES).forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });"), 'the existing toggle line is unchanged');
   assert.ok(sv.includes("POSTSEASON.forEach(function (id) { $('page-' + id).classList.toggle('hidden', id !== v); });"), 'the page toggle for postseason');
   assert.ok(sv.includes('if (onPost && postseason) postseason.open();'), 'open on entry');
   assert.equal((js.match(/mountPostseason\(\)/g) || []).length, 2, 'the definition and one call');

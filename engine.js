@@ -73,7 +73,7 @@ function forecast(d,overrides={},runs=20000,seed){const used=seed??defaultSeed(d
 // A side is 0 (team A, the first one asked for) or 1 (team B). A player is {side, index into sim.lineups[side]}. Chances are percentages (0-100).
 // A player's spread is the standard deviation of his points as a share of his projection, one value per position.
 // The fallbacks are rounded from the 2026 season and are used for a position with fewer than MIN_PLAYER_WEEKS finished player-weeks.
-const FALLBACK_SPREAD={QB:.50,RB:.65,WR:.75,TE:.75,K:.50,'D/ST':.80}, MIN_PLAYER_WEEKS=30;
+const FALLBACK_SPREAD={QB:.50,RB:.60,WR:.70,TE:.70,K:.50,'D/ST':.80}, MIN_PLAYER_WEEKS=30;
 function positionSpreads(lineups,{excludeWeek}={}){
  const sums=Object.fromEntries(Object.keys(FALLBACK_SPREAD).map(p=>[p,{n:0,error:0,size:0}]));
  for(const [week,w] of Object.entries(lineups?.weeks??{})){

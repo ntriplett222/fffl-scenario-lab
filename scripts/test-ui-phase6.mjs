@@ -464,7 +464,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     /* FFFL-UI10b: classic.html is a redirect now; the original's bytes (same sha256) are the fixture */ 'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
     'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53', /* T1 re-pins metric-help.js (old pin df0efa62) */ 'metric-help.js': '13af2e0af0ab50f2a25a340525beca765af6ccb276a5fc2de5a466dd97247ab1',
     'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85', /* UI9a re-pins front-office, odds-tracker, league, data and managers (old pins 47eb7267, 6a042005, 78f64e06, 80419aba, 633b5d02); T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15',
-    'engine.js': '4151941b53a51531632fd102a2b70f569fa456faa8bae71a6ccc040aa719f11f', 'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01',   // card 44 re-pin (old pin ac40297e); card 45 re-pin (old pin 8a300547)
+    'engine.js': '42c069f8a20fd9267dd21eda63e3156730ad24fdc8d8eb6edf10e628cc5ad2e7', 'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01',   // card 44 re-pin (old pin ac40297e); card 45 re-pin (old pin 8a300547)
     'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
     'odds-tracker.js': '5b1e56d089e9269f0f50bc68e6af3d75a6f13784e35ad59703a98e4f9be9ba20', 'hybrid-league.js': '33ae01384e973a6236719c25b419e45585077473199c8435e7bc584a9968aa39',   // UI8c re-pins front-office, odds-tracker, league, scenario, impact, data and managers (old pins 4b063e8d, b730d92e, bdcd9477, 12c9701d, 4f3dad1a, 70818461, b9705c71). UI8b 3, 4 re-pin league, scenario, impact, data and managers (old pins eae0086f, 0ec25c92, 8ee9e7c9, bef4d9fa, 20f68077); card 44 re-pins (old pins 1088531c, 0e749760)
     'hybrid-scenario.js': '08eda7f072952691fb0cf675aed82cdbcfe1fd51eeedeb84cd189d2a31b2aa7d', 'hybrid-impact.js': 'ede06b4d266e323e4636bb6466cf9c14f59e64c63bec10a4d3cf8d3b1ff36947',   // card 44 re-pins (old pins ef606718, feb1693f)
@@ -475,7 +475,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
   for (const [f, h] of Object.entries(H)) assert.equal(sha256(readBuf(f)), h, f);
   assert.equal(Object.keys(H).length, 17);
   if (fs.existsSync(path.join(app, 'README.md'))) assert.equal(sha256(readBuf('README.md')), 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852', 'README.md');
-  assert.deepEqual(fs.readdirSync(app).filter(f => /^hybrid-.*\.js$/.test(f)).sort(), ['hybrid-data.js', 'hybrid-frontoffice.js', 'hybrid-impact.js', 'hybrid-league.js', 'hybrid-managers.js', 'hybrid-preview.js', 'hybrid-scenario.js']);
+  assert.deepEqual(fs.readdirSync(app).filter(f => /^hybrid-.*\.js$/.test(f)).sort(), ['hybrid-data.js', 'hybrid-frontoffice.js', 'hybrid-impact.js', 'hybrid-league.js', 'hybrid-managers.js', 'hybrid-playout.js', 'hybrid-preview.js', 'hybrid-scenario.js']);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

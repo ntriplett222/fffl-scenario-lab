@@ -42,7 +42,7 @@ check('spread: hand calculation, finished weeks only, projection above 0 and num
   close(s.RB.spread, Math.sqrt(30 * 25 / (60 * 100)), 1e-12, 'RB');
   assert.equal(s.RB.playerWeeks, 60);
   assert.equal(s.RB.source, 'calculated');
-  assert.deepEqual(s.WR, { spread: .75, playerWeeks: 29, source: 'fallback' });
+  assert.deepEqual(s.WR, { spread: .70, playerWeeks: 29, source: 'fallback' });
 });
 check('spread: a left-out week is not used', () => {
   close(F.positionSpreads(spreadData, { excludeWeek: 2 }).RB.spread, .5, 1e-12, 'RB without week 2');
@@ -51,7 +51,7 @@ check('spread: a left-out week is not used', () => {
 check('spread: no lineups object gives every fallback', () => {
   for (const none of [undefined, null]) {
     const s = F.positionSpreads(none);
-    assert.deepEqual(Object.fromEntries(Object.entries(s).map(([p, x]) => [p, x.spread])), { QB: .5, RB: .65, WR: .75, TE: .75, K: .5, 'D/ST': .8 });
+    assert.deepEqual(Object.fromEntries(Object.entries(s).map(([p, x]) => [p, x.spread])), { QB: .5, RB: .6, WR: .7, TE: .7, K: .5, 'D/ST': .8 });
     assert.ok(Object.values(s).every(x => x.source === 'fallback' && x.playerWeeks === 0));
   }
 });
