@@ -305,7 +305,7 @@ check('d: each row reads [team (+ " (focus)" on the focus row), record, seed, pl
   }
   assert.equal(rows.filter(r => r.has('focused')).length, 1);
   assert.equal(cell(rows.find(r => cell(r, 0).startsWith('Team 1 ') || cell(r, 0) === 'Team 1'), 3), '100%');
-  assert.equal(cell(rows.find(r => cell(r, 0).startsWith('Team 12')), 3), '6.5%');
+  assert.equal(cell(rows.find(r => cell(r, 0).startsWith('Team 12')), 3), '7%');
 });
 check('d: the team cell is a button (class fav-team, type button, data-fav-team = id), never a link; the card has no link at all', () => {
   const env = favSetup(), card = cardOf(env.build('playoffs'), 'Favorite teams');
@@ -324,7 +324,7 @@ check('d: with odds the playoff % is the latest poll\'s, "—" for a team with n
   const withOdds = favSetup(), c1 = cardOf(withOdds.build('playoffs'), 'Favorite teams');
   assert.equal(cap(c1), CAP + '; Playoff % from the latest published poll (week 2).');
   const skip = favSetup({ odds: mkOdds('t3') }), c2 = cardOf(skip.build('playoffs'), 'Favorite teams'), r2 = bodyRows(c2);
-  assert.deepEqual(r2.map(r => cell(r, 3)), ['100%', '—', '6.5%'], 't3 has no odds row');
+  assert.deepEqual(r2.map(r => cell(r, 3)), ['100%', '—', '7%'], 't3 has no odds row');
   assert.equal(cap(c2), CAP + '; Playoff % from the latest published poll (week 2).');
   const none = favSetup({ odds: null }), c3 = cardOf(none.build('playoffs'), 'Favorite teams');
   assert.deepEqual(bodyRows(c3).map(r => cell(r, 3)), ['—', '—', '—']);

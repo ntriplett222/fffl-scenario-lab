@@ -75,6 +75,15 @@ function pctText(x) {   // UI8c R1: 1 decimal; exact 0 and 100 are bare; a value
   if (t === '100.0') return '>99.9%';
   return t + '%';
 }
+// R7 (card 44): the rounding of a simulated chance, written out independently (runs: how many it was counted over).
+function chanceText(x, runs = 20000) {
+  if (x == null || x === 0 || x === 100) return pctText(x);
+  const two = 200 * Math.sqrt(x / 100 * (1 - x / 100) / runs);
+  if (x < 1 || x > 99) return two <= 0.2 + 1e-9 ? pctText(x) : x < 1 ? '<1%' : '>99%';
+  return Math.round(x) + '%' + (two <= 1 + 1e-9 ? '' : ' ± ' + Math.ceil(two - 1e-9));
+}
+// R8 (card 44): a change smaller than two standard errors of the difference of two runs is noise; an exact zero is not.
+function noiseOf(a, b, runs = 20000) { const v = x => x / 100 * (1 - x / 100) / runs; return Math.abs(a - b) > 1e-9 && Math.abs(a - b) < 200 * Math.sqrt(v(a) + v(b)); }
 // UI8c R4 with pp: the sign comes from the ROUNDED text; a rounded zero has no sign; a negative uses U+2212
 function ppText(d) {
   const t = d.toFixed(1), r = Number(t);
@@ -83,6 +92,7 @@ function ppText(d) {
 // UI8c correction round (attempt 2), R4: the up/down class also comes from the rounded value; a change that shows 0.0 pp has no class
 function clsText(d) { const r = Number(d.toFixed(1)); return r > 0 ? 'up' : r < 0 ? 'down' : ''; }
 const cellPct = x => escHtml(pctText(x));
+const cellOdds = x => escHtml(chanceText(x));
 const one = x => Number(x).toFixed(1);
 
 // Rows the way app.js:17 builds them, from the reference forecasts and the raw states; the sort is spelled out with an explicit index tie-break.
@@ -95,8 +105,8 @@ function expectedRows(ref, refCmp, states, names) {
         id: t.id, name: names[t.id], state: s.state + ' · ' + s.counts.final + '/' + s.starterCount + ' done',
         earned: s.score == null ? '—' : one(s.score), espnFinish: s.projected == null ? '—' : one(s.projected),
         weight: s.remainingFraction == null ? '—' : cellPct(s.remainingFraction * 100),
-        pregame: cellPct(p.play), live: cellPct(t.play), diff,
-        impact: ppText(diff), cls: clsText(diff)
+        pregame: cellOdds(p.play), live: cellOdds(t.play), diff,
+        impact: ppText(diff), noise: noiseOf(t.play, p.play), cls: noiseOf(t.play, p.play) ? 'noise' : clsText(diff)
       }
     };
   });
@@ -192,11 +202,11 @@ for (const j of jobs) {
       assert.equal(r.espnFinish, s.projected == null ? '—' : one(s.projected), 'ESPN finish ' + tag);
       assert.equal(r.weight, s.remainingFraction == null ? '—' : cellPct(s.remainingFraction * 100), 'weight ' + tag);
       const pre = j.refCmp.teams.find(x => x.id === r.id).play, live = j.ref.teams.find(x => x.id === r.id).play;
-      assert.equal(r.pregame, cellPct(pre), 'pregame ' + tag);
-      assert.equal(r.live, cellPct(live), 'live ' + tag);
+      assert.equal(r.pregame, cellOdds(pre), 'pregame ' + tag);
+      assert.equal(r.live, cellOdds(live), 'live ' + tag);
       assert.equal(r.diff, live - pre, 'diff ' + tag);
       assert.equal(r.impact, ppText(live - pre), 'impact ' + tag);
-      assert.equal(r.cls, clsText(live - pre), 'class ' + tag);
+      assert.equal(r.cls, noiseOf(live, pre) ? 'noise' : clsText(live - pre), 'class ' + tag);
       assert.ok(/^(\+|−)?\d+\.\d pp$/.test(r.impact), 'impact shape ' + tag);
     });
   });
@@ -254,16 +264,16 @@ check('impactModel cell rules on crafted inputs: dashes, tiny and exact percenta
         d: st('live', 10.04, 0, 0.0004, 1, 8), e: st('unavailable', null, null, null, 0, 9)
       } }
     },
-    base: { teams: [{ id: 'a', play: 60 }, { id: 'b', play: 40 }, { id: 'c', play: 100 }, { id: 'd', play: 0.04 }, { id: 'e', play: 20 }] }
+    base: { runs: 20000, teams: [{ id: 'a', play: 60 }, { id: 'b', play: 40 }, { id: 'c', play: 100 }, { id: 'd', play: 0.04 }, { id: 'e', play: 20 }] }
   };
-  const compare = { teams: [{ id: 'e', play: 20.03 }, { id: 'd', play: 0.04 }, { id: 'c', play: 100 }, { id: 'b', play: 42.5 }, { id: 'a', play: 57.5 }] };
+  const compare = { runs: 20000, teams: [{ id: 'e', play: 20.03 }, { id: 'd', play: 0.04 }, { id: 'c', play: 100 }, { id: 'b', play: 42.5 }, { id: 'a', play: 57.5 }] };
   const rows = I.impactModel(m, compare);
   const want = [
-    { id: 'a', name: 'A <b>', state: 'live · 2/9 done', earned: '50.0', espnFinish: '101.3', weight: '50.0%', pregame: '57.5%', live: '60.0%', diff: 2.5, impact: '+2.5 pp', cls: 'up' },
-    { id: 'b', name: 'B', state: 'pregame · 0/9 done', earned: '—', espnFinish: '—', weight: '—', pregame: '42.5%', live: '40.0%', diff: -2.5, impact: '−2.5 pp', cls: 'down' },
-    { id: 'e', name: 'E', state: 'unavailable · 0/9 done', earned: '—', espnFinish: '—', weight: '—', pregame: '20.0%', live: '20.0%', diff: 20 - 20.03, impact: '0.0 pp', cls: '' },
-    { id: 'c', name: 'C', state: 'locked · 9/9 done', earned: '99.0', espnFinish: '99.0', weight: '0%', pregame: '100%', live: '100%', diff: 0, impact: '0.0 pp', cls: '' },
-    { id: 'd', name: 'D', state: 'live · 1/8 done', earned: '10.0', espnFinish: '0.0', weight: '&lt;0.1%', pregame: '&lt;0.1%', live: '&lt;0.1%', diff: 0, impact: '0.0 pp', cls: '' }
+    { id: 'a', name: 'A <b>', state: 'live · 2/9 done', earned: '50.0', espnFinish: '101.3', weight: '50.0%', pregame: '58%', live: '60%', diff: 2.5, impact: '+2.5 pp', noise: false, cls: 'up' },
+    { id: 'b', name: 'B', state: 'pregame · 0/9 done', earned: '—', espnFinish: '—', weight: '—', pregame: '43%', live: '40%', diff: -2.5, impact: '−2.5 pp', noise: false, cls: 'down' },
+    { id: 'e', name: 'E', state: 'unavailable · 0/9 done', earned: '—', espnFinish: '—', weight: '—', pregame: '20%', live: '20%', diff: 20 - 20.03, impact: '0.0 pp', noise: true, cls: 'noise' },
+    { id: 'c', name: 'C', state: 'locked · 9/9 done', earned: '99.0', espnFinish: '99.0', weight: '0%', pregame: '100%', live: '100%', diff: 0, impact: '0.0 pp', noise: false, cls: '' },
+    { id: 'd', name: 'D', state: 'live · 1/8 done', earned: '10.0', espnFinish: '0.0', weight: '&lt;0.1%', pregame: '&lt;0.1%', live: '&lt;0.1%', diff: 0, impact: '0.0 pp', noise: false, cls: '' }
   ];
   assert.deepStrictEqual(plain(rows), plain(want));
 });

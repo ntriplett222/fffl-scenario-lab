@@ -1,8 +1,9 @@
 // Headless browser checks: node tests/browser/run.mjs [--root <folder>] [--only <pattern>]
-// Serves the files the live site has, starts the installed Chromium and runs the checks in checks.mjs, four at a time. Node built-ins only.
+// Serves the files the live site has (a check with prepare() gets its own copy of the app in the system's temporary folder), starts the installed Chromium and runs the checks in checks.mjs, four at a time. Node built-ins only.
 // Prints one line per check and a summary line. Exit 0: all passed; 1: a check failed; 2: nothing could be run.
 // CHROMIUM=<path> picks the browser. Details of failures are in .test-output/browser/results.txt.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -232,12 +233,24 @@ async function openPage(browser, { base, width, height, allowed404 }) {
 }
 
 // Resolves to [] on success, or to the reasons for the failure.
-async function runCheck(browser, site, check) {
+// A copy of the checked folder in the system's temporary folder, changed by the check's prepare(), with its own server. The checked folder is only read.
+const copies = [];
+const removeCopies = () => copies.splice(0).forEach(c => { c.server?.close(); c.server?.closeAllConnections(); fs.rmSync(c.dir, { recursive: true, force: true }); });
+async function ownSite(root, prepare) {
+  const copy = { dir: fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'fffl-copy-'))) };
+  copies.push(copy);
+  fs.cpSync(root, copy.dir, { recursive: true, filter: f => !['.git', '.test-output', 'node_modules'].includes(path.basename(f)) });
+  prepare(copy.dir);
+  copy.server = await serve(copy.dir, published(copy.dir));
+  return { dir: copy.dir, base: `http://127.0.0.1:${copy.server.address().port}/` };
+}
+
+async function runCheck(browser, site, check, dir) {
   let page = null, timer, late = false;
   const work = (async () => {
     page = await openPage(browser, { ...site, width: check.width, height: check.height });
     if (late) { await page.close(); return []; }
-    await check.run(page);
+    await check.run(page, dir);
     await sleep(100);   // let errors that are still on their way arrive
     return [];
   })().catch(e => [e.message.split('\n')[0]]);
@@ -260,6 +273,7 @@ async function main() {
 
   for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(signal, () => { cleanUp(); process.exit(code); });
   process.on('exit', cleanUp);
+  process.on('exit', removeCopies);
   fs.mkdirSync(OUT, { recursive: true });
   const details = path.join(OUT, 'results.txt');
   fs.writeFileSync(details, `root ${root}\n`);
@@ -286,13 +300,17 @@ async function main() {
   try {
     server = await serve(root, site);
     const base = `http://127.0.0.1:${server.address().port}/`;
-    const allowed404 = url => { const p = new URL(url).pathname; return optional.has(p) && !fs.existsSync(path.join(root, p)); };
+    const allowed404 = folder => url => { const p = new URL(url).pathname; return optional.has(p) && !fs.existsSync(path.join(folder, p)); };
     browser = await startBrowser(program);
     let next = 0;
     const worker = async () => {
       while (next < checks.length) {
         const check = checks[next++];
-        finish(check, await runCheck(browser, { base, allowed404 }, check).catch(e => [e.message]));
+        const run = async () => {
+          const own = check.prepare ? await ownSite(root, check.prepare) : { dir: root, base };
+          return runCheck(browser, { base: own.base, allowed404: allowed404(own.dir) }, check, own.dir);
+        };
+        finish(check, await run().catch(e => [e.message]));
       }
     };
     await Promise.all(Array.from({ length: PARALLEL }, worker));
@@ -306,6 +324,7 @@ async function main() {
     browser?.close();
     server?.closeAllConnections();
     server?.close();
+    removeCopies();
     cleanUp();
   }
 }

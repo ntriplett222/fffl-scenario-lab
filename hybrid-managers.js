@@ -95,7 +95,7 @@
       return {
         id: t.id, name: t.name, division: t.division, manager: TEXT.managerPlaceholder,
         record: rec(c), wins: c.wins, losses: c.losses, ties: c.ties, pf: c.pf, pa: c.pa,
-        seed: c.seed, place, odds, oddsText: px(odds), streak: sk, streakValue: streakValue(sk)
+        seed: c.seed, place, odds, oddsText: H.cx(odds, m.base.runs), streak: sk, streakValue: streakValue(sk)
       };
     });
   }
@@ -224,7 +224,7 @@
           `<td>${esc(r.division)}</td><td>${esc(r.record)}</td><td>${esc(n(r.pf))}</td><td>${esc(n(r.pa))}</td><td>${streakCell(r.streak)}</td><td class="pv-odds">${r.oddsText}</td></tr>`;
       }).join('');
       return `<div class="table-region" role="region" tabindex="0" aria-label="${esc(TEXT.tableTitle)}"><table class="simple-table lg-table mg-table"><caption class="pv-sr">${esc(TEXT.tableCaption)}</caption>` +
-        `<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="pv-small">${esc(TEXT.seedNote)}</p>`;
+        `<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${S.sim}<p class="pv-small">${esc(TEXT.seedNote)}</p>`;
     }
     function updateTable() {
       const box = q('#mgTable'), fid = activeFid(), old = box.querySelector('.table-region'), left = old ? old.scrollLeft : 0, rows = visibleRows();
@@ -293,6 +293,7 @@
     function build(input) {
       const m = H.sharedBaseline(input);
       S.rows = tableRows(m, input.data);
+      S.sim = H.simNote(m.base);
       shell();
       S.built = true;   // only once the page exists, so a late Front Office response never draws into a missing container
     }

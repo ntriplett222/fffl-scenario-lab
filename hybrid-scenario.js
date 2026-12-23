@@ -39,6 +39,12 @@
   const p = x => FFFL_FORMAT.pct(x);
   const px = x => esc(p(x));
   const n = x => FFFL_FORMAT.score(x === null ? 0 : x);
+  // p and px are for figures that are not simulated (ESPN odds, all-play, weight remaining). Every simulated chance goes through ch or cx, with the runs it was counted over.
+  const ch = (x, runs) => FFFL_FORMAT.chance(x, runs);
+  const cx = (x, runs) => esc(ch(x, runs));
+  const count = x => Number(x).toLocaleString('en-US');
+  // The one line under an odds table: the forecast's runs, seed and error.
+  const simNote = f => `<p class="pv-small sim-line">${esc(FFFL_FORMAT.simLine(f.runs, f.seed))}</p>`;
   const rec = t => FFFL_FORMAT.record(t.wins, t.losses, t.ties);
   const seedsLabel = x => FFFL_FORMAT.seed(x, !(x > 7));
   const deltaLabel = (d, zero) => d > 0 ? '↑' + d : d < 0 ? '↓' + (-d) : zero;
@@ -202,6 +208,7 @@
   const gameProb = (g, id) => g.a === id ? g.pA : g.pB;
   const oppOf = (g, id) => g.a === id ? g.b : g.a;
   const cond = (g, id, win, target) => g.conditional[(g.a === id) === win ? 0 : 1].teams[target];
+  const condRuns = (g, id, win) => g.conditional[(g.a === id) === win ? 0 : 1].n;
   function seedImpact(g, id) {
     const a = cond(g, id, true, id), b = cond(g, id, false, id);
     return a.meanSeed == null || b.meanSeed == null ? 0 : b.meanSeed - a.meanSeed;
@@ -215,16 +222,16 @@
     const metricName = focus === 'bye' ? 'No. 1 seed' : focus === 'top4' ? 'Top-four seed' : 'Playoffs';
     const guide = next ? base.games.filter(g => g.week === next.week).map(g => {
       const x = cond(g, g.a, true, selected)[focus], y = cond(g, g.a, false, selected)[focus];
-      return { g, x, y, who: x >= y ? g.a : g.b, impact: Math.abs(x - y) };
+      return { g, x, y, nx: condRuns(g, g.a, true), ny: condRuns(g, g.a, false), who: x >= y ? g.a : g.b, impact: Math.abs(x - y) };
     }).sort((x, y) => y.impact - x.impact) : [];
     const schedule = gs.map(g => ({
       g, opp: oppOf(g, selected), prob: gameProb(g, selected), win: cond(g, selected, true, selected), loss: cond(g, selected, false, selected),
-      swing: seedImpact(g, selected), pivotal: g === critical
+      winRuns: condRuns(g, selected, true), lossRuns: condRuns(g, selected, false), swing: seedImpact(g, selected), pivotal: g === critical
     }));
     const spoilers = gs.map(g => {
       const o = oppOf(g, selected), ot = fteam(base, o), of = ot.play >= 95 ? (actual.find(x => x.id === o).seed <= 2 ? 'bye' : 'top4') : 'play';
       const ownA = cond(g, selected, true, selected).play, ownB = cond(g, selected, false, selected).play;
-      return { g, o, of, own: ownA - ownB, oa: cond(g, selected, true, o)[of], ob: cond(g, selected, false, o)[of] };
+      return { g, o, of, own: ownA - ownB, ownA, ownB, winRuns: condRuns(g, selected, true), lossRuns: condRuns(g, selected, false), oa: cond(g, selected, true, o)[of], ob: cond(g, selected, false, o)[of] };
     }).filter(x => x.own < 10 && x.ob - x.oa >= 10);
     return {
       t, r, a, gs, critical, next, focus, metricName, guide, schedule, spoilers,
@@ -264,7 +271,7 @@
 
   const api = {
     scoreFieldValue, textIfChanged, defaultFocus,
-    RUNS, LABEL, esc, p, px, n, rec, seedsLabel, deltaLabel,
+    RUNS, LABEL, esc, p, px, ch, cx, count, simNote, n, rec, seedsLabel, deltaLabel,
     buildInput, bundledInput, statusLine, prepare, sharedBaseline, hasBaseline,
     isScores, cardWinner, weeksOf, projectedScores, favoriteOf, togglePick, clearPick, parseScores, applyScores, lockTie, modelFavorites, clearWeek, lockedCount,
     sameSnapshot, carryOverrides, exportScenario, importScenario, workerRequest, workerForecast, fallbackForecast, resultView, statusText,
@@ -325,30 +332,30 @@
     function sourceNote() { return `<p class="pv-small pv-source">Forecast input: ${esc(S.statusNote)}</p>`; }
     function renderTeamViews() {
       keepFocus(() => {
-        const tm = teamModel(S.m, S.watch), t = tm.t, r = tm.r, me = S.watch, metricName = tm.metricName;
+        const tm = teamModel(S.m, S.watch), t = tm.t, r = tm.r, me = S.watch, metricName = tm.metricName, R = S.m.base.runs;
         C.team.innerHTML = panel(name(me) + ' · seed map',
-          `<div class="pv-metrics">${metric(rec(t), 'Current record')}${metric(n(t.pf), 'Points for')}${metric(px(t.play), 'Modeled playoff odds')}${metric('#' + r.rank, 'CFP rank')}</div>` +
+          `<div class="pv-metrics">${metric(rec(t), 'Current record')}${metric(n(t.pf), 'Points for')}${metric(cx(t.play, R), 'Modeled playoff odds')}${metric('#' + r.rank, 'CFP rank')}</div>` +
           `<div class="pv-metrics pv-metrics-5">${metric(seedsLabel(t.best), 'Best observed in simulation')}${metric(seedsLabel(tm.projectedSeed), 'Projected seed')}` +
-          `${metric(seedsLabel(t.likelySeed), `Most common seed / place (${px(t.distribution[t.likelySeed - 1])})`)}${metric(seedsLabel(t.worst), 'Worst observed in simulation')}` +
-          `${metric(esc(String(t.modeRecord ?? '').replace(/-/g, '–')), `Most common final record (${px(t.modeRecordPct)})`)}</div>` +
-          `<div class="pv-seedchart">${t.distribution.map((v, i) => `<div class="pv-col ${i > 6 ? 'out' : ''}" title="Place ${i + 1}: ${px(v)}"><i style="height:${v.toFixed(2)}%">${v >= 1 ? `<span class="pv-pct">${px(v)}</span>` : ''}</i><span class="pv-place">${i + 1}</span></div>`).join('')}</div>` +   // UI7b 1: the % label is inside its bar and rides its top edge (no fixed label row); under 1% has no label
-          '<p>Observed seed range is not a mathematical guarantee or proof of elimination.</p>') + sourceNote();
+          `${metric(seedsLabel(t.likelySeed), `Most common seed / place (${cx(t.distribution[t.likelySeed - 1], R)})`)}${metric(seedsLabel(t.worst), 'Worst observed in simulation')}` +
+          `${metric(esc(String(t.modeRecord ?? '').replace(/-/g, '–')), `Most common final record (${cx(t.modeRecordPct, R)})`)}</div>` +
+          `<div class="pv-seedchart">${t.distribution.map((v, i) => `<div class="pv-col ${i > 6 ? 'out' : ''}" title="Place ${i + 1}: ${cx(v, R)}"><i style="height:${v.toFixed(2)}%">${v >= 1 ? `<span class="pv-pct">${cx(v, R)}</span>` : ''}</i><span class="pv-place">${i + 1}</span></div>`).join('')}</div>` +   // UI7b 1: the % label is inside its bar and rides its top edge (no fixed label row); under 1% has no label
+          '<p>Observed seed range is not a mathematical guarantee or proof of elimination.</p>' + simNote(S.m.base)) + sourceNote();
         // UI7b 2: If WIN teal, If LOSS red (classes pv-ifwin / pv-ifloss); a win-chance bar (the focus team's share, teal on the neutral track) beside "N% win", with a text equivalent
         const pct = v => Math.max(0, Math.min(100, Number(v) || 0)).toFixed(2) + '%';
         const tile = (cls, a, b) => `<div class="pv-metric ${cls}"><b>${a}</b><span>${b}</span></div>`;
         C.schedule.innerHTML = panel('Remaining schedule', tm.schedule.length ? tm.schedule.map(x =>
           `<div class="pv-match"><div class="pv-row"><strong>W${x.g.week} vs ${link(x.opp)} ${x.pivotal ? '<span class="pv-chip">Pivotal</span>' : ''}</strong>` +
-          `<span class="pv-oddswrap">${Number.isFinite(x.prob) ? `<span class="pv-winbar" role="img" aria-label="${esc('Win chance: ' + p(x.prob))}"><i style="width:${pct(x.prob)}"></i></span>` : ''}<span class="pv-odds">${px(x.prob)} win</span></span></div>` +
-          `<div class="pv-metrics">${tile('pv-ifwin', px(x.win[tm.focus]), 'If WIN · ' + metricName)}${tile('pv-ifloss', px(x.loss[tm.focus]), 'If LOSS · ' + metricName)}</div>` +
-          `<p class="pv-small">Mean finish swing: ${FFFL_FORMAT.score(x.swing, 2)} places.</p></div>`).join('') : 'Regular season complete.') + sourceNote();
+          `<span class="pv-oddswrap">${Number.isFinite(x.prob) ? `<span class="pv-winbar" role="img" aria-label="${esc('Win chance: ' + ch(x.prob, R))}"><i style="width:${pct(x.prob)}"></i></span>` : ''}<span class="pv-odds">${cx(x.prob, R)} win</span></span></div>` +
+          `<div class="pv-metrics">${tile('pv-ifwin', cx(x.win[tm.focus], x.winRuns), 'If WIN · ' + metricName)}${tile('pv-ifloss', cx(x.loss[tm.focus], x.lossRuns), 'If LOSS · ' + metricName)}</div>` +
+          `<p class="pv-small">Mean finish swing: ${FFFL_FORMAT.score(x.swing, 2)} places.</p><p class="pv-small sim-n">If WIN rests on ${count(x.winRuns)} runs, If LOSS on ${count(x.lossRuns)}.</p></div>`).concat(simNote(S.m.base)).join('') : 'Regular season complete.') + sourceNote();
         const next = tm.next, guideMax = Math.max(0, ...tm.guide.map(x => x.impact));
         // UI7b 4: the matchups first, then the rule as one muted line under them
         const jerkRule = '<p class="pv-small pv-rule">Own playoff benefit under 10 percentage points; opponent postseason impact at least 10 percentage points.</p>';
         C.rooting.innerHTML = panel('Rooting guide · ' + (next ? 'Week ' + next.week : 'Final'), tm.guide.length ?
-          tm.guide.map(x => `<div class="pv-row"><span>${link(x.who)} over ${link(oppOf(x.g, x.who))}</span><span class="pv-impact"><span class="pv-impbar" role="img" aria-label="${esc('Impact ' + FFFL_FORMAT.score(x.impact) + ' pp of the largest ' + FFFL_FORMAT.score(guideMax) + ' pp')}"><i style="width:${guideMax > 0 ? pct(100 * x.impact / guideMax) : pct(0)}"></i></span><span class="pv-odds">${FFFL_FORMAT.score(x.impact)} pp</span></span></div>`).join('') +   // UI7b 3: bar = impact / largest impact in the list
-          '<p>Each result considered independently, ranked by modeled impact on ' + metricName.toLowerCase() + '.</p>' : 'No remaining games.') +
+          tm.guide.map(x => { const size = FFFL_FORMAT.gap(x.impact, x.x, x.nx, x.y, x.ny); return `<div class="pv-row"><span>${link(x.who)} over ${link(oppOf(x.g, x.who))}</span><span class="pv-impact"><span class="pv-impbar" role="img" aria-label="${esc('Impact ' + size + ' of the largest ' + FFFL_FORMAT.score(guideMax, 0) + ' pp')}"><i style="width:${guideMax > 0 ? pct(100 * x.impact / guideMax) : pct(0)}"></i></span><span class="pv-odds">${size}</span></span></div><p class="pv-small sim-n">Compares ${count(x.nx)} runs with ${count(x.ny)}.</p>`; }).join('') +   // UI7b 3: bar = impact / largest impact in the list
+          '<p>Each result considered independently, ranked by modeled impact on ' + metricName.toLowerCase() + '.</p>' : 'No remaining games.') + (tm.guide.length ? simNote(S.m.base) : '') +
           (tm.showSpoilers ? panel('Jerk Role / spoiler watch', tm.spoilers.length ? tm.spoilers.map(x =>
-            `<div class="pv-match"><strong>W${x.g.week} vs ${link(x.o)}</strong><p>Opponent ${x.of === 'bye' ? 'bye' : x.of === 'top4' ? 'top-four' : 'playoff'} odds: ${px(x.ob)} → ${px(x.oa)} if you win. Your playoff benefit: ${FFFL_FORMAT.score(x.own)} pp.</p></div>`).join('') + jerkRule :
+            `<div class="pv-match"><strong>W${x.g.week} vs ${link(x.o)}</strong><p>Opponent ${x.of === 'bye' ? 'bye' : x.of === 'top4' ? 'top-four' : 'playoff'} odds: ${cx(x.ob, x.lossRuns)} → ${cx(x.oa, x.winRuns)} if you win. Your playoff benefit: ${FFFL_FORMAT.gap(x.own, x.ownA, x.winRuns, x.ownB, x.lossRuns)}.</p><p class="pv-small sim-n">Win: ${count(x.winRuns)} runs. Loss: ${count(x.lossRuns)} runs.</p></div>`).join('') + jerkRule + simNote(S.m.base) :
             '<p>No pure spoiler matchup meets the threshold; winning may primarily help your own playoff path.</p>' + jerkRule) : '') + sourceNote();
       });
       // After-render hook (FFFL-04a): the writes above replaced everything in #team, so the preview re-applies the Team outlook grade card here.
@@ -394,8 +401,8 @@
           const o = ov[g.key] || {}, winner = cardWinner(g, o), f = base.games.find(x => x.key === g.key), [a, b] = projectedScores(d, base, ov, g), fav = favoriteOf(d, base, g), k = esc(g.key);
           return `<article class="wi-card ${winner ? 'locked' : ''}" data-machine-game="${k}"><div class="wi-meta"><span>${winner === 'tie' ? 'TIE LOCKED' : isScores(o) ? 'SCORES LOCKED' : winner ? 'WINNER LOCKED' : 'MODEL DEFAULT'}</span>` +
             (winner ? `<button type="button" class="wi-clear" data-clearpick="${k}" data-fid="clear:${k}" aria-label="Clear selection: ${name(g.a)} vs ${name(g.b)}">×</button>` : '') + `</div>` +
-            [[g.a, a, f.pA], [g.b, b, f.pB]].map(([id, x, ch]) => `<button type="button" class="wi-pick ${winner === id ? 'chosen' : winner && winner !== 'tie' ? 'not-chosen' : ''}" data-pick="${esc(id)}" data-key="${k}" data-fid="pick:${k}:${esc(id)}" aria-pressed="${winner === id}">` +
-              `<span class="wi-pickname">${name(id)}<small>${rec(S.m.actual.find(t => t.id === id))} · ${px(ch)} win${!winner && fav === id ? ' · favorite' : ''}</small></span>` +
+            [[g.a, a, f.pA], [g.b, b, f.pB]].map(([id, x, win]) => `<button type="button" class="wi-pick ${winner === id ? 'chosen' : winner && winner !== 'tie' ? 'not-chosen' : ''}" data-pick="${esc(id)}" data-key="${k}" data-fid="pick:${k}:${esc(id)}" aria-pressed="${winner === id}">` +
+              `<span class="wi-pickname">${name(id)}<small>${rec(S.m.actual.find(t => t.id === id))} · ${cx(win, base.runs)} win${!winner && fav === id ? ' · favorite' : ''}</small></span>` +
               `<span class="wi-pickscore">${n(x)}<small>${winner === id ? '✓ Picked to win' : isScores(o) ? 'LOCKED' : 'EST.'}</small></span></button>`).join('') +
             `<details class="wi-advanced" ${isScores(o) ? 'open' : ''}><summary>Exact scores / tie</summary><div class="wi-editor">` +
             `<label class="pv-small">${name(g.a)}<input type="number" step="0.5" data-machine-score="a" data-fid="score:${k}:a" value="${scoreFieldValue(o, 'a')}" placeholder="${n(a)}"></label>` +
@@ -416,13 +423,13 @@
         const aboutOpen = $('scenarioResult').querySelector('.wi-about[open]') ? ' open' : '';   // UI1 1.6: the disclosure keeps its state across re-renders
         $('scenarioResult').innerHTML = `<div class="wi-secthead"><h3 class="wi-subtitle">Simulated bracket</h3>${SIM_PILL}</div><div class="wi-bracket">${[[0], [1, 6], [2, 5], [3, 4]].map(arr => `<div class="wi-bgame">${arr.map(i => `<div><span>#${i + 1}</span> ${teamText(s[i].id)}</div>`).join('')}${arr.length === 1 ? '<small>FIRST-ROUND BYE</small>' : ''}</div>`).join('')}</div>` +
           `<div class="table-region" role="region" tabindex="0" aria-label="Simulated standings for this scenario"><table class="simple-table"><caption>Simulated standings (seeds 8–12 are out) ${SIM_PILL}</caption><thead><tr>${['Sim. seed', 'Team', 'Sim. record', 'Δ', 'Sim. odds'].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>` +
-          v.rows.map((r, i) => `<tr class="${r.seed === 8 ? 'cut' : ''} ${r.watched ? 'watched' : ''}"><td class="pos">${r.seed}</td><td><span class="wi-teamname ds-team${r.watched ? ' ds-team-focus' : ''}">${name(r.id)}</span>${r.seed === 1 ? '<small class="wi-note-tag">BYE</small>' : r.seed === 2 ? '<small class="wi-note-tag">DIVISION</small>' : ''}</td><td>${r.record}</td><td class="${r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : ''}">${deltaLabel(r.delta, '—')}</td><td>${v.odds ? px(r.play) : '…'}</td></tr>`).join('') +
+          v.rows.map((r, i) => `<tr class="${r.seed === 8 ? 'cut' : ''} ${r.watched ? 'watched' : ''}"><td class="pos">${r.seed}</td><td><span class="wi-teamname ds-team${r.watched ? ' ds-team-focus' : ''}">${name(r.id)}</span>${r.seed === 1 ? '<small class="wi-note-tag">BYE</small>' : r.seed === 2 ? '<small class="wi-note-tag">DIVISION</small>' : ''}</td><td>${r.record}</td><td class="${r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : ''}">${deltaLabel(r.delta, '—')}</td><td>${v.odds ? cx(r.play, v.odds.runs) : '…'}</td></tr>`).join('') +
           '</tbody></table></div><details class="wi-about"' + aboutOpen + '><summary aria-label="About these figures" data-fid="wiAbout">?</summary><p class="pv-small">Seed change compares with the unmodified forecast. Seeds 8–12 are out. Projected points decide record ties; winner-only picks are not guaranteed tiebreakers. Enter exact scores to test those.</p>' +
           '<p class="pv-small">The bracket and standings are one projection: expected scores plus your picks. The odds column is a simulation estimate, the share of modeled seasons in which a team qualifies given your picks.</p>' +
-          '<p class="pv-small">Why can these seeds differ from Playoff picture? Simulated seeds use expected scores plus your picks. Playoff picture shows the published odds from 20,000 modeled seasons, with none of your picks applied.</p></details>';
+          '<p class="pv-small">Why can these seeds differ from Playoff picture? Simulated seeds use expected scores plus your picks. Playoff picture shows the published odds from 20,000 modeled seasons, with none of your picks applied.</p></details>' + (v.odds ? simNote(v.odds) : '');
         const T = globalThis.FFFL_ODDS_TRACKER, watchTeams = T && typeof T.sortTeamsAZ === 'function' ? T.sortTeamsAZ(S.data.teams) : S.data.teams;   // UI1 1.8: A-Z when the tracker is loaded
         $('machineWatch').innerHTML = `<div class="wi-watchtop"><label><span class="eyebrow">FOLLOW A TEAM ${SIM_PILL}</span><select id="watchTeam" data-fid="watchTeam" aria-label="Follow a team">${watchTeams.map(t => `<option value="${esc(t.id)}" ${t.id === wt.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>` +
-          `<div class="wi-stat"><b>${seedsLabel(wt.seed)}</b><small>Simulated place ${deltaLabel(wt.delta, '')}</small></div><div class="wi-stat"><b>${wt.record}</b><small>Simulated final record</small></div><div class="wi-stat"><b>${v.odds ? px(wt.play) : '…'}</b><small>Simulated playoff odds</small></div>` +
+          `<div class="wi-stat"><b>${seedsLabel(wt.seed)}</b><small>Simulated place ${deltaLabel(wt.delta, '')}</small></div><div class="wi-stat"><b>${wt.record}</b><small>Simulated final record</small></div><div class="wi-stat"><b>${v.odds ? cx(wt.play, v.odds.runs) : '…'}</b><small>Simulated playoff odds</small></div>` +
           `<button type="button" id="mobileResults" data-fid="mobileResults" aria-expanded="${S.mobile}">${S.mobile ? 'Show picks' : 'Full standings'}</button></div>` +
           `<div class="wi-watchweeks" role="group" aria-label="Matchup week">${weekButtons('wkw', true)}</div>` +
           `<div class="wi-mini">${s.slice(0, 7).map(t => `<span title="${name(t.id)}">${t.seed} ${teamText(t.id)}</span>`).join('')}</div>`;

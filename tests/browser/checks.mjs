@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 
 const SIZES = [[1440, 900], [390, 844]];
 
@@ -482,7 +483,7 @@ const WATCH_WORKER = `window.Worker = class extends Worker {
 // worker's answer has to be exactly this, in every state of the season.
 function engineOdds() {
   const { data, overrides, runs } = window.workerRequest;
-  return Object.fromEntries(FFFL.forecast(FFFL.validate(data), overrides, runs).teams.map(t => [t.name, FFFL_FORMAT.pct(t.play)]));
+  return Object.fromEntries(FFFL.forecast(FFFL.validate(data), overrides, runs).teams.map(t => [t.name, FFFL_FORMAT.chance(t.play, runs)]));
 }
 
 function readWhatIf() {
@@ -491,7 +492,7 @@ function readWhatIf() {
     status: document.getElementById('wiStatus').textContent,
     odds: Object.fromEntries([...box.querySelectorAll('#scenarioResult tbody tr')].map(tr => [tr.querySelector('.wi-teamname').textContent, tr.cells[4].textContent])),
     picks: [...box.querySelectorAll('.wi-pick')].filter(b => b.getClientRects().length).map(b => ({ team: b.dataset.pick, key: b.dataset.key,
-      name: b.querySelector('.wi-pickname').firstChild.textContent, chance: percent(/([<>]?[\d.]+)% win/.exec(b.textContent)?.[1] ?? '') }))
+      name: b.querySelector('.wi-pickname').firstChild.textContent, chance: percent(/([<>]?[\d.]+)%(?: ± \d+)? win/.exec(b.textContent)?.[1] ?? '') }))
   };
 }
 
@@ -533,6 +534,126 @@ async function whatIfPick(page, root, source) {
   assert.deepEqual(after.odds, want, `${pick.name} to win: the odds shown differ from the engine's for this pick (${pick.name} ${now}, expected ${expected})`);
 }
 
+// ---------------- rounded odds (card 44) ----------------
+
+// The check runs on a copy of the app whose season file is an archived week with games left, so the odds are open. The copy is made by run.mjs.
+const ODDS_WEEK = 12;
+function oddsCopy(dir) {
+  const data = f => path.join(dir, 'data', f);
+  fs.copyFileSync(data(`history/week-${ODDS_WEEK}.json`), data('season-2026.json'));
+  fs.rmSync(data('espn-current.json'), { force: true });   // an overlay of another week does not belong to this snapshot
+  if (fs.existsSync(data('odds-history.json'))) {
+    const h = JSON.parse(fs.readFileSync(data('odds-history.json'), 'utf8'));
+    h.polls = h.polls.filter(p => p[1] <= ODDS_WEEK);
+    // end on a poll that moved a team the Trends table shows by less than the noise, so the "within noise" label is on the page
+    const shown = ['dak', 'got', 'hot', 'rick'].map(id => h.teamIds.indexOf(id)).filter(i => i >= 0);
+    const moved = (a, b) => a[1] === b[1] && a[3] === b[3] && shown.some(i => noisyChange(100 * b[4][i] / h.runs, 100 * a[4][i] / h.runs, h.runs));
+    while (h.polls.length > 2 && !moved(h.polls.at(-2), h.polls.at(-1))) h.polls.pop();
+    fs.writeFileSync(data('odds-history.json'), JSON.stringify(h));
+  }
+}
+
+// The rule, written out here rather than taken from number-format.js. p in percent, n the runs it was counted over.
+const twoErrors = (p, n) => 200 * Math.sqrt(p / 100 * (1 - p / 100) / n);
+function oneDecimal(p) { const t = p.toFixed(1); return Number(t) === 0 ? '<0.1%' : t === '100.0' ? '>99.9%' : t + '%'; }
+function rounded(p, n) {
+  if (p === 0 || p === 100) return p + '%';
+  const two = twoErrors(p, n);
+  if (p < 1 || p > 99) return two <= 0.2 + 1e-9 ? oneDecimal(p) : p < 1 ? '<1%' : '>99%';
+  return Math.round(p) + '%' + (two <= 1 + 1e-9 ? '' : ' ± ' + Math.ceil(two - 1e-9));
+}
+const noisyChange = (x, y, n) => Math.abs(x - y) > 1e-9 && Math.abs(x - y) < Math.hypot(twoErrors(x, n), twoErrors(y, n));
+function difference(x, nx, y, ny) {
+  const two = Math.hypot(twoErrors(x, nx), twoErrors(y, ny)), text = Math.abs(x - y).toFixed(0);
+  return text + (two <= 1 + 1e-9 ? '' : ' ± ' + Math.ceil(two - 1e-9)) + ' pp';
+}
+
+// The numbers the pages are built from, computed here with the app's own pure functions.
+function oddsModel(dir) {
+  const context = vm.createContext({});
+  for (const f of ['number-format.js', 'engine.js', 'odds-history.js', 'hybrid-scenario.js']) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), context, { filename: f });
+  const S = context.FFFL_HYBRID_SCENARIO, season = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'season-2026.json'), 'utf8'));
+  return { S, m: S.prepare(context.FFFL.validate(season)), history: JSON.parse(fs.readFileSync(path.join(dir, 'data', 'odds-history.json'), 'utf8')) };
+}
+
+async function roundedOdds(page, dir) {
+  const { S, m, history } = oddsModel(dir), { base, data } = m, R = base.runs, name = id => data.teams.find(t => t.id === id).name;
+  assert(base.teams.filter(t => t.play > 0 && t.play < 100).length >= 2, `Week ${ODDS_WEEK} has no open odds to look at`);
+  const wrong = [];
+  let figures = 0;
+  const same = (what, got, want) => { figures++; if (got !== want) wrong.push(`${what}: "${got}", expected "${want}"`); };
+  const list = (what, got, want) => { assert.equal(got.length, want.length, `${what}: ${got.length} figures on the page, ${want.length} expected`); want.forEach((w, i) => same(`${what} ${i + 1}`, got[i], w)); };
+  const texts = selector => page.evaluate(s => [...document.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim()), selector);
+  // Rows of a table as [team name, the text of every cell].
+  const table = selector => page.evaluate(s => [...document.querySelectorAll(s)].map(tr => [tr.querySelector('.ds-team, th[scope=row]')?.textContent.trim(), ...[...tr.cells].map(c => c.textContent.replace(/\s+/g, ' ').trim())]), selector);
+  const go = async (view, ready, lines) => {
+    await page.evaluate(v => { location.hash = '#' + v; }, view);
+    await page.poll(`#${view} shows no figures`, s => document.querySelector(s)?.getClientRects().length > 0, [ready], 30_000);
+    if (lines) {
+      const seen = await page.evaluate(v => [...document.querySelectorAll(`${v} .sim-line`)].map(e => e.textContent), lines[0]);
+      assert(seen.length > 0 && seen.every(t => t === lines[1]), `#${view}: the line under the table reads ${JSON.stringify(seen[0] ?? null)}, expected "${lines[1]}"`);
+    }
+    if (page.width < 900) await phoneLayout(page, true);
+  };
+  const line = (runs, seed, stored) => `Simulation: ${runs.toLocaleString('en-US')} runs · seed ${seed}${stored ? ' (the publish script’s default for that week; polls do not store it)' : ''} · error up to ±${(100 / Math.sqrt(runs)).toFixed(1)} points (two standard errors).`;
+  const live = line(R, 20261202 + ODDS_WEEK);
+  const poll = history.polls.at(-1), polled = line(history.runs, 20261202 + poll[1], true), count = (id, i) => 100 * poll[4][history.teamIds.indexOf(id)] / history.runs;
+
+  await page.open('index.html#overview');
+  await page.poll('team focus never became ready', () => document.querySelector('#team-focus') && !document.querySelector('#team-focus').disabled);
+  const focus = await page.evaluate(() => document.getElementById('team-focus').value);
+  await go('overview', '#overview .pv-weeks .pv-match', ['#overview', live]);
+  for (const [team, ...cells] of await table('#overview [aria-label="Projected playoff picture"] tbody tr')) {
+    const t = base.teams.find(x => x.name === team), seed = m.projectedField.find(x => x.id === t.id).seed;
+    same(team + ' playoffs', cells[2], rounded(t.play, R));
+    same(team + ' chance of this seed', cells[4], rounded(t.distribution[seed - 1], R));
+  }
+  list('matchup win chance', await texts('#overview .pv-weeks .pv-odds'), base.games.flatMap(g => [rounded(g.pA, R), rounded(g.pB, R)]));
+
+  const tm = S.teamModel(m, focus);
+  await go('team', '#team .pv-col', ['#team', live]);
+  list('seed map', await page.evaluate(() => [...document.querySelectorAll('#team .pv-col')].map(c => c.title.replace(/^Place \d+: /, ''))), tm.t.distribution.map(v => rounded(v, R)));
+  await go('schedule', '#schedule .pv-ifwin', ['#schedule', live]);
+  list('If WIN', await texts('#schedule .pv-ifwin b'), tm.schedule.map(x => rounded(x.win[tm.focus], x.winRuns)));
+  list('If LOSS', await texts('#schedule .pv-ifloss b'), tm.schedule.map(x => rounded(x.loss[tm.focus], x.lossRuns)));
+  list('schedule runs', await texts('#schedule .sim-n'), tm.schedule.map(x => `If WIN rests on ${x.winRuns.toLocaleString('en-US')} runs, If LOSS on ${x.lossRuns.toLocaleString('en-US')}.`));
+  await go('rooting', '#rooting .pv-impbar', ['#rooting', live]);
+  list('rooting impact', (await texts('#rooting .pv-row .pv-odds')), tm.guide.map(x => difference(x.x, x.nx, x.y, x.ny)));
+
+  await go('managers', '#managers .mg-table tbody tr', ['#managers', live]);
+  for (const [team, ...cells] of await table('#managers .mg-table tbody tr')) same(team + ' Managers odds', cells.at(-1), rounded(base.teams.find(x => x.name === team).play, R));
+
+  await go('home', '[aria-label="Playoff race"] tbody tr', ['#workspace', polled]);
+  for (const [team, ...cells] of await table('[aria-label="Playoff race"] tbody tr')) {
+    const id = data.teams.find(t => team.startsWith(t.name)).id;
+    same(team + ' latest poll', cells[4], rounded(count(id), history.runs));
+  }
+
+  await go('trends', '#trends-view .trend-inspector tbody tr', ['#trends-view .portal-trends-content', polled]);
+  const before = history.polls.at(-2);
+  let labelled = 0;
+  for (const [, ...cells] of await table('#trends-view .trend-inspector tbody tr')) {
+    const id = data.teams.find(t => t.name === cells[0]).id, i = history.teamIds.indexOf(id), value = p => 100 * p[4][i] / history.runs;
+    same(cells[0] + ' selected poll', cells[1], rounded(value(poll), history.runs));
+    const comparable = before[1] === poll[1] && before[3] === poll[3];
+    const noise = comparable && noisyChange(value(poll), value(before), history.runs);
+    if (noise) labelled++;
+    same(cells[0] + ' change labelled within noise', String(cells[2].endsWith('within noise')), String(noise));
+  }
+  assert(labelled > 0, 'no change on the Trends table is within the noise, so the label is not looked at');
+  // greyed: the noise cells take the muted colour, with no up or down colour
+  const greys = await page.evaluate(() => [...document.querySelectorAll('#trends-view td.noise')].filter(td => td.querySelector('.noise-tag')).map(td => [td.matches('.up, .down'), getComputedStyle(td).color === getComputedStyle(td.querySelector('.noise-tag')).color]));
+  assert(greys.length > 0 && greys.every(([coloured, grey]) => !coloured && grey), 'a change within the noise is not greyed');
+  await go('seeding', '#trends-view table.odds-heat tbody tr', ['#trends-view .portal-seeding-content', polled]);
+  for (const [team, , ...cells] of await table('#trends-view table.odds-heat tbody tr')) {
+    const row = poll[5][history.teamIds.indexOf(data.teams.find(t => t.name === team).id)], counts = [...row.slice(0, 7), row.slice(7).reduce((a, b) => a + b, 0)];
+    list(team + ' seed matrix', cells, counts.map(n => n ? rounded(100 * n / history.runs, history.runs) : '—'));
+  }
+
+  assert(figures >= 30, `only ${figures} figures were compared`);
+  assert.deepEqual(wrong.slice(0, 3), [], `${wrong.length} of ${figures} figures differ from the rounding rule`);
+}
+
 // ---------------- the list of checks ----------------
 export function buildChecks(root) {
   const suggested = suggestedPhase(json(root, 'season-2026.json'));
@@ -541,6 +662,7 @@ export function buildChecks(root) {
     const add = (name, run) => checks.push({ name: `${width} ${name}`, width, height, run });
     const view = (name, url, route) => add(name, async page => { await page.open(url); await judge(page, root, route, suggested); });
     for (const id of Object.keys(ROUTES)) view('#' + id, 'index.html#' + id, id);
+    checks.push({ name: `${width} rounded odds, Week ${ODDS_WEEK} copy`, width, height, prepare: oddsCopy, run: roundedOdds });
     view('#odds', 'index.html#odds', 'trends');
     view('#no-such-view', 'index.html#no-such-view', 'home');
     for (const phase of Object.keys(PHASES)) add('home:' + phase, async page => {

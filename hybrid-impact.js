@@ -16,7 +16,7 @@
   if (!H || typeof H.sharedBaseline !== 'function') return;   // hybrid-scenario.js must load first; the preview then reports this module as missing
 
   /* ===================== Pure part ===================== */
-  const { esc, px, n } = H;
+  const { esc, px, cx, simNote, n } = H;
   function engine() {
     if (!root.FFFL) throw new Error('engine.js is not loaded');
     return root.FFFL;
@@ -69,19 +69,20 @@
     return m.base.teams.map(t => {
       const p = compare.teams.find(x => x.id === t.id), s = states[t.id], diff = t.play - p.play;
       return { t, p, s, diff };
-    }).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).map(({ t, p, s, diff }) => ({
+    }).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).map(({ t, p, s, diff }) => { const noise = root.FFFL_FORMAT.withinNoise(t.play, m.base.runs, p.play, compare.runs); return {
       id: t.id,
       name: names.get(t.id),
       state: `${s.state} · ${s.counts.final}/${s.starterCount} done`,
       earned: s.score == null ? '—' : n(s.score),
       espnFinish: s.projected == null ? '—' : n(s.projected),
       weight: s.remainingFraction == null ? '—' : px(s.remainingFraction * 100),
-      pregame: px(p.play),
-      live: px(t.play),
+      pregame: cx(p.play, compare.runs),
+      live: cx(t.play, m.base.runs),
       diff,
       impact: root.FFFL_FORMAT.pp(diff),
-      cls: impactClass(diff)
-    }));
+      noise,
+      cls: noise ? 'noise' : impactClass(diff)   // a change inside the simulation noise is greyed, with no up or down colour
+    }; });
   }
 
   // UI7a design 10: true when no live scoring has moved any team, i.e. every row's change displays as 0.0 pp (a change of -0.04 shows "0.0 pp", so it counts as none). The test reads the same formatter as the cell, so the two always agree.
@@ -106,20 +107,20 @@
     }
     // UI8b design 3: the team name is a span with class ds-team; ds-team-focus marks the focus team (opts.getFocus() at render, focusChanged() afterwards, in place).
     const teamClass = id => 'ds-team' + (typeof opts.getFocus === 'function' && opts.getFocus() === id ? ' ds-team-focus' : '');
-    function tableHtml(rows) {
+    function tableHtml(rows, sim) {
       const head = TEXT.heads.map(h => `<th scope="col">${esc(h)}</th>`).join('');
       const body = rows.map(r => `<tr><td><span class="${teamClass(r.id)}">${esc(r.name)}</span></td><td>${esc(r.state)}</td><td>${r.earned}</td><td>${r.espnFinish}</td><td>${r.weight}</td>` +
-        `<td>${r.pregame}</td><td>${r.live}</td><td class="${r.cls}">${esc(r.impact)}</td></tr>`).join('');
+        `<td>${r.pregame}</td><td>${r.live}</td><td class="${r.cls}">${esc(r.impact)}${r.noise ? ' <small class="noise-tag">within noise</small>' : ''}</td></tr>`).join('');
       return `<div class="table-region" role="region" tabindex="0" aria-label="${esc(TEXT.tableLabel)}"><table class="simple-table lg-table im-table">` +
-        `<caption class="pv-sr">${esc(TEXT.tableCaption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+        `<caption class="pv-sr">${esc(TEXT.tableCaption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>` + simNote(sim);
     }
     // Design 10: with no live movement one line replaces the table and the 12 rows (still sorted by impact size) stay one click away; otherwise the table as before.
-    function bodyHtml(rows) {
-      return isFlat(rows) ? `<p class="pv-small im-note">${esc(TEXT.noLive)}</p><details class="pv-details im-all"><summary>${esc(TEXT.showAll)}</summary>${tableHtml(rows)}</details>` : tableHtml(rows);
+    function bodyHtml(rows, sim) {
+      return isFlat(rows) ? `<p class="pv-small im-note">${esc(TEXT.noLive)}</p><details class="pv-details im-all"><summary>${esc(TEXT.showAll)}</summary>${tableHtml(rows, sim)}</details>` : tableHtml(rows, sim);
     }
     function build(input) {
       const m = H.sharedBaseline(input), rows = impactModel(m, pregameForecast(input.data));
-      C.innerHTML = `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${esc(TEXT.title)}</h2><p>${esc(TEXT.intro)}</p>${bodyHtml(rows)}` +
+      C.innerHTML = `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${esc(TEXT.title)}</h2><p>${esc(TEXT.intro)}</p>${bodyHtml(rows, m.base)}` +
         `<p class="pv-small">${esc(TEXT.note)}</p></section>`;
       S.built = true;
     }

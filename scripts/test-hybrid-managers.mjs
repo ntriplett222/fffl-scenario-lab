@@ -74,6 +74,13 @@ function pctText(x) {
   if (t === '100.0') return '>99.9%';
   return t + '%';
 }
+// R7 (card 44): the rounding of a simulated chance, written out independently (runs: how many it was counted over).
+function chanceText(x, runs = 20000) {
+  if (x == null || x === 0 || x === 100) return pctText(x);
+  const two = 200 * Math.sqrt(x / 100 * (1 - x / 100) / runs);
+  if (x < 1 || x > 99) return two <= 0.2 + 1e-9 ? pctText(x) : x < 1 ? '<1%' : '>99%';
+  return Math.round(x) + '%' + (two <= 1 + 1e-9 ? '' : ' ± ' + Math.ceil(two - 1e-9));
+}
 // UI8c R2 + R4: 1 decimal; a rounded zero has no sign; a negative uses U+2212
 const scoreText = x => { const t = x.toFixed(1); return Number(t) === 0 ? '0.0' : t.charAt(0) === '-' ? '−' + t.slice(1) : t; };
 const near = (a, b) => Math.abs(a - b) < 1e-9;
@@ -180,7 +187,7 @@ check('table cells: every cell of all 12 rows (team, division, Manager placehold
     assert.equal(r.seed, cur, t.id + ' seed today');
     assert.equal(r.place, refPlace(t.id), t.id + ' projected place');
     assert.equal(r.odds, refPlay(t.id), t.id + ' odds');
-    assert.equal(r.oddsText, esc2(pctText(refPlay(t.id))), t.id + ' odds text');
+    assert.equal(r.oddsText, esc2(chanceText(refPlay(t.id))), t.id + ' odds text');
     assert.equal(r.streak, runText(results(data, t.id)), t.id);
     assert.equal(r.streakValue, signed(r.streak), t.id);
   }

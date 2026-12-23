@@ -634,6 +634,11 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .ps-panel{margin-top:var(--ds-space-6);padding:var(--ds-space-8) var(--ds-space-10);background:var(--ds-color-bg-deep-blue-4);border:1px solid var(--ds-color-line-dark-blue);border-radius:var(--ds-radius-8);font-size:var(--ds-fs-13)}
 }
 
+/* ===== FFFL-SIM1 · simulation precision ===== */
+/* A change between polls (or in Live impact) that is inside the simulation noise: greyed, with its "within noise" label in words; never hidden. */
+.noise,.noise-tag{color:var(--muted)}
+.noise-tag{font-size:var(--ds-fs-12)}
+
 /* ===== UI3 · shared table helper (enhanceTables in hybrid-preview.js; the base for Phase 4's table component) =====
    One class family for every wide table: the region is .tx-scroll, the pinned cells are .tx-pin (.tx-pin-team, .tx-pin-rank, .tx-pin-first, .tx-pin-last), and the
    region state is .tx-can (it can scroll sideways: pinned cells get a solid background) and .can-scroll-right (more is hidden on the right: the edge fade).
@@ -929,3 +934,4 @@ tr.focused .fo-team[data-fo-team],.fo-award.focused .fo-team[data-fo-team]:only-
 .pv-metric b,.mini-stats strong,.fo-award-value,.fo-total,.fo-swap b,.fo-grade-head strong{font-variant-numeric:tabular-nums}
 /* Shared-lead award: the focus team's button is teal and bold. The module sets ds-team-focus on the matching team button of every award; this has five classes, as many as the older focus rule that matches only a single leader, and the same flag, so it wins the plain team-button rule above. */
 .fo-award.focused .fo-team[data-fo-team].ds-team-focus{color:var(--teal)!important;font-weight:700!important}
+

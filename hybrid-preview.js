@@ -63,8 +63,10 @@
     return parent;
   }
   function a(label, href, cls) { var n = el('a', cls || 'text-link', label); n.href = href; return n; }
-  // Same rule as the original app's p() (app.js:2): 0 and 100 are exact, <0.1 and >99.9 are clamped labels.
-  function pct(x) { return FFFL_FORMAT.pct(x); }
+  // Every chance on this page is simulated: it is written with the runs it was counted over (never pct()).
+  function chance(x, runs) { return FFFL_FORMAT.chance(x, runs); }
+  // The one line under an odds table built from the latest poll: its runs, its seed and the error.
+  function pollLine(o) { return o ? el('p', 'sim-line', FFFL_FORMAT.simLine(o.runs, FFFL_FORMAT.pollSeed(o.week, o.kind), true)) : null; }
   // The one time format of the page (UI2): "Dec 9, 4:02 PM" in the browser's time zone, no seconds. Newer engines put a narrow no-break space before AM or PM; it becomes a plain space.
   function fmtShort(ms) {
     if (!Number.isFinite(ms)) return 'unknown time';
@@ -606,10 +608,10 @@
       add(c, el('div', 'callout unavailable', null), p('Playoff odds are unavailable' + (st.source === 'bundled' ? ' in the bundled offline copy' : ' (data/odds-history.json could not be read)') + '. Record and seed below come from finalized scores.'));
       c.firstChild.textContent = 'Odds unavailable';
     } else {
-      add(c, el('div', 'readout', pct(o.play)), p('Chance to make the playoffs (latest poll, week ' + st.odds.week + ')'));
+      add(c, el('div', 'readout', chance(o.play, st.odds.runs)), p('Chance to make the playoffs (latest poll, week ' + st.odds.week + ')'));
     }
     var stats = el('div', 'mini-stats');
-    add(stats, mini(recText(t), 'Record'), mini(FFFL_FORMAT.seed(t.seed, t.inField), 'Current seed'), mini(o && o.bye != null ? pct(o.bye) : '—', 'First-round bye'));
+    add(stats, mini(recText(t), 'Record'), mini(FFFL_FORMAT.seed(t.seed, t.inField), 'Current seed'), mini(o && o.bye != null ? chance(o.bye, st.odds.runs) : '—', 'First-round bye'));
     add(c, stats, p('Current seed uses record, then points for. It is not the same as the modeled odds.'));
     return card('Team spotlight · ' + t.name, c);
   }
@@ -625,16 +627,16 @@
       if (o) {
         b = el('span', 'bar'); f = el('i');
         f.style.width = Math.max(0, Math.min(100, o.play)) + '%';
-        add(play, add(b, f), pct(o.play));
+        add(play, add(b, f), chance(o.play, o0.runs));
       } else play.textContent = '—';
       return { focused: t.id === ui.team, cut: !t.inField && i > 0 && ord[i - 1].inField,
-        cells: [String(t.seed), teamCell(t), recText(t), FFFL_FORMAT.score(t.pf), play, o && o.bye > 0 ? pct(o.bye) : '—'] };
+        cells: [String(t.seed), teamCell(t), recText(t), FFFL_FORMAT.score(t.pf), play, o && o.bye > 0 ? chance(o.bye, o0.runs) : '—'] };
     });
     cap = 'Seeds after week ' + st.season.completedWeek + ' (record, then points for)' + (o0 ? '; odds from the latest published poll (week ' + o0.week + ')' : '') + '.' +
       (field > 0 && field < ord.length ? ' The line under seed ' + field + ' is the playoff cutoff: seeds below it are outside the field.' : '');
     return card('Playoff race',
       o0 ? null : el('div', 'callout unavailable', 'Odds unavailable: the published poll history could not be loaded' + (st.source === 'bundled' ? ' (it is not part of the bundled offline copy).' : '.')),
-      table(cap, RACE_HEADS, rows, 'Playoff race', 'race-table'),
+      table(cap, RACE_HEADS, rows, 'Playoff race', 'race-table'), pollLine(o0),
       actions(a('Playoff Trends', L.trends, 'button'), a('Seeding', L.seeding, 'button'), a('Standings', L.standings, 'button'), a('Power rankings', L.rankings, 'button'), a('Managers', L.managers, 'button')));
   }
   // UI10a design 3: the Favorite teams card (Playoff Race and Regular Season, after the Team spotlight): the favorites (ui.favs, set by renderPhase) in current seed order, with Team (a button;
@@ -651,10 +653,11 @@
   function favoritesCard() {
     var favs = ui.favs || [], o0 = st.odds, rows = st.standings.ordered.filter(function (t) { return favs.indexOf(t.id) >= 0; }).map(function (t) {
       var o = oddsFor(t.id);
-      return { focused: t.id === ui.team, cells: [favTeamCell(t), recText(t), String(t.seed), o ? pct(o.play) : '—'] };
+      return { focused: t.id === ui.team, cells: [favTeamCell(t), recText(t), String(t.seed), o ? chance(o.play, o0.runs) : '—'] };
     });
     if (!rows.length) return card('Favorite teams', p('No favorites yet. Use ☆ Favorite beside Team focus to add teams.'));
-    return card('Favorite teams', table('Favorite teams in current seed order (record, then points for)' + (o0 ? '; Playoff % from the latest published poll (week ' + o0.week + ')' : '; Playoff % is unavailable') + '.', FAV_HEADS, rows, 'Favorite teams', 'fav-table'));
+    var c = card('Favorite teams', table('Favorite teams in current seed order (record, then points for)' + (o0 ? '; Playoff % from the latest published poll (week ' + o0.week + ')' : '; Playoff % is unavailable') + '.', FAV_HEADS, rows, 'Favorite teams', 'fav-table'));
+    return add(c, pollLine(o0));
   }
   // UI7a design 3: the Front Office card is top-aligned in its grid row (class fo-card, see the CSS) instead of stretching to the taller card beside it.
   function frontOfficeCard(text) {
@@ -691,12 +694,13 @@
   // baseline is read at once; otherwise the tile reads "…" / "Win chance (computing)" and the forecast starts 30 ms later (after paint, as hybrid-league.js openOverview does) once the Home page is
   // the visible view, and only that tile is updated. A result is dropped when the phase, the snapshot or the focus team changed meanwhile; a failure shows "—" and is not retried for that input.
   var win = null, winFailed = null;
-  function winShow(req, v) { req.value.textContent = v == null ? '—' : pct(v); req.label.textContent = 'Win chance'; }
+  function winShow(req, v) { req.value.textContent = v == null ? '—' : chance(v, req.runs); req.label.textContent = 'Win chance'; }
   function winStale(req) { return win !== req || ui.phase !== 'season' || st.input !== req.input || ui.team !== req.team; }
   function winRead(req) {
     var m = globalThis.FFFL_HYBRID_SCENARIO.sharedBaseline(req.input), games = m && m.base && Array.isArray(m.base.games) ? m.base.games : [], v = null;
     var x = games.filter(function (q) { return q.week === req.week && ((q.a === req.team && q.b === req.opp) || (q.a === req.opp && q.b === req.team)); })[0];
     if (x) v = x.a === req.team ? x.pA : x.pB;
+    req.runs = m && m.base ? m.base.runs : 0;
     return Number.isFinite(v) ? v : null;
   }
   function winRun(req) {
@@ -1666,7 +1670,7 @@
   ];
   // Lowest first besides TX_RANK: pick, week, W<n> (a week's rank column) and a projected rank. Everything else numeric is highest first.
   var TX_LOW = /^(pick|week|w\d+|(w\d+ )?projected rank)$/i;
-  var TX_BADGE = '.pv-chip, .wi-note-tag, .mh-info, [aria-hidden="true"]';   // chips, notes and help buttons are not part of a cell's value
+  var TX_BADGE = '.pv-chip, .wi-note-tag, .noise-tag, .mh-info, [aria-hidden="true"]';   // chips, notes and help buttons are not part of a cell's value
   var txMem = {}, txIdx = new WeakMap(), txTries = {}, txSyncing = false, txRestore = null, txRestoreTries = 0;
   // UI4b: txCfg = the column choices per table id ({hidden, shown, order}, memory copy of the key); txColIdx = default position of each header cell (like txIdx for rows); txInfo = the column
   // model of each table from its last pass (what the Columns menu shows, hints included); txDrag = the header being dragged; txMenu = the open Columns menu; txUid = unique ids.
@@ -1729,7 +1733,7 @@
   function txParse(s, hdr) {
     var m, v;
     if (s === '' || /^(—|–|-|…|n\/a)$/i.test(s)) return null;
-    s = s.replace(/(\d),(?=\d{3}\b)/g, '$1');
+    s = s.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/\s*±\s*\d+(?=\s*pp$|$)/, '');   // "52% ± 2" sorts as 52%
     if (/streak/i.test(hdr) && (m = /^([WLT])(\d+)$/.exec(s))) return { v: m[1] === 'W' ? +m[2] : m[1] === 'L' ? -m[2] : 0 };
     if (!/weeks?|window/i.test(hdr) && (m = /^(\d+)\s*[–-]\s*(\d+)(?:\s*[–-]\s*(\d+))?$/.exec(s))) return { v: (+m[1] + (m[3] ? +m[3] / 2 : 0)) * 1000 - +m[2] };   // record: wins + ties/2, then fewer losses
     if ((m = /^[A-F][+−-]?\s+(\d+(?:\.\d+)?)/.exec(s))) return { v: +m[1] };   // a grade: "B 85.95" by the number
