@@ -282,7 +282,7 @@ function brokenCells(selector) {
   const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const node = walk.currentNode;
-    if (/\b(undefined|NaN|null)\b/.test(node.textContent) && node.parentElement.closest('td, th')) found.push(node.textContent.trim());
+    if (/undefined|NaN|\bnull\b/.test(node.textContent) && node.parentElement.closest('td, th')) found.push(node.textContent.trim());
   }
   return found;
 }
@@ -292,16 +292,23 @@ function brokenCells(selector) {
 const NOT_ON_SCREEN = 'option, .wi-week:not(.visible-week) .wi-card';
 const OTHER_HALF = { trends: '.portal-seeding-content[hidden] table.odds-heat tbody tr', seeding: '.portal-trends-content[hidden] .odds-team' };
 
+// Whether the Trends chart, which opens on the last 24 hours, has two points to join with a line: two polls in a row of one week and model,
+// the later one inside those hours. With nothing to join, its lines have no length and only the dots show.
+function chartJoins(root) {
+  const { polls } = json(root, 'odds-history.json'), from = polls.at(-1)?.[0] - 24 * 3_600_000;
+  return polls.some((p, i) => i > 0 && p[0] >= from && p[1] === polls[i - 1][1] && p[3] === polls[i - 1][3]);
+}
+
 // Each expectation must hold, everything counted must be on screen, and nothing counted or shown as a figure may be blank.
 async function hasContent(page, root, view, phase) {
   const focus = await page.evaluate(() => document.getElementById('team-focus').value);
   const wanted = expected(root, view, phase, focus);
   assert(wanted.length > 0, 'nothing to look for in ' + view);
-  const look = (selector, list, exempt) => {
+  const look = (selector, list, exempt, needLength) => {
     const box = document.querySelector(selector), blank = e => !e.textContent.trim() && !e.matches('option, path, polyline, circle, input, button');
     const figures = [...box.querySelectorAll('.mini-stats strong, .pv-metric b, .fo-kpi strong, .wi-stat b, .readout, .pv-score')];
-    // A chart line must also have a length and a stroke.
-    const drawn = e => !e.matches('svg path, svg polyline') || (e.getTotalLength() > 0 && getComputedStyle(e).stroke !== 'none'
+    // A chart line must also have a stroke, and a length where there is something to join.
+    const drawn = e => !e.matches('svg path, svg polyline') || ((!needLength || e.getTotalLength() > 0) && getComputedStyle(e).stroke !== 'none'
       && parseFloat(getComputedStyle(e).strokeWidth) > 0 && parseFloat(getComputedStyle(e).strokeOpacity) > 0);
     const onScreen = e => e.getClientRects().length > 0 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && drawn(e);
     // On a phone, What-If keeps its results behind "Full standings": they are looked at with that switch on.
@@ -326,9 +333,10 @@ async function hasContent(page, root, view, phase) {
     closed.forEach(d => { d.open = false; });
     return result;
   };
+  const needLength = view !== 'trends' || !present(root, 'odds-history.json') || chartJoins(root);
   let seen, wrong;
   for (const end = Date.now() + 5_000; ; await new Promise(r => setTimeout(r, 200))) {   // some cards arrive a moment after the view
-    seen = await page.evaluate(look, container(view), wanted, [NOT_ON_SCREEN, OTHER_HALF[view]].filter(Boolean).join());
+    seen = await page.evaluate(look, container(view), wanted, [NOT_ON_SCREEN, OTHER_HALF[view]].filter(Boolean).join(), needLength);
     wrong = wanted.findIndex(([what, , count], i) => what === 'text' ? !seen.counts[i]
       : (count === null ? !seen.counts[i] : seen.counts[i] !== count) || (count !== 0 && seen.hidden[i] > 0));
     if (wrong < 0 || Date.now() > end) break;
@@ -464,16 +472,24 @@ function openSnapshot(root) {
   return latest ? { archive: latest.archive, games: open(latest.data) } : null;
 }
 
-// Keeps the run count of the answer a web worker sends, so the app's main-thread fallback cannot pass for the worker.
+// Keeps what the app asks of its web worker and whether a result came back, so the app's main-thread fallback cannot pass for the worker.
 const WATCH_WORKER = `window.Worker = class extends Worker {
-  constructor(...args) { super(...args); this.addEventListener('message', e => { if (e.data?.result) window.workerRuns = e.data.result.runs; }); }
+  constructor(...args) { super(...args); this.addEventListener('message', e => { if (e.data?.result) window.workerAnswered = true; }); }
+  postMessage(request, ...rest) { window.workerRequest = request; return super.postMessage(request, ...rest); }
 };`;
+
+// The playoff odds the engine itself gives for the request the worker got, as the page writes them. The simulation is seeded, so the
+// worker's answer has to be exactly this, in every state of the season.
+function engineOdds() {
+  const { data, overrides, runs } = window.workerRequest;
+  return Object.fromEntries(FFFL.forecast(FFFL.validate(data), overrides, runs).teams.map(t => [t.name, FFFL_FORMAT.pct(t.play)]));
+}
 
 function readWhatIf() {
   const box = document.getElementById('scenario'), percent = text => parseFloat(text.replace(/^[<>]/, ''));
   return {
     status: document.getElementById('wiStatus').textContent,
-    odds: Object.fromEntries([...box.querySelectorAll('#scenarioResult tbody tr')].map(tr => [tr.querySelector('.wi-teamname').textContent, percent(tr.cells[4].textContent)])),
+    odds: Object.fromEntries([...box.querySelectorAll('#scenarioResult tbody tr')].map(tr => [tr.querySelector('.wi-teamname').textContent, tr.cells[4].textContent])),
     picks: [...box.querySelectorAll('.wi-pick')].filter(b => b.getClientRects().length).map(b => ({ team: b.dataset.pick, key: b.dataset.key,
       name: b.querySelector('.wi-pickname').firstChild.textContent, chance: percent(/([<>]?[\d.]+)% win/.exec(b.textContent)?.[1] ?? '') }))
   };
@@ -494,19 +510,27 @@ async function whatIfPick(page, root, source) {
   await page.poll(`What-If does not offer ${source.games} open games`, n => document.querySelectorAll('#scenario .wi-card').length === n, [source.games]);
   await settle(page, root, 'scenario');
   const before = await page.evaluate(readWhatIf);
-  // The pick that should move the odds most: an unlikely win for a team whose place is the least decided.
-  const weight = p => Math.min(before.odds[p.name], 100 - before.odds[p.name]) * (100 - p.chance);
-  const [pick] = before.picks.filter(p => weight(p) > 0).sort((a, b) => weight(b) - weight(a));
-  assert(pick, 'no visible game can be expected to change the odds');
+  // The pick likely to move the odds most: an unlikely win for a team whose place is the least decided. Any pick will do when none can.
+  const number = text => parseFloat(text.replace(/^[<>]/, ''));
+  const weight = p => Math.min(number(before.odds[p.name]), 100 - number(before.odds[p.name])) * (100 - p.chance);
+  const [pick] = before.picks.sort((a, b) => weight(b) - weight(a));
+  assert(pick, 'What-If offers no game to pick');
   await page.evaluate((team, key) => document.querySelector(`#scenario .wi-pick[data-pick="${team}"][data-key="${key}"]`).click(), pick.team, pick.key);
   await page.poll('no conditional odds after a pick', () => /^(Conditional odds|Odds unavailable)/.test(document.getElementById('wiStatus').textContent), [], 30_000);
-  const after = await page.evaluate(readWhatIf), runs = await page.evaluate(() => window.workerRuns ?? null);
-  assert(runs, `the simulation worker sent no result; the status line says "${after.status}"`);
-  const status = `Conditional odds · ${runs.toLocaleString('en-US')} simulations`;
+  const after = await page.evaluate(readWhatIf);
+  const { answered, request } = await page.evaluate(() => ({ answered: !!window.workerAnswered,
+    request: window.workerRequest && { overrides: window.workerRequest.overrides, runs: window.workerRequest.runs } }));
+  assert(answered, `the simulation worker sent no result; the status line says "${after.status}"`);
+  assert.deepEqual(request.overrides, { [pick.key]: { winner: pick.team } }, `the worker was asked about ${JSON.stringify(request.overrides)}, not the pick`);
+  const status = `Conditional odds · ${request.runs.toLocaleString('en-US')} simulations`;
   assert.equal(after.status, status, `the status line says "${after.status}", expected "${status}"`);
   assert(await page.evaluate((team, key) => document.querySelector(`#scenario .wi-card.locked .wi-pick.chosen[data-pick="${team}"][data-key="${key}"]`) !== null, pick.team, pick.key), 'the picked game is not locked');
-  // Two points is well above the noise between two simulations.
-  assert(after.odds[pick.name] >= before.odds[pick.name] + 2, `${pick.name} to win: playoff odds went from ${before.odds[pick.name]}% to ${after.odds[pick.name]}%`);
+  const broken = await page.evaluate(brokenCells, '#scenarioResult');
+  assert.deepEqual(broken, [], `a table cell reads "${broken[0]}" after a pick`);
+  // Against the baseline: where the engine says this pick moves the team by two points or more, the odds shown must have moved too.
+  const want = await page.evaluate(engineOdds), [was, now, expected] = [before.odds, after.odds, want].map(odds => odds[pick.name]);
+  if (Math.abs(number(expected) - number(was)) >= 2) assert(Math.abs(number(now) - number(was)) >= 2, `${pick.name} to win: playoff odds went from ${was} to ${now}, the engine gives ${expected}`);
+  assert.deepEqual(after.odds, want, `${pick.name} to win: the odds shown differ from the engine's for this pick (${pick.name} ${now}, expected ${expected})`);
 }
 
 // ---------------- the list of checks ----------------
