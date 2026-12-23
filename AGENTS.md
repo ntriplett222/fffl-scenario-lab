@@ -15,7 +15,9 @@ node scripts/run-tests.mjs --offline
 
 - Data check only: `node scripts/validate.mjs`
 - Local preview: `python3 -m http.server 8000`, then open `http://localhost:8000`
-- Browser checks: none on this machine yet. A full-lane card says so in its pull request.
+- Browser checks, headless, needs an installed Chromium or Chrome: `node tests/browser/run.mjs` (same summary line; details in
+  `.test-output/browser/`; `--only <pattern>`; `--root <folder>` checks another copy of the app).
+- Manual, rare, needs a real window: the native Fullscreen button in Playoff Trends.
 
 ## Cards and lanes
 
