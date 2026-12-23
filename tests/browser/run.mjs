@@ -1,5 +1,5 @@
 // Headless browser checks: node tests/browser/run.mjs [--root <folder>] [--only <pattern>]
-// Serves the app, starts the installed Chromium and runs the checks in checks.mjs, four at a time. Node built-ins only.
+// Serves the files the live site has, starts the installed Chromium and runs the checks in checks.mjs, four at a time. Node built-ins only.
 // Prints one line per check and a summary line. Exit 0: all passed; 1: a check failed; 2: nothing could be run.
 // CHROMIUM=<path> picks the browser. Details of failures are in .test-output/browser/results.txt.
 import fs from 'node:fs';
@@ -44,14 +44,38 @@ function findBrowser() {
   return usage('no Chromium or Chrome found; set CHROMIUM=<path>');
 }
 
-// Static files from the checked folder only, never cached, on a port the system picks.
-function serve(root) {
+// The files the live site has: what the website step of the publish workflow copies into _site/. Takes a URL path and gives the source
+// file in the checked folder, or nothing when the site does not have it. Throws when the step or one of its cp lines cannot be read.
+function published(root) {
+  const text = fs.readFileSync(path.join(root, '.github', 'workflows', 'espn-publish.yml'), 'utf8').replace(/\r/g, '');
+  const step = /- name: Build allowlisted public website\n([\s\S]*?)(?=\n\s*- (?:name|uses):|$)/.exec(text);
+  if (!step) throw new Error('no "Build allowlisted public website" step');
+  const copied = [];
+  for (const line of step[1].split('\n').filter(l => /\bcp\b/.test(l) && !l.trim().startsWith('#'))) {
+    const m = /^\s*(?:if \[ -f \S+ \]; then )?cp ([\w.*/ -]+?) _site\/((?:[\w.-]+\/)*)(?:; fi)?\s*$/.exec(line);
+    if (!m || m[1].startsWith('-')) throw new Error('cannot read this line of the website step: ' + line.trim());
+    for (const source of m[1].split(/ +/)) {
+      const name = path.posix.basename(source).replace(/[.]/g, '\\.').replace(/\*/g, '[^/]*');
+      copied.push({ url: new RegExp(`^/${m[2].replace(/[.]/g, '\\.')}${name}$`), folder: path.posix.dirname(source) });
+    }
+  }
+  if (!copied.length) throw new Error('the website step copies no files');
+  return url => {
+    const found = copied.find(c => c.url.test(url));
+    return found && path.join(found.folder, path.posix.basename(url));
+  };
+}
+
+// The published files of the checked folder only, never cached, on a port the system picks.
+function serve(root, site) {
   const server = http.createServer((req, res) => {
     const end = (status, type, body) => { res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(req.method === 'HEAD' ? undefined : body); };
     try {
-      let file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-      if (file.endsWith(path.sep)) file += 'index.html';
-      const real = fs.realpathSync(file);
+      let url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (url.endsWith('/')) url += 'index.html';
+      const source = site(url);
+      if (!source) throw new Error('not published');
+      const real = fs.realpathSync(path.join(root, source));
       if (!real.startsWith(root + path.sep) || !fs.statSync(real).isFile()) throw new Error('outside');
       end(200, MIME[path.extname(real)] || 'application/octet-stream', fs.readFileSync(real));
     } catch { end(404, 'text/plain', 'Not found'); }
@@ -230,6 +254,8 @@ async function main() {
   let checks;
   try { checks = buildChecks(root).filter(c => only === null || c.name.includes(only)); } catch (e) { usage('cannot read the data in ' + root + ': ' + e.message); }
   if (!checks.length) usage('no check matches --only ' + only);
+  let site;
+  try { site = published(root); } catch (e) { usage('cannot read the published file list in ' + root + ': ' + e.message); }
   const program = findBrowser();
 
   for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) process.on(signal, () => { cleanUp(); process.exit(code); });
@@ -240,7 +266,7 @@ async function main() {
 
   // A data file the publish workflow copies only when it exists may be missing; the app then gets a 404 for it.
   const workflow = path.join(root, '.github', 'workflows', 'espn-publish.yml');
-  const optional = new Set(fs.existsSync(workflow) ? [...fs.readFileSync(workflow, 'utf8').matchAll(/if \[ -f (data\/[\w.-]+) \]/g)].map(m => '/' + m[1]) : []);
+  const optional = new Set([...fs.readFileSync(workflow, 'utf8').matchAll(/if \[ -f (data\/[\w.-]+) \]/g)].map(m => '/' + m[1]));
 
   const done = new Set();
   let failed = 0, server, browser;
@@ -258,7 +284,7 @@ async function main() {
   }, TOTAL_MS);
 
   try {
-    server = await serve(root);
+    server = await serve(root, site);
     const base = `http://127.0.0.1:${server.address().port}/`;
     const allowed404 = url => { const p = new URL(url).pathname; return optional.has(p) && !fs.existsSync(path.join(root, p)); };
     browser = await startBrowser(program);
