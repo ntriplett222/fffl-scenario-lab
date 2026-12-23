@@ -1,6 +1,6 @@
 /* Card 45: Watch a matchup. Every rule starts with #watch (the view's container), so this file styles nothing else.
    The --pw-* colours are set on the container by hybrid-playout.js (the view's own colour themes); the values here are the default theme. */
-#watch{--pw-bg:#262335;--pw-panel:#333041;--pw-panel2:#403d4d;--pw-ink:#fff;--pw-soft:#a4a9ce;--pw-line:#6a7bc4;--pw-acc:#ff7edb;--pw-onacc:#171520;--pw-shadow:#100f16;--pw-screen:#171520;--pw-screen2:#0f0e15;--pw-sline:#413f48;--pw-sink:#fff;--pw-ssoft:#d1d0d2;--pw-smute:#97969b;--pw-warn:#fede5d;--pw-cur:#604163;--pw-bench:#201e29}
+#watch{--pw-bg:#262335;--pw-panel:#333041;--pw-panel2:#403d4d;--pw-ink:#fff;--pw-soft:#a4a9ce;--pw-line:#7686c9;--pw-acc:#ff7edb;--pw-onacc:#171520;--pw-shadow:#100f16;--pw-screen:#171520;--pw-screen2:#0f0e15;--pw-sline:#413f48;--pw-sink:#fff;--pw-ssoft:#d1d0d2;--pw-smute:#97969b;--pw-warn:#fede5d;--pw-cur:#513754;--pw-bench:#201e29}
 #watch{min-width:0;background:var(--pw-bg);color:var(--pw-ink);padding:12px;border-radius:8px;font:15px/1.5 ui-monospace,"Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;overflow-wrap:anywhere}
 #watch *{box-sizing:border-box;min-width:0}
 #watch h2{font-size:14px;margin:0 0 10px;color:var(--pw-soft);text-transform:uppercase;letter-spacing:.06em}
@@ -114,6 +114,9 @@
 #watch .pw-fs>.pw-bezel{display:block}
 #watch .pw-fs>.pw-ctrls{justify-content:center}
 #watch .pw-fs>.pw-ticker{min-height:3em}
+/* the full-screen backdrop is dark in every theme: in a light theme, the text lying straight on it takes the scoreboard colours */
+#watch.pw-lightskin .pw-fs>.pw-leadlab{color:var(--pw-sink)}
+#watch.pw-lightskin .pw-fs>.pw-leadlab .pw-soft,#watch.pw-lightskin .pw-fs .pw-scrubtxt,#watch.pw-lightskin .pw-fs .pw-field{color:var(--pw-ssoft)}
 @media(max-height:500px){#watch .pw-stage.pw-fs{--pw-ch:230px;gap:6px}#watch .pw-fs>.pw-ticker{display:none}}
 #watch.pw-still *,#watch.pw-still *::after{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){#watch *,#watch *::after{transition:none!important;animation:none!important}}

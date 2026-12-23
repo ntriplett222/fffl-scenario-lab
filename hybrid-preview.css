@@ -613,6 +613,8 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
   .teams-subnav:not(#subnav){display:flex;flex-wrap:nowrap;gap:var(--ds-space-3);margin:var(--ds-space-8) 0 var(--ds-space-10);padding:var(--ds-space-3);background:var(--ds-color-bg-deep-blue-4);border:1px solid var(--ds-color-line);border-radius:var(--ds-radius-10)}
   .teams-subnav:not(#subnav) .button{flex:1 1 0;justify-content:center;min-width:0;height:36px;padding:0 var(--ds-space-2);border:0;border-radius:var(--ds-radius-7);font-size:var(--ds-fs-13-5);font-weight:650;text-align:center}
   .teams-subnav:not(#subnav) .button[aria-current=page]{background:var(--ds-color-bg-light-gold-a16);color:var(--gold)}
+  /* League has five items: each is as wide as its label (plus an equal share of what is left), and the text shrinks a little under 386px */
+  #league-subnav.teams-subnav:not(#subnav) .button{flex-basis:auto;font-size:min(var(--ds-fs-13-5),3.5vw)}
   body.phone-js #subnav{display:none}
   .fo-picker-wrap{display:block;margin:var(--ds-space-8) 0 var(--ds-space-10)}
   .fo-picker{display:flex;align-items:center;gap:var(--ds-space-6);width:100%;height:42px;padding:0 var(--ds-space-14);background:var(--ds-color-bg-deep-blue-4);border:1px solid var(--ds-color-line);border-radius:var(--ds-radius-10);color:var(--text);font-size:var(--ds-fs-15);font-weight:700;text-align:left}

@@ -204,31 +204,32 @@
     return `${on ? 'Optimal lineups (highest projected): ' : 'Lineups as set. With Optimal lineups on, '}${parts.join('; ')}.`;
   }
 
+  // Theme colours, from each theme's own published palette (credits under "How this works").
+  // bg/panel/panel2/ink/soft/line/acc: the view. screen/screen2/sline/sink/ssoft/smute/bench: the scoreboards, chart and bench strip,
+  // which stay dark in every theme so team colours read the same. onacc: text on the accent. cur: the slot being played.
+  // sacc (optional, else acc): accent-coloured text on the dark scoreboards. The contrast of every pair in use is checked by scripts/test-hybrid-playout.mjs.
+  const SKIN = (name, light, v) => { const [bg, panel, panel2, ink, soft, line, acc, onacc, shadow, screen, screen2, sline, sink, ssoft, smute, warn, cur, bench, sacc = acc] = v.split(' ');
+    return { name, light, c: { bg, panel, panel2, ink, soft, line, acc, onacc, shadow, screen, screen2, sline, sink, ssoft, smute, warn, cur, bench, sacc } }; };
+  const SKINS = {
+    synthwave84: SKIN("SynthWave '84", false, '#262335 #333041 #403d4d #ffffff #a4a9ce #7686c9 #ff7edb #171520 #100f16 #171520 #0f0e15 #413f48 #ffffff #d1d0d2 #97969b #fede5d #513754 #201e29'),
+    retro: SKIN('FFFL Retro', false, '#241431 #33203f #3f2a4d #fbeedd #d9c4cf #8e709e #ff5a3c #1b0c12 #160b1f #160b1f #0f0815 #3a2547 #ffe9c7 #d9c4cf #8f7a99 #ffcf5a #5a2a2a #1d1229'),
+    dracula: SKIN('Dracula', false, '#282a36 #343641 #41434d #f8f8f2 #b7bfd4 #7e8dba #bd93f9 #191a21 #121217 #191a21 #101115 #414247 #f8f8f2 #cbccc8 #949494 #f1fa8c #514968 #222329'),
+    tokyonight: SKIN('Tokyo Night', false, '#1a1b26 #232431 #2b2d3b #c0c8e8 #9aa1c3 #5a74bc #7aa2f7 #16161e #0f0f15 #16161e #0e0e14 #30323f #c0c8e8 #9aa1c3 #7d839d #ff9e64 #303853 #1c1c25'),
+    nightowl: SKIN('Night Owl', false, '#011627 #0e2233 #1b2e3f #d6deeb #9aa9ad #5f7e97 #c792ea #011627 #010f1b #011627 #010e19 #273a4a #d6deeb #abb6c4 #788594 #ecc48d #363a5a #0a1e2f'),
+    cobalt2: SKIN('Cobalt2', false, '#193549 #274154 #354d5f #ffffff #cccccc #789bb6 #ffc600 #122738 #0d1b27 #122738 #0c1924 #3d4e5c #ffffff #d0d4d7 #949ea5 #ffa71a #484d36 #1b3040'),
+    nord: SKIN('Nord', false, '#2e3440 #383e4a #424854 #eceff4 #c3cad9 #8d94a2 #88c0d0 #2e3440 #20242d #2e3440 #1e222a #4d535e #d8dee9 #bdc3ce #9fa5af #ebcb8b #475763 #353b47'),
+    gruvbox: SKIN('Gruvbox Dark', false, '#282828 #343330 #3f3d39 #ebdbb2 #c4b59c #8c867c #fb4934 #242424 #1c1c1c #282828 #1a1a1a #4b4841 #ebdbb2 #c4b796 #9e9680 #fabd2f #603831 #302f2e'),
+    mocha: SKIN('Catppuccin Mocha', false, '#1e1e2e #28293a #333446 #cdd6f4 #a7afc9 #7a7d90 #cba6f7 #11111b #0c0c13 #11111b #0b0b12 #333442 #cdd6f4 #a7afc9 #7c8195 #f9e2af #473f5d #191924'),
+    latte: SKIN('Catppuccin Latte', true, '#e8ebef #eff1f5 #e2e4ea #3c3f58 #52556b #7c7f93 #8839ef #ffffff #a2a5b3 #1e1e2e #14141e #3e3f52 #cdd6f4 #aab1cc #878ca3 #a50f31 #d8c9f4 #252536 #9c5bf2'),
+    githublight: SKIN('GitHub Light', true, '#f6f6f6 #ffffff #ededee #1f2328 #4f5862 #7f8996 #0969da #ffffff #959799 #1f2328 #14171a #474b4f #ffffff #d2d3d4 #9a9c9e #953800 #c9def7 #282c31 #2e80e0'),
+    githubdarkhc: SKIN('GitHub Dark High Contrast', false, '#010409 #101318 #1f2227 #ffffff #b7bdc8 #b7bdc8 #409eff #010409 #010306 #010409 #010306 #2f3135 #ffffff #cccdce #8d8e90 #ffb757 #1b324b #0b0e13')
+  };
   const api = { KEY, FILE, TEXT, esc, chance, points, slotName, kickText, easternParts, weekList, weekMatchups, teamInfo, validSelection, buildModel, buildEvents,
-    runLabel, oddsHtml, lineupHtml, slotsHtml, scorecardHtml, howHtml, lineupNote, spreadText };
+    runLabel, oddsHtml, lineupHtml, slotsHtml, scorecardHtml, howHtml, lineupNote, spreadText, SKINS };
   root.FFFL_HYBRID_PLAYOUT = api;
   if (typeof document === 'undefined') return;
 
   /* ===================== UI part ===================== */
-  // Theme colours, from each theme's own published palette (credits under "How this works").
-  // bg/panel/panel2/ink/soft/line/acc: the view. screen/screen2/sline/sink/ssoft/smute/bench: the scoreboards, chart and bench strip,
-  // which stay dark in every theme so team colours read the same. onacc: text on the accent. cur: the slot being played.
-  const SKIN = (name, light, v) => { const [bg, panel, panel2, ink, soft, line, acc, onacc, shadow, screen, screen2, sline, sink, ssoft, smute, warn, cur, bench] = v.split(' ');
-    return { name, light, c: { bg, panel, panel2, ink, soft, line, acc, onacc, shadow, screen, screen2, sline, sink, ssoft, smute, warn, cur, bench } }; };
-  const SKINS = {
-    synthwave84: SKIN("SynthWave '84", false, '#262335 #333041 #403d4d #ffffff #a4a9ce #6a7bc4 #ff7edb #171520 #100f16 #171520 #0f0e15 #413f48 #ffffff #d1d0d2 #97969b #fede5d #604163 #201e29'),
-    retro: SKIN('FFFL Retro', false, '#241431 #33203f #3f2a4d #fbeedd #d9c4cf #8a6a9a #ff5a3c #1b0c12 #160b1f #160b1f #0f0815 #3a2547 #ffe9c7 #d9c4cf #8f7a99 #ffcf5a #5a2a2a #1d1229'),
-    dracula: SKIN('Dracula', false, '#282a36 #343641 #41434d #f8f8f2 #b7bfd4 #7282b4 #bd93f9 #191a21 #121217 #191a21 #101115 #414247 #f8f8f2 #cbccc8 #949494 #f1fa8c #524a69 #222329'),
-    tokyonight: SKIN('Tokyo Night', false, '#1a1b26 #232431 #2b2d3b #c0c8e8 #9aa1c3 #5a74bc #7aa2f7 #16161e #0f0f15 #16161e #0e0e14 #30323f #c0c8e8 #9aa1c3 #797f9a #ff9e64 #333c58 #1c1c25'),
-    nightowl: SKIN('Night Owl', false, '#011627 #0e2233 #1b2e3f #d6deeb #9aa9ad #5f7e97 #c792ea #011627 #010f1b #011627 #010e19 #273a4a #d6deeb #abb6c4 #768493 #ecc48d #373b5b #0a1e2f'),
-    cobalt2: SKIN('Cobalt2', false, '#193549 #274154 #354d5f #ffffff #cccccc #6a90ae #ffc600 #122738 #0d1b27 #122738 #0c1924 #3d4e5c #ffffff #d0d4d7 #949ea5 #ffa71a #575e42 #1b3040'),
-    nord: SKIN('Nord', false, '#2e3440 #383e4a #424854 #eceff4 #c3cad9 #7b8394 #88c0d0 #2e3440 #20242d #2e3440 #1e222a #4d535e #d8dee9 #bdc3ce #979da8 #ebcb8b #4a5b67 #353b47'),
-    gruvbox: SKIN('Gruvbox Dark', false, '#282828 #343330 #3f3d39 #ebdbb2 #c4b59c #7c756a #fb4934 #282828 #1c1c1c #282828 #1a1a1a #4b4841 #ebdbb2 #c4b796 #988f78 #fabd2f #603831 #302f2e'),
-    mocha: SKIN('Catppuccin Mocha', false, '#1e1e2e #28293a #333446 #cdd6f4 #a7afc9 #6c6f85 #cba6f7 #11111b #0c0c13 #11111b #0b0b12 #333442 #cdd6f4 #a7afc9 #787d92 #f9e2af #4c4464 #191924'),
-    latte: SKIN('Catppuccin Latte', true, '#e8ebef #eff1f5 #e2e4ea #3c3f58 #52556b #7c7f93 #8839ef #ffffff #a2a5b3 #1e1e2e #14141e #3e3f52 #cdd6f4 #aab1cc #81869f #a50f31 #d8c9f4 #252536'),
-    githublight: SKIN('GitHub Light', true, '#f6f6f6 #ffffff #ededee #1f2328 #4f5862 #818b98 #0969da #ffffff #959799 #1f2328 #14171a #474b4f #ffffff #d2d3d4 #9a9c9e #953800 #c9def7 #282c31'),
-    githubdarkhc: SKIN('GitHub Dark High Contrast', false, '#010409 #101318 #1f2227 #ffffff #b7bdc8 #b7bdc8 #409eff #010409 #010306 #010409 #010306 #2f3135 #ffffff #cccdce #8d8e90 #ffb757 #1b324b #0b0e13')
-  };
   const sw = (id, label, extra) => `<button type="button" id="pw-${id}" class="pw-sw${extra || ''}" role="switch" aria-checked="false"><span class="pw-trk" aria-hidden="true"></span>${label}</button>`;
   const grp = (label, html, extra) => `<div class="pw-grp${extra || ''}" role="group" aria-label="${label}"><span class="pw-glab" aria-hidden="true">${label}</span><div class="pw-grow">${html}</div></div>`;
   const SHELL = `<div class="pw-mini" aria-hidden="true"><div><span id="pw-mta"></span><div class="pw-ms" id="pw-msa">0.0</div></div><div class="pw-mm"><div id="pw-mslot"></div><div id="pw-mwin"></div></div><div class="pw-mb"><span id="pw-mtb"></span><div class="pw-ms" id="pw-msb">0.0</div></div><button type="button" id="pw-mplay" tabindex="-1">Play</button></div>
@@ -1237,7 +1238,7 @@
         cx.fillStyle = PAL.screen2; cx.fillRect(x0 - 2, bY - 2, bw2 + 4, bh + 4);
         cx.fillStyle = bn.side !== undefined && bn.side !== null ? colour(M.ids[bn.side]) : PAL.acc; cx.fillRect(x0, bY, bw2, bh);
         cx.fillStyle = PAL.screen2; cx.fillRect(x0 + 2, bY + 2, bw2 - 4, bh - 4);
-        txt(t1, x0 + Math.round((bw2 - tw(t1, 3))/2), bY + 6, 3, blink ? PAL.acc : PAL.sink);
+        txt(t1, x0 + Math.round((bw2 - tw(t1, 3))/2), bY + 6, 3, blink ? PAL.sacc : PAL.sink);
         if (t2) txt(t2, x0 + Math.round((bw2 - tw(t2, 1))/2), bY + 25, 1, PAL.ssoft);
         if (bn.keep) {}
         else if (!bn.hold && bn.t > 1600 && ev && ev.t !== 'slot' && ev.t !== 'final') E.banner = null;
@@ -1245,7 +1246,7 @@
       }
       const tag = (s, x, c) => { cx.fillStyle = 'rgba(15,8,21,.8)'; cx.fillRect(x - 2, 36, tw(s, 1) + 4, 9); txt(s, x, 38, 1, c); };
       if (E.replay) tag(`REPLAY ${E.replay.idx + 1}/${E.replay.list.length}`, 4, PAL.sink);
-      if (inPlay && ev.clutch && E.playing && !STILL() && !E.hold) tag('SLOW-MO', W - 4 - tw('SLOW-MO', 1), PAL.acc);
+      if (inPlay && ev.clutch && E.playing && !STILL() && !E.hold) tag('SLOW-MO', W - 4 - tw('SLOW-MO', 1), PAL.sacc);
       if (E.fade > 0) { cx.fillStyle = `rgba(8,4,14,${(E.fade/700*.85).toFixed(3)})`; cx.fillRect(0, 34, W, FB - 34); E.fade -= dt; }
     }
     /* ---------- sound: all made here with Web Audio, no files ---------- */
@@ -1437,6 +1438,7 @@
       const k = Object.hasOwn(SKINS, P.skin) ? P.skin : 'synthwave84', sk = SKINS[k];
       for (const [n, v] of Object.entries(sk.c)) box.style.setProperty('--pw-' + n, v);
       box.style.colorScheme = sk.light ? 'light' : 'dark';
+      box.classList.toggle('pw-lightskin', sk.light);
       PAL = sk.c; $('skin').value = k;
     }
     function setFS(on) {

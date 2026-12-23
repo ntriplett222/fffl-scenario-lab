@@ -124,5 +124,41 @@ check('page wiring: route, menu, script and style links, and both files in the p
   assert.ok(cp.includes('hybrid-playout.js') && cp.includes('playout.css'));
 });
 
+// WCAG 2 contrast. Each pair is a colour and the theme colours it is really drawn on (playout.css and the canvas in hybrid-playout.js).
+const luminance = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  return .2126 * r + .7152 * g + .0722 * b;
+};
+const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05); };
+function low(pairs, min, skins = Object.values(P.SKINS)) {
+  const bad = [];
+  for (const { name, c } of skins) for (const [fg, on] of pairs) for (const bg of on.split(' ')) {
+    const front = fg.startsWith('#') ? fg : c[fg];
+    assert.ok(/^#[0-9a-f]{6}$/.test(front) && /^#[0-9a-f]{6}$/.test(c[bg]), `${name}: ${fg} on ${bg}`);
+    if (contrast(front, c[bg]) < min) bad.push(`${name}: ${fg} on ${bg} ${contrast(front, c[bg]).toFixed(2)}`);
+  }
+  return bad;
+}
+check('theme contrast: normal, faint, button, accent-button and warning text reach 4.5 to 1 in every theme', () => {
+  assert.equal(Object.keys(P.SKINS).length, 12);
+  assert.deepEqual(low([['ink', 'bg panel panel2 cur'], ['soft', 'bg panel panel2 cur'], ['onacc', 'acc'], ['warn', 'panel cur']], 4.5), []);
+});
+check('theme contrast: scoreboard, chart, bench and full-screen text reach 4.5 to 1 in every theme', () => {
+  // the canvas's own fixed text colours (next to take a turn, at or over and under projection) are included
+  assert.deepEqual(low([['sink', 'screen screen2 bench'], ['ssoft', 'screen screen2 bench'], ['smute', 'screen screen2 bench'], ['sacc', 'screen2'],
+    ['#ffd23f', 'screen2 bench'], ['#9be564', 'screen2 bench'], ['#ff9a8a', 'screen2 bench']], 4.5), []);
+  // in full screen the text outside the panels lies on screen2: dark themes keep their page colours, light themes switch to the scoreboard's
+  assert.deepEqual(low([['ink', 'screen2'], ['soft', 'screen2']], 4.5, Object.values(P.SKINS).filter(s => !s.light)), []);
+  assert.ok(css.includes('#watch.pw-lightskin .pw-fs>.pw-leadlab{color:var(--pw-sink)}') && css.includes('.pw-fs .pw-field{color:var(--pw-ssoft)}'));
+  assert.ok(source.includes("box.classList.toggle('pw-lightskin', sk.light)"));
+});
+check('theme contrast: control borders and focus outlines reach 3 to 1 in every theme; the stylesheet\'s defaults are the default theme', () => {
+  assert.deepEqual(low([['line', 'bg panel panel2 screen2'], ['acc', 'bg panel panel2 screen2']], 3), []);
+  for (const [, key, value] of css.slice(0, css.indexOf('\n#watch{min-width')).matchAll(/--pw-(\w+):(#[0-9a-f]+)/g)) {
+    const full = value.length === 4 ? '#' + [...value.slice(1)].map(x => x + x).join('') : value;
+    assert.equal(full, P.SKINS.synthwave84.c[key], key);
+  }
+});
+
 console.log(failed ? `${failed} failed, ${passed} passed` : `${passed} passed`);
 process.exitCode = failed ? 1 : 0;

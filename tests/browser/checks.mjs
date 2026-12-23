@@ -124,7 +124,13 @@ function read(target) {
     tabCurrent: [...document.querySelectorAll('#tabbar [aria-current]')].map(a => a.id),
     menus: all('.teams-subnav').map(n => ({
       id: n.id, labels: [...n.querySelectorAll('a')].map(a => a.innerText.trim()), current: [...n.querySelectorAll('a[aria-current]')].map(a => a.dataset.view),
-      rows: new Set([...n.querySelectorAll('a')].map(a => Math.round(a.getBoundingClientRect().top))).size
+      rows: new Set([...n.querySelectorAll('a')].map(a => Math.round(a.getBoundingClientRect().top))).size,
+      // labels whose text reaches outside their button
+      overflow: [...n.querySelectorAll('a')].filter(a => {
+        const range = document.createRange(); range.selectNodeContents(a);
+        const t = range.getBoundingClientRect(), b = a.getBoundingClientRect();
+        return t.left < b.left - 0.5 || t.right > b.right + 0.5 || t.top < b.top - 0.5 || t.bottom > b.bottom + 0.5;
+      }).map(a => a.innerText.trim())
     })),
     picker: shown(picker) ? picker.querySelector('.fo-picker-name').textContent + picker.querySelector('.fo-picker-meta').textContent : null,
     phases: all('#phase-tabs [role=tab]').map(t => t.innerText.trim()),
@@ -187,7 +193,10 @@ async function judge(page, root, view, phase) {
       const labels = items.map(m => (phone && m[2]) || m[1]), [menu] = seen.menus;
       assert.deepEqual(menu.labels, labels, `sub-menu reads ${JSON.stringify(menu.labels)}`);
       assert.deepEqual(menu.current, [view], `current sub-menu item is ${JSON.stringify(menu.current)}, expected ${view}`);
-      if (phone) assert.equal(menu.rows, 1, `sub-menu wraps to ${menu.rows} rows`);
+      if (phone) {
+        assert.equal(menu.rows, 1, `sub-menu wraps to ${menu.rows} rows`);
+        assert.deepEqual(menu.overflow, [], `sub-menu labels overflow their buttons: ${menu.overflow.join(', ')}`);
+      }
     }
   }
   if (view === 'home') {
