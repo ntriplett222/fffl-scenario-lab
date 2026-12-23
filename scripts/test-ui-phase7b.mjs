@@ -35,13 +35,13 @@ const rawOld = JSON.parse(read('scripts/fixtures/week-13/history/week-12.json'))
 
 // ---------------------------------------------------------------- Teams: renderTeamViews on stand-in helpers
 const TV_SRC = slice(scenSrc, '    // ---- team views (app.js:49) ----', '    // ---- What-If (app.js:50');
-const mkTeam = vm.runInContext('(function(C,S,opts,keepFocus,teamModel,name,rec,n,ch,cx,count,simNote,esc,seedsLabel,metric,panel,link,oppOf){' + TV_SRC + '\nreturn renderTeamViews;})', ctx, { filename: 'hybrid-scenario.js (team views slice)' });
+const mkTeam = vm.runInContext('(function(C,S,opts,keepFocus,teamModel,name,rec,n,ch,cx,count,simNote,note,scheduleNote,rootingNote,spoilerNote,esc,seedsLabel,metric,panel,link,oppOf){' + TV_SRC + '\nreturn renderTeamViews;})', ctx, { filename: 'hybrid-scenario.js (team views slice)' });
 const metricH = (a, b) => `<div class="pv-metric"><b>${a}</b><span>${b}</span></div>`;
 const panelH = (title, body, sub = '') => `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${title}</h2>${sub ? `<p>${sub}</p>` : ''}${body}</section>`;
 const linkH = id => `<button type="button" class="pv-link" data-team="${id}">${id}</button>`;
 function renderTeam(tm) {
   const C = { team: {}, schedule: {}, rooting: {} };
-  mkTeam(C, { m: { base: { runs: 20000, seed: 20261215 } }, watch: 't1', statusNote: 'note' }, {}, fn => fn(), () => tm, id => 'Team ' + id, () => '8–5', H.n, H.ch, H.cx, H.count, H.simNote, H.esc, s => '#' + s, metricH, panelH, linkH, (g, who) => g.a === who ? g.b : g.a)();
+  mkTeam(C, { m: { base: { runs: 20000, seed: 20261215 } }, watch: 't1', statusNote: 'note' }, {}, fn => fn(), () => tm, id => 'Team ' + id, () => '8–5', H.n, H.ch, H.cx, H.count, H.simNote, H.note, H.scheduleNote, H.rootingNote, H.spoilerNote, H.esc, s => '#' + s, metricH, panelH, linkH, (g, who) => g.a === who ? g.b : g.a)();
   return C;
 }
 const DIST = [100, 40.34, 0.99, 1, 0.4, 0, 12.5, 7.49, 3, 2, 1.5, 0.5];
@@ -140,7 +140,7 @@ check('4 Jerk Role: the matchups come first and the rule follows them as one mut
   const jr = h.slice(h.indexOf('Jerk Role / spoiler watch'));
   assert.ok(jr.indexOf('W14 vs') > 0 && jr.indexOf('W15 vs') > jr.indexOf('W14 vs'));
   assert.ok(jr.includes('Opponent top-four odds: 60% → 30% if you win. Your playoff benefit: 4 pp.'));
-  assert.ok(jr.includes('Opponent bye odds: 50% → 20% if you win. Your playoff benefit: 10 pp.'));
+  assert.ok(jr.includes('Opponent bye odds: 50% → 20% if you win. Your playoff benefit: just under 10 pp.'));
   const rule = `<p class="pv-small pv-rule">${RULE}</p>`;
   assert.equal(jr.split(rule).length, 2, 'the rule appears once');
   assert.ok(jr.indexOf(rule) > jr.indexOf('W15 vs'), 'the rule is after the last matchup');

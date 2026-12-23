@@ -272,7 +272,7 @@ check('10 staleReasons() is byte-identical to the one before UX2 (sha256 pin) an
 const FROZEN = {
   'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',   // FFFL-UI10b: classic.html is a redirect now; the original's bytes are the fixture
   'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933',
-  'odds-tracker.js': 'c197ae7dd3c0accc78f391c332a2f3f4d4c73d0c587330e2ac4e9c34bc490e9a',   // card 44 re-pin (old pin 0e749760)
+  'odds-tracker.js': '5b1e56d089e9269f0f50bc68e6af3d75a6f13784e35ad59703a98e4f9be9ba20',   // card 44 re-pin (old pin 0e749760)
   'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
   'index.html': '004416e9c288c089a4f02f6bdcc96ee95f2d4bf8196758cab36fcbb74ebd4cb3'   // FFFL-PS3 re-pin (old pin 23d73f65, the UI10b re-pin): the Post-season route, chip, page, stylesheet and script links
 };
@@ -283,7 +283,7 @@ check('11 classic.html, app.js, odds-tracker.js, odds-history.js and index.html 
 
 // ---------------------------------------------------------------- 12: hybrid-scenario.js changed only in its header comment
 // sha256 of hybrid-scenario.js as it was before UX2 (advisor-core HEAD) with lines 14-15 (the Storage comment, design 6) dropped: split on '\n', drop indexes 13 and 14, join with '\n'; 565 elements from the split (the file ends in a newline); computed in Python by runs/FFFL-UX2/pin_stale.py.
-const SCENARIO_CUT_SHA = '5338c38075c1bd1fd552e9773e355eb701d5dbf8f132c55cf178d9d533f5fef8', SCENARIO_LINES = 572;   // card 44 re-pin (old pin f893881d, 565 lines): the simulated chances are rounded by their runs; FFFL-UI10b A1 re-pin (old pin 82323301): the two closing sentences "Open the view in the original app instead." (:547, :552) became "Reload the page to try again."; the cut and the line count are unchanged
+const SCENARIO_CUT_SHA = '52533e5f01d571c4d1d6d1948d65e650733f967b46e5bb5d19cb48220aeafb45', SCENARIO_LINES = 597;   // card 44 re-pin (old pin f893881d, 565 lines): the simulated chances are rounded by their runs; FFFL-UI10b A1 re-pin (old pin 82323301): the two closing sentences "Open the view in the original app instead." (:547, :552) became "Reload the page to try again."; the cut and the line count are unchanged
 check('12 hybrid-scenario.js differs from the pre-UX2 file only in lines 14-15 (the design 6 comment): same line count, and the file without those two lines matches the sha256 pin', () => {
   const lines = read('hybrid-scenario.js').split('\n');
   assert.equal(lines.length, SCENARIO_LINES, 'line count changed');

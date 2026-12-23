@@ -595,7 +595,9 @@ async function roundedOdds(page, dir) {
     }
     if (page.width < 900) await phoneLayout(page, true);
   };
-  const line = (runs, seed, stored) => `Simulation: ${runs.toLocaleString('en-US')} runs · seed ${seed}${stored ? ' (the publish script’s default for that week; polls do not store it)' : ''} · error up to ±${(100 / Math.sqrt(runs)).toFixed(1)} points (two standard errors).`;
+  const up = v => (Math.ceil(v * 10 - 1e-6) / 10).toFixed(1), num = x => x.toLocaleString('en-US');   // a limit is rounded up, never understated
+  const span = ns => Math.min(...ns) === Math.max(...ns) ? num(ns[0]) + ' runs' : num(Math.min(...ns)) + ' to ' + num(Math.max(...ns)) + ' runs';
+  const line = (runs, seed, stored) => `Simulation: ${num(runs)} runs · seed ${seed}${stored ? ' (the publish script’s default for that week; polls do not store it)' : ''} · error up to ±${up(100 / Math.sqrt(runs))} points (two standard errors).`;
   const live = line(R, 20261202 + ODDS_WEEK);
   const poll = history.polls.at(-1), polled = line(history.runs, 20261202 + poll[1], true), count = (id, i) => 100 * poll[4][history.teamIds.indexOf(id)] / history.runs;
 
@@ -613,11 +615,16 @@ async function roundedOdds(page, dir) {
   const tm = S.teamModel(m, focus);
   await go('team', '#team .pv-col', ['#team', live]);
   list('seed map', await page.evaluate(() => [...document.querySelectorAll('#team .pv-col')].map(c => c.title.replace(/^Place \d+: /, ''))), tm.t.distribution.map(v => rounded(v, R)));
-  await go('schedule', '#schedule .pv-ifwin', ['#schedule', live]);
+  const start = `Simulation: ${num(R)} runs · seed ${20261202 + ODDS_WEEK}. `;
+  const tiles = tm.schedule.flatMap(x => [[x.win[tm.focus], x.winRuns], [x.loss[tm.focus], x.lossRuns]]);
+  await go('schedule', '#schedule .pv-ifwin', ['#schedule', `${start}The win chances rest on all of them: error up to ±${up(100 / Math.sqrt(R))} points. Each If WIN and If LOSS figure rests only on the runs with that result, ${span(tiles.map(t => t[1]))}: error up to ±${up(Math.max(...tiles.map(([x, n]) => twoErrors(x, n))))} points (two standard errors).`]);
   list('If WIN', await texts('#schedule .pv-ifwin b'), tm.schedule.map(x => rounded(x.win[tm.focus], x.winRuns)));
   list('If LOSS', await texts('#schedule .pv-ifloss b'), tm.schedule.map(x => rounded(x.loss[tm.focus], x.lossRuns)));
   list('schedule runs', await texts('#schedule .sim-n'), tm.schedule.map(x => `If WIN rests on ${x.winRuns.toLocaleString('en-US')} runs, If LOSS on ${x.lossRuns.toLocaleString('en-US')}.`));
-  await go('rooting', '#rooting .pv-impbar', ['#rooting', live]);
+  const rootingLine = `${start}Each impact is the difference between two smaller sets of those runs, ${span(tm.guide.flatMap(x => [x.nx, x.ny]))} each: error of an impact up to ±${up(Math.max(...tm.guide.map(x => Math.hypot(twoErrors(x.x, x.nx), twoErrors(x.y, x.ny)))))} points (two standard errors).`;
+  await go('rooting', '#rooting .pv-impbar');
+  const rootingLines = await texts('#rooting .sim-line');   // the spoiler panel, when shown, has its own line
+  assert.equal(rootingLines[0], rootingLine, '#rooting: the line under the rooting guide');
   list('rooting impact', (await texts('#rooting .pv-row .pv-odds')), tm.guide.map(x => difference(x.x, x.nx, x.y, x.ny)));
 
   await go('managers', '#managers .mg-table tbody tr', ['#managers', live]);
@@ -629,7 +636,9 @@ async function roundedOdds(page, dir) {
     same(team + ' latest poll', cells[4], rounded(count(id), history.runs));
   }
 
-  await go('trends', '#trends-view .trend-inspector tbody tr', ['#trends-view .portal-trends-content', polled]);
+  await go('trends', '#trends-view .trend-inspector tbody tr');
+  const trendLines = await texts('#trends-view .portal-trends-content .sim-line');
+  for (const want of ['Selected poll and range end. ' + polled, polled]) assert(trendLines.includes(want), `#trends: no line "${want}" among ${JSON.stringify(trendLines)}`);
   const before = history.polls.at(-2);
   let labelled = 0;
   for (const [, ...cells] of await table('#trends-view .trend-inspector tbody tr')) {

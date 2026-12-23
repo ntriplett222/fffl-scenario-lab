@@ -69,7 +69,7 @@ add('League','Current','','Current finalized record, as opposed to the projected
 add('League','Ranking history','','CFP rank calculated from completed results through the indicated week, using the same formula for each week.');
 add('League','Trend','Movement','Rank movement between periods on rankings; direction of metric change on Trends. Read the section’s time window.');
 add('League','PF added','','Additional points for since the prior published snapshot.');
-add('Playoffs','Playoff probability','Modeled playoff odds|Playoff qualification|Playoffs|Odds|Sim. odds','Share of 20,000 modeled remaining seasons in which the team finishes in seeds 1–7.','Model estimates are not guarantees; 0% or 100% can reflect the simulation sample.');
+add('Playoffs','Playoff probability','Modeled playoff odds|Playoff qualification|Playoffs|Odds|Sim. odds','Share of 20,000 modeled remaining seasons in which the team finishes in seeds 1–7.','Model estimates are not guarantees; 0% or 100% can reflect the simulation sample. “± h” after a chance is the simulation error (two standard errors), in points. “<1%” and “>99%” are too close to the edge for the runs to fix a decimal. A change marked “within noise” is smaller than the simulation error.');
 add('Playoffs','Playoff elimination','','Share of simulations finishing outside the seven playoff positions.');
 add('Playoffs','First-round bye','First-round bye (#1)|Bye|#1 · BYE','Share of modeled seasons ending at seed 1, the only team receiving a first-round bye.');
 add('Playoffs','Division championship','Division championship (#1–2)|Division','Division winners occupy seeds 1 and 2. Probability sums those two seed outcomes.');

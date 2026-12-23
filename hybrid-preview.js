@@ -66,7 +66,7 @@
   // Every chance on this page is simulated: it is written with the runs it was counted over (never pct()).
   function chance(x, runs) { return FFFL_FORMAT.chance(x, runs); }
   // The one line under an odds table built from the latest poll: its runs, its seed and the error.
-  function pollLine(o) { return o ? el('p', 'sim-line', FFFL_FORMAT.simLine(o.runs, FFFL_FORMAT.pollSeed(o.week, o.kind), true)) : null; }
+  function pollLine(o) { return o ? el('p', 'sim-line', FFFL_FORMAT.simLine(o.runs, FFFL_FORMAT.pollSeed(o.week, o.kind), true, o.kind === 'final')) : null; }
   // The one time format of the page (UI2): "Dec 9, 4:02 PM" in the browser's time zone, no seconds. Newer engines put a narrow no-break space before AM or PM; it becomes a plain space.
   function fmtShort(ms) {
     if (!Number.isFinite(ms)) return 'unknown time';

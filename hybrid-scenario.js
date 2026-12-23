@@ -43,8 +43,31 @@
   const ch = (x, runs) => FFFL_FORMAT.chance(x, runs);
   const cx = (x, runs) => esc(ch(x, runs));
   const count = x => Number(x).toLocaleString('en-US');
-  // The one line under an odds table: the forecast's runs, seed and error.
-  const simNote = f => `<p class="pv-small sim-line">${esc(FFFL_FORMAT.simLine(f.runs, f.seed))}</p>`;
+  // The one line under an odds table: the forecast's runs, seed and error. A forecast with no game left to simulate is final.
+  const note = text => `<p class="pv-small sim-line">${esc(text)}</p>`;
+  const simNote = f => note(FFFL_FORMAT.simLine(f.runs, f.seed, false, f.final || (Array.isArray(f.games) && !f.games.length)));
+  // Panels with conditional figures: the line names the runs the figures shown rest on and the largest two standard errors among them (a difference as a difference), never the total runs' error.
+  const lineStart = base => `Simulation: ${count(base.runs)} runs · seed ${base.seed ?? 'not recorded'}. `;
+  const runRange = ns => { const lo = Math.min(...ns), hi = Math.max(...ns); return (lo === hi ? count(lo) : count(lo) + ' to ' + count(hi)) + ' runs'; };
+  const chances = list => list.filter(([x, runs]) => Number.isFinite(x) && runs > 0);
+  const differences = list => list.filter(([x, nx, y, ny]) => Number.isFinite(x) && Number.isFinite(y) && nx > 0 && ny > 0);
+  // No figure has an error estimate when every one of them came out 0% or 100%: say that rather than print ±0.0.
+  const upTo = errors => Math.max(...errors) > 0 ? `up to ±${FFFL_FORMAT.limit(Math.max(...errors))} points` : 'not measurable (the odds behind it are all 0% or 100%)';
+  function scheduleNote(base, tm) {
+    const shown = chances(tm.schedule.flatMap(x => [[x.win[tm.focus], x.winRuns], [x.loss[tm.focus], x.lossRuns]]));
+    const all = `The win chances rest on all of them: error up to ±${FFFL_FORMAT.limit(FFFL_FORMAT.twoSE(50, base.runs))} points. `;
+    return lineStart(base) + all + (shown.length ? `Each If WIN and If LOSS figure rests only on the runs with that result, ${runRange(shown.map(x => x[1]))}: error ${upTo(shown.map(([x, runs]) => FFFL_FORMAT.twoSE(x, runs)))} (two standard errors).` : 'No If WIN or If LOSS figure is available.');
+  }
+  function rootingNote(base, tm) {
+    const shown = differences(tm.guide.map(x => [x.x, x.nx, x.y, x.ny]));
+    return lineStart(base) + (shown.length ? `Each impact is the difference between two smaller sets of those runs, ${runRange(shown.flatMap(x => [x[1], x[3]]))} each: error of an impact ${upTo(shown.map(x => FFFL_FORMAT.diffSE(...x)))} (two standard errors).` : 'No impact figure is available.');
+  }
+  function spoilerNote(base, tm) {
+    const odds = chances(tm.spoilers.flatMap(x => [[x.ob, x.lossRuns], [x.oa, x.winRuns]])), own = differences(tm.spoilers.map(x => [x.ownA, x.winRuns, x.ownB, x.lossRuns]));
+    if (!odds.length || !own.length) return lineStart(base) + 'No conditional figure is available.';
+    return lineStart(base) + `Each figure here rests only on the runs with that result, ${runRange(odds.map(x => x[1]))}: error of an opponent’s odds ${upTo(odds.map(([x, runs]) => FFFL_FORMAT.twoSE(x, runs)))}, ` +
+      `of your benefit (a difference) ${upTo(own.map(x => FFFL_FORMAT.diffSE(...x)))} (two standard errors).`;
+  }
   const rec = t => FFFL_FORMAT.record(t.wins, t.losses, t.ties);
   const seedsLabel = x => FFFL_FORMAT.seed(x, !(x > 7));
   const deltaLabel = (d, zero) => d > 0 ? '↑' + d : d < 0 ? '↓' + (-d) : zero;
@@ -271,7 +294,7 @@
 
   const api = {
     scoreFieldValue, textIfChanged, defaultFocus,
-    RUNS, LABEL, esc, p, px, ch, cx, count, simNote, n, rec, seedsLabel, deltaLabel,
+    RUNS, LABEL, esc, p, px, ch, cx, count, simNote, note, scheduleNote, rootingNote, spoilerNote, n, rec, seedsLabel, deltaLabel,
     buildInput, bundledInput, statusLine, prepare, sharedBaseline, hasBaseline,
     isScores, cardWinner, weeksOf, projectedScores, favoriteOf, togglePick, clearPick, parseScores, applyScores, lockTie, modelFavorites, clearWeek, lockedCount,
     sameSnapshot, carryOverrides, exportScenario, importScenario, workerRequest, workerForecast, fallbackForecast, resultView, statusText,
@@ -331,6 +354,8 @@
     // ---- team views (app.js:49) ----
     function sourceNote() { return `<p class="pv-small pv-source">Forecast input: ${esc(S.statusNote)}</p>`; }
     function renderTeamViews() {
+      // A benefit of 9.5 to just under 10 points rounds to "10", which would contradict the "under 10" rule beside it.
+      const benefitText = x => { const t = FFFL_FORMAT.gap(x.own, x.ownA, x.winRuns, x.ownB, x.lossRuns); return x.own < 10 ? t.replace(/^10(?= )/, 'just under 10') : t; };
       keepFocus(() => {
         const tm = teamModel(S.m, S.watch), t = tm.t, r = tm.r, me = S.watch, metricName = tm.metricName, R = S.m.base.runs;
         C.team.innerHTML = panel(name(me) + ' · seed map',
@@ -347,15 +372,15 @@
           `<div class="pv-match"><div class="pv-row"><strong>W${x.g.week} vs ${link(x.opp)} ${x.pivotal ? '<span class="pv-chip">Pivotal</span>' : ''}</strong>` +
           `<span class="pv-oddswrap">${Number.isFinite(x.prob) ? `<span class="pv-winbar" role="img" aria-label="${esc('Win chance: ' + ch(x.prob, R))}"><i style="width:${pct(x.prob)}"></i></span>` : ''}<span class="pv-odds">${cx(x.prob, R)} win</span></span></div>` +
           `<div class="pv-metrics">${tile('pv-ifwin', cx(x.win[tm.focus], x.winRuns), 'If WIN · ' + metricName)}${tile('pv-ifloss', cx(x.loss[tm.focus], x.lossRuns), 'If LOSS · ' + metricName)}</div>` +
-          `<p class="pv-small">Mean finish swing: ${FFFL_FORMAT.score(x.swing, 2)} places.</p><p class="pv-small sim-n">If WIN rests on ${count(x.winRuns)} runs, If LOSS on ${count(x.lossRuns)}.</p></div>`).concat(simNote(S.m.base)).join('') : 'Regular season complete.') + sourceNote();
+          `<p class="pv-small">Mean finish swing: ${FFFL_FORMAT.score(x.swing, 2)} places.</p><p class="pv-small sim-n">If WIN rests on ${count(x.winRuns)} runs, If LOSS on ${count(x.lossRuns)}.</p></div>`).concat(note(scheduleNote(S.m.base, tm))).join('') : 'Regular season complete.') + sourceNote();
         const next = tm.next, guideMax = Math.max(0, ...tm.guide.map(x => x.impact));
         // UI7b 4: the matchups first, then the rule as one muted line under them
         const jerkRule = '<p class="pv-small pv-rule">Own playoff benefit under 10 percentage points; opponent postseason impact at least 10 percentage points.</p>';
         C.rooting.innerHTML = panel('Rooting guide · ' + (next ? 'Week ' + next.week : 'Final'), tm.guide.length ?
           tm.guide.map(x => { const size = FFFL_FORMAT.gap(x.impact, x.x, x.nx, x.y, x.ny); return `<div class="pv-row"><span>${link(x.who)} over ${link(oppOf(x.g, x.who))}</span><span class="pv-impact"><span class="pv-impbar" role="img" aria-label="${esc('Impact ' + size + ' of the largest ' + FFFL_FORMAT.score(guideMax, 0) + ' pp')}"><i style="width:${guideMax > 0 ? pct(100 * x.impact / guideMax) : pct(0)}"></i></span><span class="pv-odds">${size}</span></span></div><p class="pv-small sim-n">Compares ${count(x.nx)} runs with ${count(x.ny)}.</p>`; }).join('') +   // UI7b 3: bar = impact / largest impact in the list
-          '<p>Each result considered independently, ranked by modeled impact on ' + metricName.toLowerCase() + '.</p>' : 'No remaining games.') + (tm.guide.length ? simNote(S.m.base) : '') +
+          '<p>Each result considered independently, ranked by modeled impact on ' + metricName.toLowerCase() + '.</p>' : 'No remaining games.') + (tm.guide.length ? note(rootingNote(S.m.base, tm)) : '') +
           (tm.showSpoilers ? panel('Jerk Role / spoiler watch', tm.spoilers.length ? tm.spoilers.map(x =>
-            `<div class="pv-match"><strong>W${x.g.week} vs ${link(x.o)}</strong><p>Opponent ${x.of === 'bye' ? 'bye' : x.of === 'top4' ? 'top-four' : 'playoff'} odds: ${cx(x.ob, x.lossRuns)} → ${cx(x.oa, x.winRuns)} if you win. Your playoff benefit: ${FFFL_FORMAT.gap(x.own, x.ownA, x.winRuns, x.ownB, x.lossRuns)}.</p><p class="pv-small sim-n">Win: ${count(x.winRuns)} runs. Loss: ${count(x.lossRuns)} runs.</p></div>`).join('') + jerkRule + simNote(S.m.base) :
+            `<div class="pv-match"><strong>W${x.g.week} vs ${link(x.o)}</strong><p>Opponent ${x.of === 'bye' ? 'bye' : x.of === 'top4' ? 'top-four' : 'playoff'} odds: ${cx(x.ob, x.lossRuns)} → ${cx(x.oa, x.winRuns)} if you win. Your playoff benefit: ${benefitText(x)}.</p><p class="pv-small sim-n">Win: ${count(x.winRuns)} runs. Loss: ${count(x.lossRuns)} runs.</p></div>`).join('') + jerkRule + note(spoilerNote(S.m.base, tm)) :
             '<p>No pure spoiler matchup meets the threshold; winning may primarily help your own playoff path.</p>' + jerkRule) : '') + sourceNote();
       });
       // After-render hook (FFFL-04a): the writes above replaced everything in #team, so the preview re-applies the Team outlook grade card here.

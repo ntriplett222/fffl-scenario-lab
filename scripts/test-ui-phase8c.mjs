@@ -45,9 +45,9 @@ function rows(fnName, list) {
 }
 
 // ================================================================ 1 the formatter
-check('number-format.js defines only globalThis.FFFL_FORMAT: a frozen object with the thirteen functions', () => {
+check('number-format.js defines only globalThis.FFFL_FORMAT: a frozen object with the sixteen functions', () => {
   eq(vm.runInContext('Object.keys(globalThis).sort().join(",")', fmtCtx), 'FFFL_FORMAT', 'global names set by loading number-format.js in an empty context');
-  same(Object.keys(F).sort(), ['chance', 'gap', 'grade', 'minus', 'pct', 'pollSeed', 'pp', 'record', 'score', 'seed', 'signed', 'simLine', 'withinNoise'], 'functions on FFFL_FORMAT');
+  same(Object.keys(F).sort(), ['chance', 'diffSE', 'gap', 'grade', 'limit', 'minus', 'pct', 'pollSeed', 'pp', 'record', 'score', 'seed', 'signed', 'simLine', 'twoSE', 'withinNoise'], 'functions on FFFL_FORMAT');
   for (const k of Object.keys(F)) eq(typeof F[k], 'function', 'typeof FFFL_FORMAT.' + k);
   eq(Object.isFrozen(F), true, 'Object.isFrozen(FFFL_FORMAT)');
   let threw = false;
@@ -278,10 +278,10 @@ check('classic fallback, odds-tracker.js: without number-format.js pctText and r
   b.setMetric('expected');
   eq(b.rawDelta(-0.5), MINUS + '0.50 seed', 'formatter, seed metric: rawDelta(-0.5)'); eq(b.rawDelta(0.004), '0.0 seed', 'formatter, seed metric: rawDelta(0.004)'); eq(b.rawDelta(0.5), '+0.50 seed', 'formatter, seed metric: rawDelta(0.5)');
 });
-check('odds-tracker.js source: pctText feeds the recovered samples and chanceText the table, matrix and seed distribution; the only toFixed(1)+\'%\' left is the fallback inside pctText', () => {
+check('odds-tracker.js source: chanceText feeds the table, recovered samples, matrix and seed distribution; the only toFixed(1)+\'%\' left is the fallback inside pctText', () => {
   eq(count(otSrc, "toFixed(1)+'%'"), 1, "occurrences of toFixed(1)+'%'");
-  eq(count(otSrc, 'pctText('), 2, 'calls of pctText( (recovered samples table, the fallback of chanceText)');
-  eq(count(otSrc, 'chanceText('), 3, 'calls of chanceText( (fmt, fmtPct, seed distribution)');
+  eq(count(otSrc, 'pctText('), 1, 'calls of pctText( (the fallback of chanceText)');
+  eq(count(otSrc, 'chanceText('), 4, 'calls of chanceText( (fmt, recovered samples table, fmtPct, seed distribution)');
   assert.ok(otSrc.includes('const chanceText=v=>FF()?FF().chance(v,H.RUNS):pctText(v);'), 'chanceText rounds by the poll runs');
   assert.ok(otSrc.includes("pctText=v=>FF()?FF().pct(v):v.toFixed(1)+'%'"), 'pctText takes the formatter when present and toFixed(1) otherwise');
   assert.ok(otSrc.includes('<b>${chanceText(v)}</b>'), 'the seed distribution value goes through chanceText');

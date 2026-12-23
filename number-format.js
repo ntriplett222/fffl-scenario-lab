@@ -85,11 +85,16 @@
   // the poll's week. Any other kind of row: null.
   function pollSeed(week, kind) { return (kind === 'poll' || kind === 'final') && Number.isInteger(week) ? 20261202 + week : null; }
 
-  // "Simulation: 20,000 runs · seed 20261214 · error up to ±0.7 points (two standard errors)." stored: the seed is derived for a published poll, not read from it.
-  function simLine(runs, seed, stored) {
+  // An error limit as printed: rounded UP to one decimal, so it is never understated (0.707 reads "0.8").
+  function limit(points) { var v = num(points); return v !== v ? DASH : (Math.ceil(v * 10 - 1e-6) / 10).toFixed(1); }
+
+  // "Simulation: 20,000 runs · seed 20261214 · error up to ±0.8 points (two standard errors)." stored: the seed is derived for a published poll, not read from it.
+  // final: the regular season is over (nothing left to simulate), which only the caller can know; odds that merely all came out 0 or 100 are not final.
+  function simLine(runs, seed, stored, final) {
+    if (final) return 'Results are final: the regular season is over, so there is no simulation error.';
     if (!(runs > 0)) return '';
     var s = seed == null ? 'seed not recorded' : 'seed ' + seed + (stored ? ' (the publish script’s default for that week; polls do not store it)' : '');
-    return 'Simulation: ' + Number(runs).toLocaleString('en-US') + ' runs · ' + s + ' · error up to ±' + score(twoSE(50, runs), 1) + ' points (two standard errors).';
+    return 'Simulation: ' + Number(runs).toLocaleString('en-US') + ' runs · ' + s + ' · error up to ±' + limit(twoSE(50, runs)) + ' points (two standard errors).';
   }
 
   // R2 (digits: 1 by default; 2 for the few values that keep two decimals) with R4
@@ -136,5 +141,6 @@
   }
 
   root.FFFL_FORMAT = Object.freeze({ minus: minus, pct: pct, pp: pp, score: score, signed: signed, grade: grade, record: record, seed: seed,
-    chance: chance, gap: gap, withinNoise: withinNoise, pollSeed: pollSeed, simLine: simLine });
+    chance: chance, gap: gap, withinNoise: withinNoise, pollSeed: pollSeed, simLine: simLine, limit: limit,
+    twoSE: twoSE, diffSE: diffSE });
 })(globalThis);

@@ -87,7 +87,7 @@
     const weeks = [...new Set(base.games.map(g => g.week))].map(week => ({
       week, games: base.games.filter(g => g.week === week).map(g => ({ a: g.a, b: g.b, pA: g.pA, pB: g.pB, bar: g.pA }))
     }));
-    return { field, runs: base.runs, seed: base.seed, expected, bracket, watch: { weeks, empty: weeks.length ? null : TEXT.watchEmpty } };
+    return { field, runs: base.runs, seed: base.seed, final: !!base.games && !base.games.length, expected, bracket, watch: { weeks, empty: weeks.length ? null : TEXT.watchEmpty } };
   }
 
   // ---- Standings (the overview's third panel, app.js:44) ----
