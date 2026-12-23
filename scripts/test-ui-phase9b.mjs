@@ -4,7 +4,7 @@
 //   3 manifest.webmanifest: parses, has its fields, its icons exist with their sizes;
 //   4 the publish workflow: mkdir, the two cp lines (every new file, the manifest), the stamp step (position, if:, text);
 //   5 the stamp logic of that step, ported to JS and PARSED FROM THE WORKFLOW TEXT (the grep, the exclusion and the sed expressions), run on index.html and on crafted input:
-//     19 links stamped (16 scripts + 3 stylesheets; FFFL-PS3 added postseason.js and postseason.css), nothing else touched, a second run changes nothing, the stamp follows the contents of the hashed files in link order;
+//     21 links stamped (17 scripts + 4 stylesheets; FFFL-PS3 added postseason.js and postseason.css, card 45 hybrid-playout.js and playout.css), nothing else touched, a second run changes nothing, the stamp follows the contents of the hashed files in link order;
 //   6 classic.html and style.css are unchanged (sha256).
 // Not covered here: the --stadium-art url() in the stylesheet (test-hybrid-theme.mjs checks it; this test does not read hybrid-preview.css, and the stamp runs on synthetic file contents);
 // a real bash run of the step, the build, the browser, Chrome's manifest report and the social preview are the operator's (N6, N7).
@@ -257,9 +257,9 @@ function runStamp(text, contents) {
 function applySeds(text, v) { let out = text; for (const s of SEDS) out = out.replace(s.re, s.repl(v)); return out; }
 
 const SCRIPT_LINKS = ['data/embedded.js', 'engine.js', 'espn-overlay.js', 'number-format.js', 'front-office.js', 'odds-history.js', 'odds-tracker.js', 'hybrid-scenario.js',
-  'hybrid-league.js', 'hybrid-managers.js', 'hybrid-impact.js', 'hybrid-data.js', 'metric-help.js', 'hybrid-frontoffice.js', 'postseason.js', 'hybrid-preview.js'];
-const SHEET_LINKS = ['front-office.css', 'hybrid-preview.css', 'postseason.css'];
-const LINKS = [...SHEET_LINKS, ...SCRIPT_LINKS];   // link order in index.html: the three stylesheets in the head (FFFL-PS3 added postseason.css), then the scripts
+  'hybrid-league.js', 'hybrid-managers.js', 'hybrid-impact.js', 'hybrid-data.js', 'metric-help.js', 'hybrid-frontoffice.js', 'postseason.js', 'hybrid-playout.js', 'hybrid-preview.js'];
+const SHEET_LINKS = ['front-office.css', 'hybrid-preview.css', 'postseason.css', 'playout.css'];
+const LINKS = [...SHEET_LINKS, ...SCRIPT_LINKS];   // link order in index.html: the four stylesheets in the head (FFFL-PS3 added postseason.css, card 45 playout.css), then the scripts
 // the links by a different, looser reader: every local script src and every stylesheet href, in document order
 const isLocal = s => !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(s);
 const looseLinks = text => [...text.matchAll(/<script\b[^>]*\bsrc="([^"]+)"|<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map(m => m[1] || m[2]).filter(isLocal);
@@ -281,30 +281,30 @@ check('the stamp step is a content hash: no git log, no commit SHA, no mention o
   eq(STAMP_TEXT.split('\n').filter(l => /\bcp\s/.test(l)).length, 0, 'lines with a cp command in the stamp step');
   eq(count(STAMP_TEXT, 'sha256sum'), 1, 'sha256sum in the stamp step');
 });
-check('the stamp step selects the 16 script and 3 stylesheet links of index.html, in link order (the workflow\'s own grep, run in JS)', () => {
+check('the stamp step selects the 17 script and 4 stylesheet links of index.html, in link order (the workflow\'s own grep, run in JS)', () => {
   assert.ok(SELECT, 'the stamp logic was parsed from the workflow');
   same(looseLinks(html), LINKS, 'links found by the loose reader of index.html');
   const r = runStamp(html, contentsOf(LINKS));
   same(r.names, LINKS, 'links selected by the workflow grep');
-  eq(r.names.length, 19, 'selected links');
-  eq(r.names.filter(n => n.endsWith('.js')).length, 16, 'scripts');
-  eq(r.names.filter(n => n.endsWith('.css')).length, 3, 'stylesheets');
+  eq(r.names.length, 21, 'selected links');
+  eq(r.names.filter(n => n.endsWith('.js')).length, 17, 'scripts');
+  eq(r.names.filter(n => n.endsWith('.css')).length, 4, 'stylesheets');
 });
-check('the stamp is the first 8 hex of the sha256 over the contents of the linked files in link order, without those under data/ (18 files)', () => {
+check('the stamp is the first 8 hex of the sha256 over the contents of the linked files in link order, without those under data/ (20 files)', () => {
   const contents = contentsOf(LINKS), r = runStamp(html, contents);
   const hashedWant = LINKS.filter(n => !n.startsWith('data/'));
   same(r.hashed, hashedWant, 'files in the hash');
-  eq(r.hashed.length, 18, 'files in the hash');
+  eq(r.hashed.length, 20, 'files in the hash');
   const h = crypto.createHash('sha256');
   for (const n of hashedWant) h.update(contents[n]);
   const want = h.digest('hex').slice(0, 8);
   assert.ok(/^[0-9a-f]{8}$/.test(r.v), 'stamp is 8 hex characters: ' + r.v);
   eq(r.v, want, 'stamp');
 });
-check('index.html stamped: exactly the 19 links carry ?v=<stamp>, and removing the stamps gives back the original text (nothing else touched)', () => {
+check('index.html stamped: exactly the 21 links carry ?v=<stamp>, and removing the stamps gives back the original text (nothing else touched)', () => {
   const r = runStamp(html, contentsOf(LINKS));
-  eq(count(r.out, '?v='), 19, '?v= occurrences in the stamped page');
-  eq(count(r.out, '?v=' + r.v), 19, 'occurrences of ?v=<stamp>');
+  eq(count(r.out, '?v='), 21, '?v= occurrences in the stamped page');
+  eq(count(r.out, '?v=' + r.v), 21, 'occurrences of ?v=<stamp>');
   same(looseLinks(r.out), LINKS.map(n => n + '?v=' + r.v), 'links of the stamped page');
   assert.ok(r.out.split('?v=' + r.v).join('') === html, 'the stamped page minus the stamps differs from index.html');
 });
@@ -322,17 +322,17 @@ check('a second run is idempotent: the sed expressions applied to the stamped pa
   const again = applySeds(r.out, r.v), third = applySeds(again, 'deadbeef');
   assert.ok(again === r.out, 'stamped page changed on the second run');
   assert.ok(third === r.out, 'stamped page changed on a run with another stamp');
-  eq(count(again, '?v='), 19, '?v= occurrences after the second run');
+  eq(count(again, '?v='), 21, '?v= occurrences after the second run');
   eq(count(again, '?v=' + r.v + '?v='), 0, 'double stamps');
 });
-check('the stamp changes when the content of any one of the 18 hashed files changes, and then every one of the 19 links shows the new stamp', () => {
+check('the stamp changes when the content of any one of the 20 hashed files changes, and then every one of the 21 links shows the new stamp', () => {
   const base = runStamp(html, contentsOf(LINKS));
   for (const n of LINKS.filter(x => !x.startsWith('data/'))) {
     const c = contentsOf(LINKS);
     c[n] = Buffer.from('changed ' + n);
     const r = runStamp(html, c);
     assert.notEqual(r.v, base.v, 'stamp did not change when ' + n + ' changed: ' + r.v);
-    eq(count(r.out, '?v=' + r.v), 19, 'links with the new stamp after changing ' + n);
+    eq(count(r.out, '?v=' + r.v), 21, 'links with the new stamp after changing ' + n);
     eq(count(r.out, '?v=' + base.v), 0, 'links with the old stamp after changing ' + n);
   }
 });

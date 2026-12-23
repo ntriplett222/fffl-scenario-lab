@@ -876,7 +876,7 @@ check('one shared helper and one class family: enhanceTables is defined once; th
   assert.equal((js.match(/'fffl-/g) || []).length, 3, 'no new key literal');
   assert.equal((TX_ALL.match(/tableSave\(/g) || []).length, 1, 'one write path, txPersist');
   assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/.test(TX_ALL));
-  assert.deepEqual(fs.readdirSync(app).filter(f => /^hybrid-.*\.js$/.test(f)).sort(), ['hybrid-data.js', 'hybrid-frontoffice.js', 'hybrid-impact.js', 'hybrid-league.js', 'hybrid-managers.js', 'hybrid-preview.js', 'hybrid-scenario.js']);
+  assert.deepEqual(fs.readdirSync(app).filter(f => /^hybrid-.*\.js$/.test(f)).sort(), ['hybrid-data.js', 'hybrid-frontoffice.js', 'hybrid-impact.js', 'hybrid-league.js', 'hybrid-managers.js', 'hybrid-playout.js', 'hybrid-preview.js', 'hybrid-scenario.js']);
   assert.ok(TX_ALL.length > 0 && js.slice(js.indexOf('Shared table helper'), js.indexOf('var TX_REGIONS')).includes('Columns (UI4b)'), 'documented in the helper comment');
 });
 check('classic.html and every frozen file are byte-identical to the baseline (sha256 from runs/FFFL-UI4b/evidence/Z1-baseline-frozen-sha256-1.txt)', () => {
@@ -884,7 +884,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     /* UI6 changes the Display popover in index.html on purpose: its pin (c581d27b...) is dropped here; test-ui-phase6.mjs covers the file */ /* FFFL-UI10b: classic.html is a redirect now; the original's bytes (same sha256) are the fixture */ 'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',
     'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
     /* UI5 amendment 2 adds three aliases to metric-help.js: its pin (65163495...) is dropped here; test-ui-phase5.mjs covers the file */ 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
-    /* UI9a re-pins front-office, odds-tracker, league, data and managers (old pins 47eb7267, 6a042005, 78f64e06, 80419aba, 633b5d02); T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15', 'engine.js': '8a30054767cebbdaf0faf48f9364dece425407871c4d7a5fde05d2ecda175360',   // card 44 re-pin (old pin ac40297e)
+    /* UI9a re-pins front-office, odds-tracker, league, data and managers (old pins 47eb7267, 6a042005, 78f64e06, 80419aba, 633b5d02); T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15', /* card 45 re-pins engine.js (old pin 8a300547) */ 'engine.js': 'dd4f3641772eebaf10b66c24b991b0456ea6f7eae72243dda738ff9b3cd75049',   // card 44 re-pin (old pin ac40297e)
     'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
     'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': '5b1e56d089e9269f0f50bc68e6af3d75a6f13784e35ad59703a98e4f9be9ba20',   // card 44 re-pin (old pin 0e749760)
     'hybrid-league.js': '33ae01384e973a6236719c25b419e45585077473199c8435e7bc584a9968aa39',   // UI8c re-pins front-office, odds-tracker, league, impact, data, managers and the publish workflow (old pins 4b063e8d, b730d92e, bdcd9477, 4f3dad1a, 70818461, b9705c71, 40f9359a). UI5 changes hybrid-scenario.js on purpose: its pin (861838b2...) is dropped here; test-ui-phase5.mjs covers the file. UI8b 3, 4 re-pin league, impact, data and managers (old pins eae0086f, 8ee9e7c9, bef4d9fa, 20f68077); card 44 re-pin (old pin 1088531c)
@@ -893,7 +893,7 @@ check('classic.html and every frozen file are byte-identical to the baseline (sh
     'hybrid-frontoffice.js': 'f98faffcec516757966780c710895c86a918d4187ee70b550038a7addc5a11b6', 'hybrid-managers.js': '0880ebcfe98337a09b876d7431aab234e7e0d7633f60f64948adb5ca78f4c1ae'   // card 44 re-pin (old pin 62f9af29)
   };
   const OPTIONAL = {
-    /* UI9b re-pins the publish workflow (new assets mkdir and cp lines, manifest, the content-hash stamp step; old pin 97ccf616) */ 'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852', '.github/workflows/espn-publish.yml': '85a1a59d5f10554d243fd333cb71e8198ba732daed8b8e0ec96591f1e4c012a5'
+    /* UI9b re-pins the publish workflow (new assets mkdir and cp lines, manifest, the content-hash stamp step; old pin 97ccf616) */ 'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852', '.github/workflows/espn-publish.yml': '9615644b66a1729edc5ea16adff81082a4094f5d9f29d25da548f9c0ecbec433'
   };
   for (const [f, h] of Object.entries(H)) assert.equal(sha256(readBuf(f)), h, f);
   for (const [f, h] of Object.entries(OPTIONAL)) if (fs.existsSync(path.join(app, f))) assert.equal(sha256(readBuf(f)), h, f);

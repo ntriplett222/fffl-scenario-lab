@@ -374,7 +374,7 @@ check('e: index.html has exactly one rel="preload" link, in <head>, before the f
 // sha256 from runs/FFFL-UX3/evidence/N1-baseline-file-sha256-1.txt: every line except the five files this task declares (hybrid-preview.css, hybrid-league.js, hybrid-preview.js, hybrid-data.js, index.html).
 const FROZEN = {
   /* FFFL-UI10b: the original's bytes are the fixture (classic.html is a redirect page now) */ 'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
-  'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'engine.js': '8a30054767cebbdaf0faf48f9364dece425407871c4d7a5fde05d2ecda175360',   // card 44 re-pin (old pin ac40297e)
+  'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'engine.js': 'dd4f3641772eebaf10b66c24b991b0456ea6f7eae72243dda738ff9b3cd75049',   // card 44 re-pin (old pin ac40297e); card 45 re-pin (old pin 8a300547)
   'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
   /* T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15', 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
   'odds-tracker.js': '5b1e56d089e9269f0f50bc68e6af3d75a6f13784e35ad59703a98e4f9be9ba20', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',   // card 44 re-pin (old pin 0e749760)
@@ -387,7 +387,7 @@ const FROZEN = {
 };
 const OPTIONAL = {   // present in the app repository and in advisor-core; skipped when a checkout lacks them, as the older tests do
   'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852',
-  '.github/workflows/espn-publish.yml': '85a1a59d5f10554d243fd333cb71e8198ba732daed8b8e0ec96591f1e4c012a5'
+  '.github/workflows/espn-publish.yml': '9615644b66a1729edc5ea16adff81082a4094f5d9f29d25da548f9c0ecbec433'
 };
 check('f: the original classic.html bytes (the fixture, FFFL-UI10b), app.js and style.css are byte-identical to the N1 baseline (sha256 0f1e2739..., 57c056d1..., 1cc83ebd...)', () => {
   assert.equal(sha256(readBuf('scripts/fixtures/classic-original.html')), '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'classic-original.html');

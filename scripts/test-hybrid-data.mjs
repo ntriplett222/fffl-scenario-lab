@@ -388,7 +388,7 @@ check('route, PAGE entry, link table and Home button in hybrid-preview.js; mount
   assert.ok(js.includes("updates: { title: 'Data & Settings · FFFL Scenario Lab', skip: 'Skip to Data & Settings content', target: 'ported-page', label: 'Data & Settings content' }"), 'PAGE');
   assert.ok(js.includes("data: 'index.html#updates'") && !js.includes("data: 'classic.html#updates'"), 'L.data');
   assert.ok(js.includes("a('Data & Settings', L.data, 'button')") && !js.includes('Archive & Data in the original app'), 'Home button');
-  assert.ok(js.includes("var UPDATES = ['updates']") && js.includes('UPDATES.indexOf(v) >= 0') && js.includes('PORTED.concat(LEAGUE, MANAGERS, IMPACT, UPDATES)'), 'view lists');
+  assert.ok(js.includes("var UPDATES = ['updates']") && js.includes('UPDATES.indexOf(v) >= 0') && js.includes('PORTED.concat(LEAGUE, WATCH, MANAGERS, IMPACT, UPDATES)'), 'view lists');
   assert.equal((js.match(/mountData\(\)/g) || []).length, 3, 'definition and the two mount paths');
   assert.ok(js.indexOf('mountImpact();') < js.indexOf('mountData();'));
   assert.ok(js.includes('FFFL_HYBRID_DATA') && js.includes('dataView.open()'));

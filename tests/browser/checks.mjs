@@ -10,7 +10,7 @@ const SIZES = [[1440, 900], [390, 844]];
 const MENUS = {
   'playoffs-subnav': [['postseason', 'Post-season'], ['overview', 'Playoff picture', 'Picture'], ['trends', 'Playoff Trends', 'Trends'], ['seeding', 'Seeding'], ['impact', 'Live impact', 'Live']],
   'teams-subnav': [['team', 'Team outlook', 'Outlook'], ['schedule', 'Schedule & paths', 'Schedule'], ['rooting', 'Rooting guide', 'Rooting']],
-  'league-subnav': [['standings', 'Standings'], ['rankings', 'Power rankings', 'Rankings'], ['results', 'Results'], ['managers', 'Managers']],
+  'league-subnav': [['standings', 'Standings'], ['rankings', 'Power rankings', 'Rankings'], ['results', 'Results'], ['watch', 'Watch'], ['managers', 'Managers']],
   subnav: [['frontoffice', 'Report card'], ['foleague', 'Leaderboard'], ['fodraft', 'Draft & keepers'], ['fomoves', 'Roster moves'], ['folineups', 'Lineups'],
     ['foluck', 'Schedule luck'], ['foopportunity', 'Skill & opportunity'], ['foawards', 'League awards']]
 };
@@ -23,7 +23,7 @@ const ROUTES = {
   postseason: playoffs('Post-season'), overview: playoffs('Playoff picture'), trends: playoffs('Playoff Trends'), seeding: playoffs('Seeding'), impact: playoffs('Live impact'),
   scenario: route('What-If Playoff Machine', 'scenario', 'scenario'),
   team: teams('Team outlook'), schedule: teams('Schedule & paths'), rooting: teams('Rooting guide'),
-  standings: league('Standings'), rankings: league('Power rankings'), results: league('Results'), managers: league('Managers'),
+  standings: league('Standings'), rankings: league('Power rankings'), results: league('Results'), watch: league('Watch a matchup'), managers: league('Managers'),
   updates: route('Data & Settings', 'updates', 'more'),
   frontoffice: office('Report card'), foleague: office('Leaderboard'), fodraft: office('Draft & keepers'), fomoves: office('Roster moves'), folineups: office('Lineups'),
   foluck: office('Schedule luck'), foopportunity: office('Skill & opportunity'), foawards: office('League awards')
@@ -49,7 +49,9 @@ const NOTICES = ['Reload the page to try again', 'rather than guessing', 'could 
 const FO_NOTICE = 'Management analytics have not been published yet';
 const ODDS_HOME = ['Odds unavailable', 'Playoff odds are unavailable'];
 const POST_NOTICE = "Post-season data isn't available yet.";
+const LINEUPS_NOTICE = 'The projected lineups have not been published yet';
 const OPTIONAL = [
+  { file: 'lineups-2026.json', views: { watch: [LINEUPS_NOTICE] } },
   { file: 'postseason-2026.json', views: { postseason: [POST_NOTICE], 'postseason.html': [POST_NOTICE] } },
   { file: 'front-office.json', views: {
     ...Object.fromEntries(FRONT.map(view => [view, [FO_NOTICE]])), managers: ['Front Office data is unavailable'],
@@ -122,7 +124,13 @@ function read(target) {
     tabCurrent: [...document.querySelectorAll('#tabbar [aria-current]')].map(a => a.id),
     menus: all('.teams-subnav').map(n => ({
       id: n.id, labels: [...n.querySelectorAll('a')].map(a => a.innerText.trim()), current: [...n.querySelectorAll('a[aria-current]')].map(a => a.dataset.view),
-      rows: new Set([...n.querySelectorAll('a')].map(a => Math.round(a.getBoundingClientRect().top))).size
+      rows: new Set([...n.querySelectorAll('a')].map(a => Math.round(a.getBoundingClientRect().top))).size,
+      // labels whose text reaches outside their button
+      overflow: [...n.querySelectorAll('a')].filter(a => {
+        const range = document.createRange(); range.selectNodeContents(a);
+        const t = range.getBoundingClientRect(), b = a.getBoundingClientRect();
+        return t.left < b.left - 0.5 || t.right > b.right + 0.5 || t.top < b.top - 0.5 || t.bottom > b.bottom + 0.5;
+      }).map(a => a.innerText.trim())
     })),
     picker: shown(picker) ? picker.querySelector('.fo-picker-name').textContent + picker.querySelector('.fo-picker-meta').textContent : null,
     phases: all('#phase-tabs [role=tab]').map(t => t.innerText.trim()),
@@ -185,7 +193,10 @@ async function judge(page, root, view, phase) {
       const labels = items.map(m => (phone && m[2]) || m[1]), [menu] = seen.menus;
       assert.deepEqual(menu.labels, labels, `sub-menu reads ${JSON.stringify(menu.labels)}`);
       assert.deepEqual(menu.current, [view], `current sub-menu item is ${JSON.stringify(menu.current)}, expected ${view}`);
-      if (phone) assert.equal(menu.rows, 1, `sub-menu wraps to ${menu.rows} rows`);
+      if (phone) {
+        assert.equal(menu.rows, 1, `sub-menu wraps to ${menu.rows} rows`);
+        assert.deepEqual(menu.overflow, [], `sub-menu labels overflow their buttons: ${menu.overflow.join(', ')}`);
+      }
     }
   }
   if (view === 'home') {
@@ -261,6 +272,8 @@ function expected(root, view, phase, focus) {
       const games = season.weeks[done - 1].games.length;
       return [['weeks', '#lgWeek option', season.weeks.length], ['games', '.pv-match', games], ['scores', '.pv-score', games * 2]];
     }
+    case 'watch': return present(root, 'lineups-2026.json') ? [['win shares', '[data-share]', 2], ['projected totals', '[data-projected]', 2], ['theme choices', '#pw-skin option', 12], ['slot rows', '#pw-slots tbody tr', null]]
+      : [['watch stage', '#pw-stage', 0]];
     case 'managers': return [table('All league teams', teams), ['roster rows', '.mg-roster tbody tr', office ? null : 0]];
     case 'updates': return [['archive choices', '#archive option', json(root, 'history/index.json').length + 1], ['export button', '#exportData', 1],
       ...(overlay ? [table('ESPN forecast inputs', teams)] : []), ...(projections ? [table('Input assumptions', teams)] : [['text', 'No current lineup projections']])];
@@ -459,6 +472,121 @@ function hasPostseasonNumbers(root) {
     const post = json(root, 'postseason-2026.json');
     return bracketGames(post) > 0 || (!post.final && post.currentWeek != null && Object.keys(post.lineups).length > 0);
   } catch { return true; }
+}
+
+// ---------------- Watch a matchup ----------------
+
+// The engine and the number rules of the checked folder, run here: what the page must show for the matchup it has picked.
+function watchEngine(root, sel) {
+  const context = vm.createContext({});
+  for (const f of ['number-format.js', 'engine.js']) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), context, { filename: f });
+  const { FFFL, FFFL_FORMAT } = context;
+  const sim = FFFL.simulateMatchup(JSON.parse(fs.readFileSync(path.join(root, 'data', 'lineups-2026.json'), 'utf8')), sel.week, sel.a, sel.b);
+  const { run } = FFFL.typicalRun(sim);
+  return {
+    shares: Array.from(sim.winShare, x => FFFL_FORMAT.chance(x, sim.runs)),
+    projected: Array.from(sim.projected, x => FFFL_FORMAT.score(x, 1)),
+    final: [0, 1].map(s => FFFL_FORMAT.score(sim.totals[s][run], 1))
+  };
+}
+
+// Stands in for the browser's reduced-motion setting, and counts the AudioContexts the page makes.
+const COUNT_AUDIO = `window.audioMade = 0; window.AudioContext = class extends AudioContext { constructor(...a) { super(...a); window.audioMade++; } };`;
+const REDUCED = `const media = matchMedia.bind(window); window.matchMedia = q => /prefers-reduced-motion/.test(q) ? { matches: true, addEventListener() {} } : media(q);`;
+
+async function openWatch(page, root, preload) {
+  await page.open('index.html#watch', COUNT_AUDIO + (preload ?? ''));
+  await settle(page, root, 'watch');
+}
+const readWatch = () => {
+  const text = s => [...document.querySelectorAll(s)].map(e => e.textContent);
+  const shown = s => document.querySelector(s).getClientRects().length > 0;
+  return {
+    sel: { week: Number(document.getElementById('pw-week').value), a: document.getElementById('pw-ta').value, b: document.getElementById('pw-tb').value },
+    shares: text('#watch [data-share]'), projected: text('#watch [data-projected]'), final: text('#watch [data-final]'),
+    board: text('#pw-psa, #pw-psb'), decoration: shown('.pw-decor') ? document.querySelector('.pw-decor').textContent : '',
+    scoreboard: shown('#pw-plain'), field: shown('#pw-cv'), audio: window.audioMade,
+    switches: ['pw-music', 'pw-sound'].map(id => document.getElementById(id).getAttribute('aria-checked')),
+    noProjection: document.querySelector('.pw-lineups').textContent.includes('no projection'),
+    width: [document.scrollingElement.scrollWidth, innerWidth]
+  };
+};
+
+async function watchNumbers(page, root) {
+  await openWatch(page, root);
+  const before = await page.evaluate(readWatch), want = watchEngine(root, before.sel);
+  assert.deepEqual(before.shares, want.shares, 'win shares');
+  assert.deepEqual(before.projected, want.projected, 'projected totals');
+  assert.match(before.decoration, /football is decoration, and one run is not a forecast/);
+  assert.deepEqual(before.switches, ['false', 'false'], 'music and sound start off');
+  const phone = page.width < 900;
+  assert.deepEqual([before.scoreboard, before.field], [phone, !phone], 'the default view (scoreboard on phones, field otherwise)');
+  await page.evaluate(() => { document.getElementById('pw-play').click(); document.getElementById('pw-skip').click(); });
+  await page.poll('no final after Skip to final', () => !document.getElementById('pw-final').hidden);
+  const after = await page.evaluate(readWatch);
+  assert.deepEqual(after.final, want.final, 'final score');
+  assert.deepEqual(after.board, want.final, 'scoreboard at the final');
+  assert.equal(after.audio, 0, 'an AudioContext was made although sound and music are off');
+  assert(after.width[0] <= after.width[1], `sideways scroll: ${after.width[0]} px in ${after.width[1]} px`);
+}
+
+// With reduced motion the run still plays, in plain steps, to the same final.
+async function watchStill(page, root) {
+  await openWatch(page, root, REDUCED);
+  const want = watchEngine(root, (await page.evaluate(readWatch)).sel);
+  assert.equal(await page.evaluate(() => document.getElementById('pw-motion').getAttribute('aria-checked')), 'true', 'Reduce motion does not follow the system setting');
+  await page.evaluate(() => {
+    const speed = document.getElementById('pw-speed');
+    speed.value = '4'; speed.dispatchEvent(new Event('change'));
+    document.getElementById('pw-play').click();
+  });
+  await page.poll('the run did not reach the final', () => !document.getElementById('pw-final').hidden, [], 35_000);
+  assert.deepEqual((await page.evaluate(readWatch)).final, want.final, 'final score');
+}
+
+// A returning visitor with a stored week and matchup gets the current week and the focus team's game; a pick holds while the page stays open.
+async function watchReturning(page, root) {
+  const lineups = JSON.parse(fs.readFileSync(path.join(root, 'data', 'lineups-2026.json'), 'utf8'));
+  const weeks = Object.keys(lineups.weeks).map(Number).sort((a, b) => a - b);
+  const current = weeks.find(w => lineups.weeks[w].phase === 'current') ?? weeks.at(-1), old = weeks[0];
+  const teams = Object.keys(lineups.weeks[current].teams), focus = teams.filter(id => lineups.weeks[current].teams[id].opponent).at(-1);
+  const stored = { week: old, a: teams[0], b: teams[1], speed: 2, skin: 'dracula' };
+  await openWatch(page, root, `localStorage.setItem('fffl-watch', ${JSON.stringify(JSON.stringify(stored))});
+    localStorage.setItem('fffl-portal-v1', ${JSON.stringify(JSON.stringify({ focus }))});`);
+  const { sel } = await page.evaluate(readWatch);
+  assert.equal(sel.week, current, 'the week on a new visit');
+  assert.equal(sel.a, focus, 'the first team on a new visit');
+  assert.equal(sel.b, lineups.weeks[current].teams[focus].opponent, 'the focus team\'s opponent');
+  assert.deepEqual(await page.evaluate(() => [document.getElementById('pw-skin').value, document.getElementById('pw-speed').value]), ['dracula', '2']);
+  await page.evaluate(w => { const s = document.getElementById('pw-week'); s.value = String(w); s.dispatchEvent(new Event('change')); }, old);
+  const picked = (await page.evaluate(readWatch)).sel;
+  assert.equal(picked.week, old, 'the picked week');
+  await page.evaluate(() => { location.hash = '#standings'; });
+  await settle(page, root, 'standings');
+  await page.evaluate(() => { location.hash = '#watch'; });
+  await settle(page, root, 'watch');
+  assert.deepEqual((await page.evaluate(readWatch)).sel, picked, 'the pick after leaving and returning');
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('fffl-watch')));
+  assert.deepEqual(['week', 'a', 'b'].filter(k => k in kept), [], 'stored week or matchup');
+}
+
+// A copy in which every team's first starter of every week has no projection.
+function noProjectionCopy(dir) {
+  const file = path.join(dir, 'data', 'lineups-2026.json'), data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const week of Object.values(data.weeks)) for (const team of Object.values(week.teams)) {
+    const starter = team.lineup.find(p => p.name != null);
+    if (starter) starter.projection = null;
+  }
+  fs.writeFileSync(file, JSON.stringify(data));
+}
+async function watchNoProjection(page, dir) {
+  await openWatch(page, dir);
+  const before = await page.evaluate(readWatch), want = watchEngine(dir, before.sel);
+  assert(before.noProjection, 'no player is labelled "no projection"');
+  assert.deepEqual(before.projected, want.projected, 'projected totals');
+  await page.evaluate(() => { document.getElementById('pw-play').click(); document.getElementById('pw-skip').click(); });
+  await page.poll('no final', () => !document.getElementById('pw-final').hidden);
+  assert.deepEqual((await page.evaluate(readWatch)).final, want.final, 'final score');
 }
 
 // ---------------- What-If with a pick ----------------
@@ -713,5 +841,13 @@ export function buildChecks(root) {
   const source = openSnapshot(root);
   const from = !source ? 'no open game' : source.archive ? source.archive + ' archive' : 'current week';
   checks.push({ name: 'what-if pick, ' + from, width, height, run: page => whatIfPick(page, root, source) });
+  if (present(root, 'lineups-2026.json')) {
+    for (const [w, h] of SIZES) checks.push({ name: `${w} watch a matchup`, width: w, height: h, run: page => watchNumbers(page, root) });
+    checks.push({ name: 'watch on a return visit', width, height, run: page => watchReturning(page, root) });
+    checks.push({ name: 'watch with reduced motion', width, height, run: page => watchStill(page, root) });
+    checks.push({ name: 'watch with a player who has no projection', width, height, prepare: noProjectionCopy, run: (page, dir) => watchNoProjection(page, dir) });
+    checks.push({ name: 'watch without the lineup file', width, height, prepare: dir => fs.rmSync(path.join(dir, 'data', 'lineups-2026.json')),
+      run: async (page, dir) => { await page.open('index.html#watch'); await judge(page, dir, 'watch'); } });
+  }
   return checks;
 }

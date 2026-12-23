@@ -165,6 +165,7 @@ if (!isMainThread) {
     assert.deepEqual(calls('hybrid-scenario.js', PAGES), ['FFFL_FORMAT.pct(x)', 'p(x)']);   // the definitions of p and px
     assert.deepEqual(calls('hybrid-league.js', PAGES), ['FFFL_FORMAT.pct(ep)', 'px(r.then)', 'px(r.now)', 'px(r.allPlay)']);
     assert.deepEqual(calls('hybrid-managers.js', PAGES), ['FFFL_FORMAT.pct(x.reportCard.coveredWeight)']);
+    assert.deepEqual(calls('hybrid-playout.js', PAGES), []);   // card 45: every chance on Watch a matchup is simulated
     assert.deepEqual(calls('hybrid-impact.js', PAGES), ['px(s.remainingFraction * 100)']);
     assert.deepEqual(calls('hybrid-preview.js', 'pct|FFFL_FORMAT\\.pct'), []);
     // the tracker's own pct(n) turns a count into a number; its formatter is pctText, used only without number-format.js, inside chanceText

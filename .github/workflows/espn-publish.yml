@@ -188,7 +188,7 @@ jobs:
         if: steps.publish.outputs.deploy == 'true'
         run: |
           mkdir -p _site/data/history _site/assets
-          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js number-format.js odds-tracker.js front-office.js front-office.css metric-help.js classic.html hybrid-preview.css hybrid-preview.js hybrid-scenario.js hybrid-league.js hybrid-frontoffice.js hybrid-managers.js hybrid-impact.js hybrid-data.js manifest.webmanifest _site/
+          cp index.html style.css app.js engine.js sim-worker.js espn-overlay.js odds-history.js number-format.js odds-tracker.js front-office.js front-office.css metric-help.js classic.html hybrid-preview.css hybrid-preview.js hybrid-scenario.js hybrid-league.js hybrid-frontoffice.js hybrid-managers.js hybrid-impact.js hybrid-data.js hybrid-playout.js playout.css manifest.webmanifest _site/
           cp postseason.html postseason.js postseason.css _site/
           cp assets/favicon.png assets/stadium-logo.webp assets/stadium-art.svg assets/og-image.png assets/icon-180.png assets/icon-192.png assets/icon-512.png _site/assets/
           cp data/season-2026.json data/embedded.js _site/data/
