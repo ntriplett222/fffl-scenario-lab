@@ -45,9 +45,9 @@ function rows(fnName, list) {
 }
 
 // ================================================================ 1 the formatter
-check('number-format.js defines only globalThis.FFFL_FORMAT: a frozen object with the eight functions', () => {
+check('number-format.js defines only globalThis.FFFL_FORMAT: a frozen object with the sixteen functions', () => {
   eq(vm.runInContext('Object.keys(globalThis).sort().join(",")', fmtCtx), 'FFFL_FORMAT', 'global names set by loading number-format.js in an empty context');
-  same(Object.keys(F).sort(), ['grade', 'minus', 'pct', 'pp', 'record', 'score', 'seed', 'signed'], 'functions on FFFL_FORMAT');
+  same(Object.keys(F).sort(), ['chance', 'diffSE', 'gap', 'grade', 'limit', 'minus', 'pct', 'pollSeed', 'pp', 'record', 'score', 'seed', 'signed', 'simLine', 'twoSE', 'withinNoise'], 'functions on FFFL_FORMAT');
   for (const k of Object.keys(F)) eq(typeof F[k], 'function', 'typeof FFFL_FORMAT.' + k);
   eq(Object.isFrozen(F), true, 'Object.isFrozen(FFFL_FORMAT)');
   let threw = false;
@@ -136,7 +136,7 @@ check('the publish workflow copies number-format.js in its cp list, once', () =>
 });
 check('each hybrid module calls FFFL_FORMAT (the functions it needs are named)', () => {
   const need = {
-    'hybrid-preview.js': ['pct', 'record', 'seed', 'score', 'signed'],
+    'hybrid-preview.js': ['chance', 'simLine', 'pollSeed', 'record', 'seed', 'score', 'signed'],   // card 44: every chance on this page is simulated, so it calls chance(), not pct()
     'hybrid-scenario.js': ['pct', 'score', 'record', 'seed'],
     'hybrid-league.js': ['pct', 'signed', 'pp'],
     'hybrid-managers.js': ['pct'],
@@ -180,7 +180,7 @@ check('hybrid-data.js: its n helper shows null as 0.0 and undefined, NaN and tex
 });
 // Correction round (attempt 2), C3: hybrid-impact.js runs in a vm context with a stub of FFFL_HYBRID_SCENARIO; impactModel() is called with crafted play values. The class comes from the ROUNDED text of the cell.
 check('hybrid-impact.js: the up/down class follows the rounded impact text; a change that shows 0.0 pp has no class (R4, sign from the rounded value)', () => {
-  const stub = { esc: s => String(s), px: x => String(x), n: x => String(x), RUNS: { baseline: 20000 }, sharedBaseline: () => null };
+  const stub = { esc: s => String(s), px: x => String(x), cx: x => String(x), simNote: () => '', n: x => String(x), RUNS: { baseline: 20000 }, sharedBaseline: () => null };
   const c = vm.createContext({ FFFL_HYBRID_SCENARIO: stub });
   vm.runInContext(nfSrc, c, { filename: 'number-format.js' });
   vm.runInContext(read('hybrid-impact.js'), c, { filename: 'hybrid-impact.js' });
@@ -278,11 +278,13 @@ check('classic fallback, odds-tracker.js: without number-format.js pctText and r
   b.setMetric('expected');
   eq(b.rawDelta(-0.5), MINUS + '0.50 seed', 'formatter, seed metric: rawDelta(-0.5)'); eq(b.rawDelta(0.004), '0.0 seed', 'formatter, seed metric: rawDelta(0.004)'); eq(b.rawDelta(0.5), '+0.50 seed', 'formatter, seed metric: rawDelta(0.5)');
 });
-check('odds-tracker.js source: pctText feeds the table, history, matrix and seed distribution; the only toFixed(1)+\'%\' left is the fallback inside pctText', () => {
+check('odds-tracker.js source: chanceText feeds the table, recovered samples, matrix and seed distribution; the only toFixed(1)+\'%\' left is the fallback inside pctText', () => {
   eq(count(otSrc, "toFixed(1)+'%'"), 1, "occurrences of toFixed(1)+'%'");
-  eq(count(otSrc, 'pctText('), 4, 'calls of pctText( (fmt, history table, fmtPct, seed distribution)');
+  eq(count(otSrc, 'pctText('), 1, 'calls of pctText( (the fallback of chanceText)');
+  eq(count(otSrc, 'chanceText('), 4, 'calls of chanceText( (fmt, recovered samples table, fmtPct, seed distribution)');
+  assert.ok(otSrc.includes('const chanceText=v=>FF()?FF().chance(v,H.RUNS):pctText(v);'), 'chanceText rounds by the poll runs');
   assert.ok(otSrc.includes("pctText=v=>FF()?FF().pct(v):v.toFixed(1)+'%'"), 'pctText takes the formatter when present and toFixed(1) otherwise');
-  assert.ok(otSrc.includes('<b>${pctText(v)}</b>'), 'the seed distribution value goes through pctText');
+  assert.ok(otSrc.includes('<b>${chanceText(v)}</b>'), 'the seed distribution value goes through chanceText');
 });
 
 // ================================================================ 4 carried design 3 (results and team focus): the hooks in the JS

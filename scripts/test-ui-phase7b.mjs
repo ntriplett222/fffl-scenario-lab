@@ -35,13 +35,13 @@ const rawOld = JSON.parse(read('scripts/fixtures/week-13/history/week-12.json'))
 
 // ---------------------------------------------------------------- Teams: renderTeamViews on stand-in helpers
 const TV_SRC = slice(scenSrc, '    // ---- team views (app.js:49) ----', '    // ---- What-If (app.js:50');
-const mkTeam = vm.runInContext('(function(C,S,opts,keepFocus,teamModel,name,rec,n,p,px,esc,seedsLabel,metric,panel,link,oppOf){' + TV_SRC + '\nreturn renderTeamViews;})', ctx, { filename: 'hybrid-scenario.js (team views slice)' });
+const mkTeam = vm.runInContext('(function(C,S,opts,keepFocus,teamModel,name,rec,n,ch,cx,count,simNote,note,scheduleNote,rootingNote,spoilerNote,esc,seedsLabel,metric,panel,link,oppOf){' + TV_SRC + '\nreturn renderTeamViews;})', ctx, { filename: 'hybrid-scenario.js (team views slice)' });
 const metricH = (a, b) => `<div class="pv-metric"><b>${a}</b><span>${b}</span></div>`;
 const panelH = (title, body, sub = '') => `<section class="panel hybrid-card pv-panel"><h2 class="ribbon">${title}</h2>${sub ? `<p>${sub}</p>` : ''}${body}</section>`;
 const linkH = id => `<button type="button" class="pv-link" data-team="${id}">${id}</button>`;
 function renderTeam(tm) {
   const C = { team: {}, schedule: {}, rooting: {} };
-  mkTeam(C, { m: {}, watch: 't1', statusNote: 'note' }, {}, fn => fn(), () => tm, id => 'Team ' + id, () => '8–5', H.n, H.p, H.px, H.esc, s => '#' + s, metricH, panelH, linkH, (g, who) => g.a === who ? g.b : g.a)();
+  mkTeam(C, { m: { base: { runs: 20000, seed: 20261215 } }, watch: 't1', statusNote: 'note' }, {}, fn => fn(), () => tm, id => 'Team ' + id, () => '8–5', H.n, H.ch, H.cx, H.count, H.simNote, H.note, H.scheduleNote, H.rootingNote, H.spoilerNote, H.esc, s => '#' + s, metricH, panelH, linkH, (g, who) => g.a === who ? g.b : g.a)();
   return C;
 }
 const DIST = [100, 40.34, 0.99, 1, 0.4, 0, 12.5, 7.49, 3, 2, 1.5, 0.5];
@@ -51,27 +51,27 @@ const baseTm = (over = {}) => ({
   projectedSeed: 2, showSpoilers: true, schedule: [], guide: [], spoilers: [], ...over
 });
 const SCHED = [
-  { g: G(14, 't1', 't2'), opp: 't2', prob: 62.3, win: { play: 80 }, loss: { play: 20.4 }, swing: 1.234, pivotal: true },
-  { g: G(15, 't3', 't1'), opp: 't3', prob: 0, win: { play: 70 }, loss: { play: 30 }, swing: 0.5, pivotal: false },
-  { g: G(16, 't1', 't4'), opp: 't4', prob: 100, win: { play: 60 }, loss: { play: 40 }, swing: 0.1, pivotal: false },
-  { g: G(17, 't1', 't5'), opp: 't5', prob: null, win: { play: 10 }, loss: { play: 5 }, swing: 0, pivotal: false }
+  { g: G(14, 't1', 't2'), opp: 't2', prob: 62.3, win: { play: 80 }, loss: { play: 20.4 }, swing: 1.234, pivotal: true, winRuns: 12000, lossRuns: 12000 },
+  { g: G(15, 't3', 't1'), opp: 't3', prob: 0, win: { play: 70 }, loss: { play: 30 }, swing: 0.5, pivotal: false, winRuns: 12000, lossRuns: 12000 },
+  { g: G(16, 't1', 't4'), opp: 't4', prob: 100, win: { play: 60 }, loss: { play: 40 }, swing: 0.1, pivotal: false, winRuns: 12000, lossRuns: 12000 },
+  { g: G(17, 't1', 't5'), opp: 't5', prob: null, win: { play: 10 }, loss: { play: 5 }, swing: 0, pivotal: false, winRuns: 12000, lossRuns: 12000 }
 ];
 const cols = html => [...html.matchAll(/<div class="(pv-col[^"]*)" title="([^"]*)">(.*?)<\/div>/g)].map(m => ({ cls: m[1].trim(), title: m[2], inner: m[3] }));
 
 check('1 seed chart: each % label is inside its own bar (it rides the bar top), no label under 1%, the place number sits under the bar, no fixed label row', () => {
   const c = cols(renderTeam(baseTm()).team.innerHTML);
   assert.equal(c.length, 12);
-  const labels = ['100%', '40.3%', null, '1.0%', null, null, '12.5%', '7.5%', '3.0%', '2.0%', '1.5%', null];   // UI8c R1: one decimal (exact 100 stays bare); labels still start at 1%
+  const labels = ['100%', '40%', null, '1%', null, null, '13%', '7%', '3%', '2%', '2%', null];   // R7: whole percents at 20,000 runs (exact 100 stays bare); labels still start at 1%
   c.forEach((x, i) => {
     const v = DIST[i], h = v.toFixed(2) + '%';
     const want = `<i style="height:${h}">${labels[i] ? `<span class="pv-pct">${labels[i]}</span>` : ''}</i><span class="pv-place">${i + 1}</span>`;
     assert.equal(x.inner, want, 'place ' + (i + 1));
     assert.ok(x.inner.startsWith('<i '), 'the bar is the first child: no label row above it');
     assert.equal(x.cls, i > 6 ? 'pv-col out' : 'pv-col');
-    assert.equal(x.title, 'Place ' + (i + 1) + ': ' + H.px(v));
+    assert.equal(x.title, 'Place ' + (i + 1) + ': ' + H.cx(v, 20000));
   });
   assert.equal(c[2].inner.includes('pv-pct'), false, '0.99% has no label');
-  assert.equal(c[3].inner.includes('<span class="pv-pct">1.0%</span>'), true, 'exactly 1% has one');
+  assert.equal(c[3].inner.includes('<span class="pv-pct">1%</span>'), true, 'exactly 1% has one');
 });
 check('1 seed chart CSS: the label is absolutely placed on the bar top (bottom:100%), the bar is its positioning box, the column has no 18px label row', () => {
   assert.match(css, /\.pv-pct\{position:absolute;[^}]*bottom:100%/);
@@ -83,8 +83,8 @@ check('1 seed chart CSS: the label is absolutely placed on the bar top (bottom:1
 
 check('2 Schedule & paths: If WIN tile has pv-ifwin, If LOSS has pv-ifloss (texts unchanged); CSS makes them teal and red', () => {
   const h = renderTeam(baseTm({ schedule: SCHED })).schedule.innerHTML;
-  assert.ok(h.includes('<div class="pv-metric pv-ifwin"><b>80.0%</b><span>If WIN · Playoffs</span></div>'));
-  assert.ok(h.includes('<div class="pv-metric pv-ifloss"><b>20.4%</b><span>If LOSS · Playoffs</span></div>'));
+  assert.ok(h.includes('<div class="pv-metric pv-ifwin"><b>80%</b><span>If WIN · Playoffs</span></div>'));
+  assert.ok(h.includes('<div class="pv-metric pv-ifloss"><b>20%</b><span>If LOSS · Playoffs</span></div>'));
   assert.equal((h.match(/pv-ifwin/g) || []).length, 4); assert.equal((h.match(/pv-ifloss/g) || []).length, 4);
   assert.ok(h.includes('Mean finish swing: 1.23 places.') && h.includes('<span class="pv-chip">Pivotal</span>'));
   assert.match(css, /\.pv-metric\.pv-ifwin b\{color:var\(--teal\)\}/); assert.match(css, /\.pv-metric\.pv-ifloss b\{color:var\(--red\)\}/);
@@ -92,7 +92,7 @@ check('2 Schedule & paths: If WIN tile has pv-ifwin, If LOSS has pv-ifloss (text
 check('2 win-chance bar: width = the focus team\'s share (clamped, 0 for no value), text equivalent "Win chance: N%", the "N% win" text kept', () => {
   const h = renderTeam(baseTm({ schedule: SCHED })).schedule.innerHTML;
   const bars = [...h.matchAll(/<span class="pv-winbar" role="img" aria-label="([^"]*)"><i style="width:([\d.]+%)"><\/i><\/span><span class="pv-odds">([^<]*)<\/span>/g)].map(m => m.slice(1));
-  assert.deepEqual(bars, [['Win chance: 62.3%', '62.30%', '62.3% win'], ['Win chance: 0%', '0.00%', '0% win'], ['Win chance: 100%', '100.00%', '100% win']]);   // the 4th row (prob null) has no bar: see the next check
+  assert.deepEqual(bars, [['Win chance: 62%', '62.30%', '62% win'], ['Win chance: 0%', '0.00%', '0% win'], ['Win chance: 100%', '100.00%', '100% win']]);   // the 4th row (prob null) has no bar: see the next check
   assert.equal((h.match(/class="pv-odds"/g) || []).length, 4);
   assert.match(css, /\.pv-winbar,\.pv-impbar\{[^}]*background:#071b22/); assert.match(css, /\.pv-winbar i,\.pv-impbar i\{[^}]*background:var\(--teal\)/);
   assert.equal(renderTeam(baseTm()).schedule.innerHTML.includes('Regular season complete.'), true);
@@ -104,7 +104,7 @@ check('2 win-chance bar (correction D2): a prob that is null, NaN or undefined h
     const h = renderTeam(baseTm({ schedule: [{ ...SCHED[0], prob: bad }] })).schedule.innerHTML;
     assert.ok(!h.includes('pv-winbar'), 'no bar for ' + bad);
     assert.ok(!h.includes('Win chance'), 'no "Win chance: —" label for ' + bad);
-    assert.ok(h.includes('<span class="pv-oddswrap"><span class="pv-odds">' + H.px(bad) + ' win</span></span>'), 'the text is kept for ' + bad);   // "— win" for null and undefined (p() is not changed here)
+    assert.ok(h.includes('<span class="pv-oddswrap"><span class="pv-odds">' + H.cx(bad, 20000) + ' win</span></span>'), 'the text is kept for ' + bad);   // "— win" for null and undefined (p() is not changed here)
     if (bad == null) assert.ok(h.includes('<span class="pv-oddswrap"><span class="pv-odds">— win</span></span>'), 'the text is "— win" for ' + bad);
   }
   for (const good of [62.3, 0, 100]) {
@@ -115,12 +115,12 @@ check('2 win-chance bar (correction D2): a prob that is null, NaN or undefined h
   assert.equal((mixed.match(/class="pv-winbar"/g) || []).length, 3, 'three of the four rows have a bar');
 });
 
-const GUIDE = impacts => impacts.map((x, i) => ({ g: G(14, 't1', 't2'), who: i % 2 ? 't2' : 't1', impact: x }));
+const GUIDE = impacts => impacts.map((x, i) => ({ g: G(14, 't1', 't2'), who: i % 2 ? 't2' : 't1', impact: x, x, y: 0, nx: 20000, ny: 20000 }));
 check('3 Rooting guide: each row has a bar of impact / largest impact (largest = full width) next to its pp value, with a text equivalent', () => {
   const h = renderTeam(baseTm({ guide: GUIDE([20, 10, 5, 0]) })).rooting.innerHTML;
   const rows = [...h.matchAll(/<span class="pv-impbar" role="img" aria-label="([^"]*)"><i style="width:([\d.]+%)"><\/i><\/span><span class="pv-odds">([^<]*)<\/span>/g)].map(m => m.slice(1));
-  assert.deepEqual(rows, [['Impact 20.0 pp of the largest 20.0 pp', '100.00%', '20.0 pp'], ['Impact 10.0 pp of the largest 20.0 pp', '50.00%', '10.0 pp'],
-    ['Impact 5.0 pp of the largest 20.0 pp', '25.00%', '5.0 pp'], ['Impact 0.0 pp of the largest 20.0 pp', '0.00%', '0.0 pp']]);
+  assert.deepEqual(rows, [['Impact 20 pp of the largest 20 pp', '100.00%', '20 pp'], ['Impact 10 pp of the largest 20 pp', '50.00%', '10 pp'],
+    ['Impact 5 pp of the largest 20 pp', '25.00%', '5 pp'], ['Impact 0 pp of the largest 20 pp', '0.00%', '0 pp']]);
   assert.ok(h.includes('<span>' + linkH('t1') + ' over ' + linkH('t2') + '</span>'), 'the team names stay');
   assert.ok(h.includes('<p>Each result considered independently, ranked by modeled impact on playoffs.</p>'));
 });
@@ -128,19 +128,19 @@ check('3 Rooting guide edge cases: all impacts 0 gives 0% bars (no NaN), a singl
   const z = renderTeam(baseTm({ guide: GUIDE([0, 0]) })).rooting.innerHTML;
   assert.equal((z.match(/width:0\.00%/g) || []).length, 2); assert.ok(!/NaN|Infinity/.test(z));
   const one = renderTeam(baseTm({ guide: GUIDE([3.3]) })).rooting.innerHTML;
-  assert.ok(one.includes('width:100.00%') && one.includes('3.3 pp'));
+  assert.ok(one.includes('width:100.00%') && one.includes('<span class="pv-odds">3 pp</span>'));
   const none = renderTeam(baseTm({ guide: [], next: null })).rooting.innerHTML;
   assert.ok(none.includes('No remaining games.') && none.includes('Rooting guide · Final') && !none.includes('pv-impbar'));
 });
 
 const RULE = 'Own playoff benefit under 10 percentage points; opponent postseason impact at least 10 percentage points.';
-const SPOIL = [{ g: G(14, 't1', 't2'), o: 't2', of: 'top4', ob: 60, oa: 30, own: 4.2 }, { g: G(15, 't3', 't1'), o: 't3', of: 'bye', ob: 50, oa: 20, own: 9.9 }];
+const SPOIL = [{ g: G(14, 't1', 't2'), o: 't2', of: 'top4', ob: 60, oa: 30, own: 4.2, ownA: 44.2, ownB: 40, winRuns: 20000, lossRuns: 20000 }, { g: G(15, 't3', 't1'), o: 't3', of: 'bye', ob: 50, oa: 20, own: 9.9, ownA: 49.9, ownB: 40, winRuns: 20000, lossRuns: 20000 }];
 check('4 Jerk Role: the matchups come first and the rule follows them as one muted line (class pv-small pv-rule), once, with "percentage points"', () => {
   const h = renderTeam(baseTm({ spoilers: SPOIL })).rooting.innerHTML;
   const jr = h.slice(h.indexOf('Jerk Role / spoiler watch'));
   assert.ok(jr.indexOf('W14 vs') > 0 && jr.indexOf('W15 vs') > jr.indexOf('W14 vs'));
-  assert.ok(jr.includes('Opponent top-four odds: 60.0% → 30.0% if you win. Your playoff benefit: 4.2 pp.'));
-  assert.ok(jr.includes('Opponent bye odds: 50.0% → 20.0% if you win. Your playoff benefit: 9.9 pp.'));
+  assert.ok(jr.includes('Opponent top-four odds: 60% → 30% if you win. Your playoff benefit: 4 pp.'));
+  assert.ok(jr.includes('Opponent bye odds: 50% → 20% if you win. Your playoff benefit: just under 10 pp.'));
   const rule = `<p class="pv-small pv-rule">${RULE}</p>`;
   assert.equal(jr.split(rule).length, 2, 'the rule appears once');
   assert.ok(jr.indexOf(rule) > jr.indexOf('W15 vs'), 'the rule is after the last matchup');

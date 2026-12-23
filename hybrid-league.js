@@ -23,7 +23,7 @@
   if (!H || typeof H.sharedBaseline !== 'function') return;   // hybrid-scenario.js must load first; the preview then reports this module as missing
 
   /* ===================== Pure part ===================== */
-  const { esc, p, px, n, rec, deltaLabel } = H;
+  const { esc, px, ch, cx, simNote, n, rec, deltaLabel } = H;
   function engine() {
     if (!root.FFFL) throw new Error('engine.js is not loaded');
     return root.FFFL;
@@ -87,7 +87,7 @@
     const weeks = [...new Set(base.games.map(g => g.week))].map(week => ({
       week, games: base.games.filter(g => g.week === week).map(g => ({ a: g.a, b: g.b, pA: g.pA, pB: g.pB, bar: g.pA }))
     }));
-    return { field, expected, bracket, watch: { weeks, empty: weeks.length ? null : TEXT.watchEmpty } };
+    return { field, runs: base.runs, seed: base.seed, final: !!base.games && !base.games.length, expected, bracket, watch: { weeks, empty: weeks.length ? null : TEXT.watchEmpty } };
   }
 
   // ---- Standings (the overview's third panel, app.js:44) ----
@@ -224,8 +224,8 @@
     function overviewHtml(m) {
       const om = overviewModel(m), cut = ' Rows from seed 8 down are outside the playoff field.';
       const field = table('Projected playoff picture: playoff odds, current record, chance of this seed and ESPN odds for each team.' + cut, TEXT.fieldHeads, om.field.map(r =>
-        `<tr class="${r.cut ? 'cut' : ''}"><td class="pos">${r.seed}</td><td>${link(r.id)} ${r.division ? '<span class="pv-chip">Division</span>' : ''}</td><td class="pv-odds">${px(r.play)}</td>` +
-        `<td>${esc(r.record)}</td><td>${px(r.chance)}</td><td>${esc(r.espn)}</td></tr>`), 'Projected playoff picture');
+        `<tr class="${r.cut ? 'cut' : ''}"><td class="pos">${r.seed}</td><td>${link(r.id)} ${r.division ? '<span class="pv-chip">Division</span>' : ''}</td><td class="pv-odds">${cx(r.play, om.runs)}</td>` +
+        `<td>${esc(r.record)}</td><td>${cx(r.chance, om.runs)}</td><td>${esc(r.espn)}</td></tr>`), 'Projected playoff picture');
       const expected = table('Expected-score standings and forecast records.', TEXT.expectedHeads, om.expected.map(r =>
         `<tr><td>${esc(r.place)}</td><td>${link(r.id)}</td><td>${esc(r.record)}</td></tr>`), 'Expected-score standings');
       const b = om.bracket;
@@ -233,9 +233,9 @@
         b.games.map(g => `<div class="pv-metric"><span>${esc(g.label)}</span><b>${link(g.a)}</b><span>vs.</span><b>${link(g.b)}</b></div>`).join('') + '</div>';
       const watch = om.watch.empty ? `<p class="pv-muted">${esc(om.watch.empty)}</p>` : `<div class="pv-weeks">${om.watch.weeks.map(w => `<section><h3>Week ${w.week}</h3>` + w.games.map(g =>
         // UI7a design 7: team A's share (pA) fills from the left in teal, team B's (pB) from the right in gold; the tie remainder is the neutral gap between them. Each team's name and % sit at its end of the bar.
-        `<div class="pv-match"><div class="pv-ends"><span class="pv-end pv-end-a">${link(g.a)} <b class="pv-odds">${px(g.pA)}</b></span><span class="pv-end pv-end-b"><b class="pv-odds">${px(g.pB)}</b> ${link(g.b)}</span></div>` +
-        `<div class="pv-bar pv-split" role="img" aria-label="${esc('Win probability: ' + plainName(g.a) + ' ' + p(g.pA) + ', ' + plainName(g.b) + ' ' + p(g.pB))}"><i class="pv-seg pv-seg-a" style="width:${Number(g.pA)}%"></i><i class="pv-seg pv-seg-b" style="width:${Number(g.pB)}%"></i></div></div>`).join('') + '</section>').join('')}</div>`;
-      return panel(TEXT.fieldTitle, field + `<details class="pv-details"><summary>${esc(TEXT.expectedSummary)}</summary><p>${esc(TEXT.expectedNote)}</p>${expected}</details>`, TEXT.fieldSub) +
+        `<div class="pv-match"><div class="pv-ends"><span class="pv-end pv-end-a">${link(g.a)} <b class="pv-odds">${cx(g.pA, om.runs)}</b></span><span class="pv-end pv-end-b"><b class="pv-odds">${cx(g.pB, om.runs)}</b> ${link(g.b)}</span></div>` +
+        `<div class="pv-bar pv-split" role="img" aria-label="${esc('Win probability: ' + plainName(g.a) + ' ' + ch(g.pA, om.runs) + ', ' + plainName(g.b) + ' ' + ch(g.pB, om.runs))}"><i class="pv-seg pv-seg-a" style="width:${Number(g.pA)}%"></i><i class="pv-seg pv-seg-b" style="width:${Number(g.pB)}%"></i></div></div>`).join('') + '</section>').join('')}</div>` + simNote(om);
+      return panel(TEXT.fieldTitle, field + simNote(om) + `<details class="pv-details"><summary>${esc(TEXT.expectedSummary)}</summary><p>${esc(TEXT.expectedNote)}</p>${expected}</details>`, TEXT.fieldSub) +
         panel(TEXT.bracketTitle, bracket) + panel(TEXT.watchTitle, watch, TEXT.watchSub);
     }
     function openOverview(input) {

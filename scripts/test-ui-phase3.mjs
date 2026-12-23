@@ -887,7 +887,7 @@ check('Playoff picture: fieldHeads is Seed / place, Team, Playoffs, Current, Cha
   assert.deepEqual(heads, ['Seed / place', 'Team', 'Playoffs', 'Current', 'Chance of this seed', 'ESPN']);
   const seg = between2(leagueSrc, 'om.field.map(r =>', "'Projected playoff picture')");
   assert.equal((seg.match(/<td/g) || []).length, 6, 'six cells');
-  const at = ['<td class="pos">${r.seed}</td>', '${link(r.id)}', '<td class="pv-odds">${px(r.play)}</td>', '<td>${esc(r.record)}</td>', '<td>${px(r.chance)}</td>', '<td>${esc(r.espn)}</td>'].map(s => { const i = seg.indexOf(s); assert.ok(i >= 0, s); return i; });
+  const at = ['<td class="pos">${r.seed}</td>', '${link(r.id)}', '<td class="pv-odds">${cx(r.play, om.runs)}</td>', '<td>${esc(r.record)}</td>', '<td>${cx(r.chance, om.runs)}</td>', '<td>${esc(r.espn)}</td>'].map(s => { const i = seg.indexOf(s); assert.ok(i >= 0, s); return i; });
   assert.deepEqual([...at].sort((x, y) => x - y), at, 'seed, team, playoffs, current, chance, ESPN');
   assert.ok(leagueSrc.includes("table('Projected playoff picture: playoff odds, current record, chance of this seed and ESPN odds for each team.' + cut, TEXT.fieldHeads"));
   assert.equal(seg.indexOf('class="pv-odds"') > seg.indexOf('${link(r.id)}') && seg.indexOf('class="pv-odds"') < seg.indexOf('${esc(r.record)}'), true);

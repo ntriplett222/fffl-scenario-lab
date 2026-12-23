@@ -374,13 +374,13 @@ check('e: index.html has exactly one rel="preload" link, in <head>, before the f
 // sha256 from runs/FFFL-UX3/evidence/N1-baseline-file-sha256-1.txt: every line except the five files this task declares (hybrid-preview.css, hybrid-league.js, hybrid-preview.js, hybrid-data.js, index.html).
 const FROZEN = {
   /* FFFL-UI10b: the original's bytes are the fixture (classic.html is a redirect page now) */ 'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee', 'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
-  'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
+  'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'engine.js': '8a30054767cebbdaf0faf48f9364dece425407871c4d7a5fde05d2ecda175360',   // card 44 re-pin (old pin ac40297e)
   'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
   /* T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15', 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
-  'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',
-  /* T1 re-pins metric-help.js (old pin df0efa62) */ 'metric-help.js': 'aa27d0b1f24add4c713ca80b920627525546ff2d03272034a8d430a52b286eba', 'number-format.js': '5c340f2a940bf8f6f572b24a2742260f6eef3515c31a84ea161d89d209e1b1bc',
-  /* FFFL-UI10b re-pins hybrid-frontoffice.js (old pin 8a640c27) and README.md (old pin 9bdb974d) */ 'hybrid-frontoffice.js': 'f98faffcec516757966780c710895c86a918d4187ee70b550038a7addc5a11b6', 'hybrid-impact.js': 'feb1693fffd29012bd0bc23663216cc2853ba8f6d67fa4c32f9ff41afb810ef3',
-  'hybrid-managers.js': '62f9af29d99cc1748599502c5496a3b0f522fdf675d146f82b99bf16954fa3e7', 'hybrid-scenario.js': 'ef606718d6a13593e85d268a8ea35ad7175bbac7ae1d0c8ab0c8f011fe1df5f9',
+  'odds-tracker.js': '5b1e56d089e9269f0f50bc68e6af3d75a6f13784e35ad59703a98e4f9be9ba20', 'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485',   // card 44 re-pin (old pin 0e749760)
+  /* T1 re-pins metric-help.js (old pin df0efa62) */ 'metric-help.js': '13af2e0af0ab50f2a25a340525beca765af6ccb276a5fc2de5a466dd97247ab1', 'number-format.js': '7fefd1ee44256228456a67341359277838ed06d557a31b858883b40c6e28beed',   // card 44 re-pin (old pin 5c340f2a)
+  /* FFFL-UI10b re-pins hybrid-frontoffice.js (old pin 8a640c27) and README.md (old pin 9bdb974d) */ 'hybrid-frontoffice.js': 'f98faffcec516757966780c710895c86a918d4187ee70b550038a7addc5a11b6', 'hybrid-impact.js': 'ede06b4d266e323e4636bb6466cf9c14f59e64c63bec10a4d3cf8d3b1ff36947',   // card 44 re-pin (old pin feb1693f)
+  'hybrid-managers.js': '0880ebcfe98337a09b876d7431aab234e7e0d7633f60f64948adb5ca78f4c1ae', 'hybrid-scenario.js': '08eda7f072952691fb0cf675aed82cdbcfe1fd51eeedeb84cd189d2a31b2aa7d',   // card 44 re-pins (old pins ef606718, 62f9af29)
   'manifest.webmanifest': '5e6473bfacb1589168998fb761d4b0b6cfee688b148f352d27f94180a4250b1e',
   'scripts/css-tokens.mjs': '8e56fd49981eb1108969d54046431557f75019029140b5cf2bb1fe8173554d26', 'scripts/validate.mjs': '1afcc916dc520fcfd362461093ae6fdc4a1a2d82b9d24b0da28f053ce829317d',
   'scripts/validate-odds-history.mjs': '42d9f5e933e287753f33192adcc332bb6aa3c9ac64a5e93b4f6284a3e3e93142', 'scripts/espn-publish.mjs': '6e02a9cc5ab2027741d8e11a5afffef04dec25e81d5a7665961bbb9c2031d84f'

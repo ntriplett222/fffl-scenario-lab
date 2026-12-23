@@ -63,7 +63,7 @@ function mkFo() { return { completedWeek: 2, teams: { t3: { summary: { wins: 1, 
 function mkScenario(games) {
   const S = { calls: { has: 0, shared: 0 }, cache: new Set(), fail: false, games,
     hasBaseline(input) { S.calls.has++; return !!input && S.cache.has(input.data); },
-    sharedBaseline(input) { S.calls.shared++; if (S.fail) throw new Error('forecast failed'); S.cache.add(input.data); return { base: { games: S.games } }; } };
+    sharedBaseline(input) { S.calls.shared++; if (S.fail) throw new Error('forecast failed'); S.cache.add(input.data); return { base: { games: S.games, runs: 20000, seed: 20261204 } }; } };
   return S;
 }
 const GAMES = [{ week: 3, a: 't1', b: 't5', pA: 70, pB: 30 }, { week: 3, a: 't3', b: 't4', pA: 61.3, pB: 38.4 }];
@@ -187,10 +187,10 @@ check('2: the focus row carries "focused" and "(focus)"; a cut row that is also 
 check('2: Playoff % keeps its bar and shows the percentage; a 0% bye and a missing bye read "—"; a small bye reads <0.1%; a team missing from the poll reads "—" in both odds columns with no bar', () => {
   const env = mkEnv(), r = raceTable(env), by = name => r.rows.find(x => cell(x, 1).replace(' (focus)', '') === name);
   const bar = row => all(row.kids[4]).find(x => x.has('bar'));
-  assert.equal(cell(by('Team 1'), 4), '100%'); assert.equal(bar(by('Team 1')).kids[0].style.width, '100%'); assert.equal(cell(by('Team 1'), 5), '30.0%');
-  assert.equal(cell(by('Team 2'), 4), '91.5%'); assert.equal(bar(by('Team 2')).kids[0].style.width, '91.5%'); assert.equal(cell(by('Team 2'), 5), '—', '0% bye');
+  assert.equal(cell(by('Team 1'), 4), '100%'); assert.equal(bar(by('Team 1')).kids[0].style.width, '100%'); assert.equal(cell(by('Team 1'), 5), '30%');
+  assert.equal(cell(by('Team 2'), 4), '92%'); assert.equal(bar(by('Team 2')).kids[0].style.width, '91.5%'); assert.equal(cell(by('Team 2'), 5), '—', '0% bye');
   assert.equal(cell(by('Team 3'), 5), '<0.1%', 'a bye under 0.1% is not zero');
-  assert.equal(cell(by('Team 12'), 4), '6.5%'); assert.equal(cell(by('Team 12'), 5), '—', 'no seed row for this team');
+  assert.equal(cell(by('Team 12'), 4), '7%'); assert.equal(cell(by('Team 12'), 5), '—', 'no seed row for this team');
   const e5 = mkEnv({ odds: mkOdds('t5') }), r5 = raceTable(e5), t5 = r5.rows.find(x => cell(x, 1).startsWith('Team 5'));
   assert.equal(cell(t5, 4), '—'); assert.equal(cell(t5, 5), '—'); assert.equal(all(t5).filter(x => x.has('bar')).length, 0); assert.equal(r5.rows.length, 12, 'the team stays in the table');
   const noSeeds = mkOdds(); noSeeds.seeds = null; const rn = raceTable(mkEnv({ odds: noSeeds })); assert.deepEqual(rn.rows.map(x => cell(x, 5)), Array(12).fill('—'), 'a poll without a seed matrix: every bye is "—"');
@@ -237,34 +237,34 @@ check('3: the next-game card shows four tiles (Your / Their projected starters, 
   const noPr = mkSeason(); noPr.projections = null; assert.deepEqual(tiles(cardOf(mkEnv({ season: noPr }).build('season'), 'Next game and lineup')).slice(0, 3), [['—', 'Your projected starters'], ['—', 'Their projected starters'], ['—', 'Gap']]);
   const one = mkSeason(); delete one.projections.teams.t4; assert.equal(tiles(cardOf(mkEnv({ season: one }).build('season'), 'Next game and lineup'))[2][0], '—');
 });
-check('3: Win chance: "…" and "Win chance (computing)" first, nothing computed until the timer (30 ms, after paint) fires; then pA for the focus team on side a, one decimal %, label "Win chance"', () => {
+check('3: Win chance: "…" and "Win chance (computing)" first, nothing computed until the timer (30 ms, after paint) fires; then pA for the focus team on side a, whole %, label "Win chance"', () => {
   const env = mkEnv(), w = env.build('season'), card = cardOf(w, 'Next game and lineup'), tile = all(card).find(x => x.has('mini-4')).kids[3];
   assert.deepEqual([tile.kids[0].textContent, tile.kids[1].textContent], ['…', 'Win chance (computing)']);
   assert.deepEqual([env.S.calls.shared, env.timers.length, env.timers[0].ms], [0, 1, 30], 'one timer, nothing started yet');
   env.fire();
-  assert.equal(env.S.calls.shared, 1); assert.deepEqual([tile.kids[0].textContent, tile.kids[1].textContent], ['61.3%', 'Win chance']);
-  assert.deepEqual(tiles(card)[3], ['61.3%', 'Win chance'], 'the same tile node in the page was updated, the page was not rebuilt');
+  assert.equal(env.S.calls.shared, 1); assert.deepEqual([tile.kids[0].textContent, tile.kids[1].textContent], ['61%', 'Win chance']);
+  assert.deepEqual(tiles(card)[3], ['61%', 'Win chance'], 'the same tile node in the page was updated, the page was not rebuilt');
   assert.equal(env.timers.length, 0);
 });
-check('3: Win chance for the focus team on side b reads pB (38.4%), and a baseline game listed the other way round is matched by team', () => {
+check('3: Win chance for the focus team on side b reads pB (38%), and a baseline game listed the other way round is matched by team', () => {
   const e4 = mkEnv({ team: 't4' }); e4.build('season'); e4.fire();
-  assert.equal(tiles(cardOf(e4.build('season'), 'Next game and lineup'))[3][0], '38.4%', 'second build reads the cache at once');
+  assert.equal(tiles(cardOf(e4.build('season'), 'Next game and lineup'))[3][0], '38%', 'second build reads the cache at once');
   const sw = mkEnv({ games: [{ week: 3, a: 't4', b: 't3', pA: 38.4, pB: 61.3 }] }); const w = sw.build('season'); sw.fire();
-  assert.equal(tiles(w)[3][0], '61.3%', 't3 is side b in the baseline: pB');
+  assert.equal(tiles(w)[3][0], '61%', 't3 is side b in the baseline: pB');
   const other = mkEnv({ team: 't4', games: [{ week: 3, a: 't4', b: 't3', pA: 38.4, pB: 61.3 }] }); const w2 = other.build('season'); other.fire();
-  assert.equal(tiles(w2)[3][0], '38.4%');
+  assert.equal(tiles(w2)[3][0], '38%');
 });
 check('3: a cached baseline is read at once (no timer, no second forecast); the number formats like the Playoff picture (0%, <0.1%, >99.9%, 100%)', () => {
   const env = mkEnv(); env.S.cache.add(env.ctx.st.input.data);
-  assert.equal(tiles(env.build('season'))[3][0], '61.3%'); assert.deepEqual([env.timers.length, env.S.calls.shared], [0, 1]);
+  assert.equal(tiles(env.build('season'))[3][0], '61%'); assert.deepEqual([env.timers.length, env.S.calls.shared], [0, 1]);
   const fmt = v => { const e = mkEnv({ games: [{ week: 3, a: 't3', b: 't4', pA: v, pB: 0 }] }); e.S.cache.add(e.ctx.st.input.data); return tiles(e.build('season'))[3][0]; };
-  assert.deepEqual([0, 0.04, 0.05, 99.95, 100, 50].map(fmt), ['0%', '<0.1%', '0.1%', '>99.9%', '100%', '50.0%']);   // UI8c R1: 0.05 rounds to 0.1; 0.04 and 99.95 still show <0.1% / >99.9%
+  assert.deepEqual([0, 0.04, 0.05, 99.95, 100, 50].map(fmt), ['0%', '<0.1%', '0.1%', '>99.9%', '100%', '50%']);   // UI8c R1: 0.05 rounds to 0.1; 0.04 and 99.95 still show <0.1% / >99.9%
 });
 check('3: a failed forecast shows "—" with the label "Win chance", is not retried for the same input, and a new input tries again; a missing game or a non-number is "—" too', () => {
   const env = mkEnv(); env.S.fail = true; const w = env.build('season'); env.fire();
   assert.deepEqual(tiles(w)[3], ['—', 'Win chance']); assert.equal(env.S.calls.shared, 1);
   const w2 = env.build('season'); assert.deepEqual(tiles(w2)[3], ['—', 'Win chance']); assert.deepEqual([env.timers.length, env.S.calls.shared], [0, 1], 'same input: no retry');
-  env.ctx.st.input = { data: env.ctx.st.season }; env.S.fail = false; const w3 = env.build('season'); assert.deepEqual(tiles(w3)[3], ['…', 'Win chance (computing)']); env.fire(); assert.deepEqual(tiles(w3)[3], ['61.3%', 'Win chance']);
+  env.ctx.st.input = { data: env.ctx.st.season }; env.S.fail = false; const w3 = env.build('season'); assert.deepEqual(tiles(w3)[3], ['…', 'Win chance (computing)']); env.fire(); assert.deepEqual(tiles(w3)[3], ['61%', 'Win chance']);
   const none = mkEnv({ games: [] }); const w4 = none.build('season'); none.fire(); assert.deepEqual(tiles(w4)[3], ['—', 'Win chance']);
   const nan = mkEnv({ games: [{ week: 3, a: 't3', b: 't4', pA: NaN, pB: 1 }] }); const w5 = nan.build('season'); nan.fire(); assert.deepEqual(tiles(w5)[3], ['—', 'Win chance']);
   const noMod = mkEnv({ scenario: false }); const w6 = noMod.build('season'); assert.deepEqual([tiles(w6)[3], noMod.timers.length], [['—', 'Win chance'], 0], 'no shared-baseline module: "—", nothing scheduled');
@@ -278,14 +278,14 @@ check('3: no forecast and no cache read on the other three phases, and a Regular
   const w3 = env.build('season'); env.ctx.ui.team = 't5'; env.fire(); assert.equal(env.S.calls.shared, 0, 'focus changed'); env.ctx.ui.team = 't3';
   const w4 = env.build('season'); env.ctx.st.input = { data: env.ctx.st.season }; env.fire(); assert.equal(env.S.calls.shared, 0, 'snapshot changed');
   const a1 = env.build('season'), a2 = env.build('season'); assert.equal(env.timers.length, 2); env.fire();
-  assert.equal(env.S.calls.shared, 1, 'only the newest request ran (the second one found the cache stale-free)'); assert.deepEqual(tiles(a2)[3], ['61.3%', 'Win chance']); assert.deepEqual(tiles(a1)[3], ['…', 'Win chance (computing)']);
+  assert.equal(env.S.calls.shared, 1, 'only the newest request ran (the second one found the cache stale-free)'); assert.deepEqual(tiles(a2)[3], ['61%', 'Win chance']); assert.deepEqual(tiles(a1)[3], ['…', 'Win chance (computing)']);
 });
 check('3: while another page is shown the forecast waits for the next hash change, then starts once the Home page is the view; the listener removes itself', () => {
   const env = mkEnv(); env.ctx.ui.view = 'standings'; const w = env.build('season'); env.fire();
   assert.deepEqual([env.S.calls.shared, env.listeners.length], [0, 1]); assert.equal(env.listeners[0].t, 'hashchange');
   env.listeners[0].f(); assert.deepEqual([env.listeners.length, env.timers.length], [0, 1]);
   env.ctx.ui.view = 'trends'; env.fire(); assert.deepEqual([env.S.calls.shared, env.listeners.length], [0, 1], 'still not Home: waits again');
-  env.ctx.ui.view = 'home'; env.listeners[0].f(); env.fire(); assert.equal(env.S.calls.shared, 1); assert.deepEqual(tiles(w)[3], ['61.3%', 'Win chance']);
+  env.ctx.ui.view = 'home'; env.listeners[0].f(); env.fire(); assert.equal(env.S.calls.shared, 1); assert.deepEqual(tiles(w)[3], ['61%', 'Win chance']);
 });
 check('3: a team with no game left shows the plain note, no tiles, and starts nothing', () => {
   const s = mkSeason(); s.weeks[2].games = s.weeks[2].games.filter(g => g.a !== 't3' && g.b !== 't3');
@@ -395,7 +395,8 @@ const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 // ---- design 7: Matchup watch split bar (hybrid-league.js watch builder, run with stubbed link/px/p/esc/plainName)
 const WATCH_SRC = slice(league, 'const watch = om.watch.empty', 'return panel(TEXT.fieldTitle');
 function watchHtml(om) {
-  const ctx = vm.createContext({ om, link: id => `<button class="pv-link">${id}</button>`, px: v => v.toFixed(1) + '%', p: v => v.toFixed(1) + '%', esc: s => String(s), plainName: id => 'Team ' + id });
+  const ctx = vm.createContext({ om: { runs: 20000, ...om }, link: id => `<button class="pv-link">${id}</button>`, esc: s => String(s), plainName: id => 'Team ' + id, simNote: () => '' });
+  vm.runInContext(read('number-format.js') + '\nvar ch = FFFL_FORMAT.chance, cx = ch;', ctx);
   return vm.runInContext('(function(){' + WATCH_SRC + '; return watch; })()', ctx);
 }
 const WGAMES = [{ a: 't1', b: 't5', pA: 70, pB: 30, bar: 70 }, { a: 't3', b: 't4', pA: 48.2, pB: 47.9, bar: 48.2 }];
@@ -411,15 +412,15 @@ check('7: each game has one split bar: team A segment = pA from the left, team B
 });
 check('7: each team name is at its own end of the bar with its percentage (A: name then %, B: % then name); the old combined "A vs B" line is gone', () => {
   const g = watchGames(watchHtml({ watch: { weeks: [{ week: 3, games: WGAMES }] } }));
-  assert.ok(g[0].includes('<span class="pv-end pv-end-a"><button class="pv-link">t1</button> <b class="pv-odds">70.0%</b></span><span class="pv-end pv-end-b"><b class="pv-odds">30.0%</b> <button class="pv-link">t5</button></span>'));
-  assert.ok(g[1].includes('<b class="pv-odds">48.2%</b></span><span class="pv-end pv-end-b"><b class="pv-odds">47.9%</b>'));
+  assert.ok(g[0].includes('<span class="pv-end pv-end-a"><button class="pv-link">t1</button> <b class="pv-odds">70%</b></span><span class="pv-end pv-end-b"><b class="pv-odds">30%</b> <button class="pv-link">t5</button></span>'));
+  assert.ok(g[1].includes('<b class="pv-odds">48%</b></span><span class="pv-end pv-end-b"><b class="pv-odds">48%</b>'));
   assert.ok(!g[0].includes(' vs ') && !g[0].includes('pv-line'));
   assert.ok(g[0].indexOf('pv-ends') < g[0].indexOf('pv-split'));
 });
-check('7: the aria-label text is unchanged (same expression in the source; "Win probability: A 70.0%, B 30.0%"); the model still carries bar = pA; the empty state is unchanged', () => {
+check('7: the aria-label text is unchanged (same expression in the source; "Win probability: A 70%, B 30%"); the model still carries bar = pA; the empty state is unchanged', () => {
   const g = watchGames(watchHtml({ watch: { weeks: [{ week: 3, games: WGAMES }] } }));
-  assert.ok(g[0].includes('role="img" aria-label="Win probability: Team t1 70.0%, Team t5 30.0%"'));
-  assert.ok(league.includes("esc('Win probability: ' + plainName(g.a) + ' ' + p(g.pA) + ', ' + plainName(g.b) + ' ' + p(g.pB))"));
+  assert.ok(g[0].includes('role="img" aria-label="Win probability: Team t1 70%, Team t5 30%"'));
+  assert.ok(league.includes("esc('Win probability: ' + plainName(g.a) + ' ' + ch(g.pA, om.runs) + ', ' + plainName(g.b) + ' ' + ch(g.pB, om.runs))"));
   assert.ok(league.includes('bar: g.pA'));
   assert.equal(watchHtml({ watch: { empty: 'No games left', weeks: [] } }), '<p class="pv-muted">No games left</p>');
 });
@@ -510,8 +511,9 @@ check('9 CSS: a row that is both selected and the focus row (tr.tx-focus, set by
 function mountImpact(live, pre) {
   const ids = TIDS, states = Object.fromEntries(ids.map(id => [id, { state: 'Live', counts: { final: 1 }, starterCount: 9, score: 100, projected: 110, remainingFraction: 0.5 }]));
   const data = { liveModel: { teams: states }, teams: ids.map((id, i) => ({ id, name: 'Team ' + (i + 1) })) };
-  const input = { data }, base = { data, base: { teams: ids.map(id => ({ id, play: live[id] ?? 50 })) } }, pregame = { teams: ids.map(id => ({ id, play: pre[id] ?? 50 })) };
-  const H = { esc: escH, px: v => v.toFixed(1) + '%', n: v => v.toFixed(1), RUNS: { baseline: 20000 }, sharedBaseline: () => base, hasBaseline: () => true };
+  const input = { data }, base = { data, base: { runs: 20000, seed: 20261204, teams: ids.map(id => ({ id, play: live[id] ?? 50 })) } }, pregame = { runs: 20000, teams: ids.map(id => ({ id, play: pre[id] ?? 50 })) };
+  const H = { esc: escH, px: v => v.toFixed(1) + '%', n: v => v.toFixed(1), RUNS: { baseline: 20000 }, sharedBaseline: () => base, hasBaseline: () => true,
+    cx: (v, runs) => escH(ctx.FFFL_FORMAT.chance(v, runs)), simNote: () => '' };
   const C = { innerHTML: '', replaceChildren() {} };
   const ctx = vm.createContext({ FFFL_HYBRID_SCENARIO: H, FFFL: { copy: o => ({ ...o }), forecast: () => pregame }, document: { createElement: () => ({ appendChild() {} }) }, setTimeout: f => { f(); return 0; } });
   vm.runInContext(read('number-format.js'), ctx, { filename: 'number-format.js' });   // UI8c: the pp text and isFlat read FFFL_FORMAT

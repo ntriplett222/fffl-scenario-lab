@@ -279,13 +279,13 @@ check('app.js, classic.html and every other frozen file are byte-identical to th
     /* UI6 changes the Display popover in index.html on purpose: its pin (c581d27b...) is dropped here; test-ui-phase6.mjs covers the file */ /* FFFL-UI10b: classic.html is a redirect now; the original's bytes (same sha256) are the fixture */ 'scripts/fixtures/classic-original.html': '0f1e2739e181be732ff3d952a9cce5fcf8c03d15694abac4f517a1c569ef8bee',
     'app.js': '57c056d154a93b021c8f993fb9fa9f0c6dd47f79ee3f0a3b71b96f1587360933', 'style.css': '1cc83ebde94fb9628da7ffa906626f9ba0e72dea87bafcff2019c2a7032bec53',
     /* metric-help.js is not listed: amendment 2 adds three aliases, checked on its own below */ 'front-office.css': '1e5a5d118656f15c9191f36e043d27d05eb1411a488460feb08bd9fb73c51c85',
-    /* UI9a re-pins front-office, odds-tracker, league, data and managers (old pins 47eb7267, 6a042005, 78f64e06, 80419aba, 633b5d02); T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15', 'engine.js': 'ac40297ef00781c007821921b6b55a525fd8f40c64bc8c11801b5731cd882bbe',
+    /* UI9a re-pins front-office, odds-tracker, league, data and managers (old pins 47eb7267, 6a042005, 78f64e06, 80419aba, 633b5d02); T1 re-pins front-office.js (old pin 7d30766f) */ 'front-office.js': 'fe1ec21559273b99f4473e0337696d3dab159d16ffda3c39f3b32706191e9c15', 'engine.js': '8a30054767cebbdaf0faf48f9364dece425407871c4d7a5fde05d2ecda175360',   // card 44 re-pin (old pin ac40297e)
     'espn-overlay.js': 'd3ae3b1dc4345852d798d2f0a187f14cbbecf8eb43b930c6eb0982d3ae6c9c01', 'sim-worker.js': '07154ac148abef77823b560b5c7f9d7378aedf967ae54c38f7fc3470f7743225',
-    'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': '0e749760a57af85896579a49ee7f26512434b679aadd21856267fbf5649f9571',
-    'hybrid-league.js': '1088531c8c06b997df931294e7e98071eddef6a28c5e3791a5770729d7b6719d',   // UI8c re-pins front-office, odds-tracker, league, impact, data and managers (old pins 4b063e8d, b730d92e, bdcd9477, 4f3dad1a, 70818461, b9705c71). hybrid-preview.js is not listed: the amendment changes its TX_RANK line, checked on its own below. UI8b 3, 4 re-pin league, impact, data and managers (old pins eae0086f, 8ee9e7c9, bef4d9fa, 20f68077)
+    'odds-history.js': '81dfaa23cd29135052c1fdee94e36582190cb88f2486b7a23d36cf40fa33f485', 'odds-tracker.js': '5b1e56d089e9269f0f50bc68e6af3d75a6f13784e35ad59703a98e4f9be9ba20',   // card 44 re-pin (old pin 0e749760)
+    'hybrid-league.js': '33ae01384e973a6236719c25b419e45585077473199c8435e7bc584a9968aa39',   // UI8c re-pins front-office, odds-tracker, league, impact, data and managers (old pins 4b063e8d, b730d92e, bdcd9477, 4f3dad1a, 70818461, b9705c71). hybrid-preview.js is not listed: the amendment changes its TX_RANK line, checked on its own below. UI8b 3, 4 re-pin league, impact, data and managers (old pins eae0086f, 8ee9e7c9, bef4d9fa, 20f68077); card 44 re-pin (old pin 1088531c)
     /* FFFL-UI10b re-pins hybrid-data.js and hybrid-frontoffice.js (old pins 4003bd6d, 8a640c27) and README.md (old pin 9bdb974d) */
-    'hybrid-impact.js': 'feb1693fffd29012bd0bc23663216cc2853ba8f6d67fa4c32f9ff41afb810ef3', 'hybrid-data.js': '155297834576616e643cb839f7f35762d97bc9ec4609cd1a82b429d64c95943e',
-    'hybrid-frontoffice.js': 'f98faffcec516757966780c710895c86a918d4187ee70b550038a7addc5a11b6', 'hybrid-managers.js': '62f9af29d99cc1748599502c5496a3b0f522fdf675d146f82b99bf16954fa3e7'
+    'hybrid-impact.js': 'ede06b4d266e323e4636bb6466cf9c14f59e64c63bec10a4d3cf8d3b1ff36947', 'hybrid-data.js': '155297834576616e643cb839f7f35762d97bc9ec4609cd1a82b429d64c95943e',   // card 44 re-pin (old pin feb1693f)
+    'hybrid-frontoffice.js': 'f98faffcec516757966780c710895c86a918d4187ee70b550038a7addc5a11b6', 'hybrid-managers.js': '0880ebcfe98337a09b876d7431aab234e7e0d7633f60f64948adb5ca78f4c1ae'   // card 44 re-pin (old pin 62f9af29)
   };
   const OPTIONAL = { 'README.md': 'ee057227ba56e5ec061a3c9aa9603ba9c8d507ab861c5fd24ef3a2663835f852' };
   for (const [f, h] of Object.entries(H)) assert.equal(sha256(readBuf(f)), h, f);
@@ -600,7 +600,7 @@ check('TX_RANK: the only header whose result changes is "Sim. seed"; every other
 });
 
 // ---------------------------------------------------------------- metric-help.js: the three aliases (amendment 2)
-check('metric-help.js: "Sim. seed", "Sim. record" and "Sim. odds" resolve to the Seed, Record and Playoff probability entries (case and a trailing colon ignored), each claimed by one entry, the old aliases resolve as before, and the file differs from the baseline (sha256 65163495... in S1) only in those three alias strings, the two UI7b edits, the UI7c alias "Flips to a win?" and the T1 definition sentence', () => {
+check('metric-help.js: "Sim. seed", "Sim. record" and "Sim. odds" resolve to the Seed, Record and Playoff probability entries (case and a trailing colon ignored), each claimed by one entry, the old aliases resolve as before, and the file differs from the baseline (sha256 65163495... in S1) only in those three alias strings, the two UI7b edits, the UI7c alias "Flips to a win?", the card 44 help sentences and the T1 definition sentence', () => {
   const src = read('metric-help.js');
   // the source: three alias strings, each one alias longer at its end; putting the old strings back gives the baseline bytes
   const PAIRS = [["'Actual record|Current record|Sim. record'", "'Actual record|Current record'"], ["'Modeled playoff odds|Playoff qualification|Playoffs|Odds|Sim. odds'", "'Modeled playoff odds|Playoff qualification|Playoffs|Odds'"],
@@ -611,7 +611,9 @@ check('metric-help.js: "Sim. seed", "Sim. record" and "Sim. odds" resolve to the
   // the two UI7b edits (design 4: "percentage points" in the Spoiler watch help; design 6: lookup() maps "Since W<n>" to the Trend entry), each present once; putting them back too gives the S1 baseline bytes
   // (and the one UI7c edit, design 7: the alias "Flips to a win?" on the Hindsight-reversible losses entry, the old aliases kept;
   //  and the one FFFL-T1 edit, design 2: the definition sentence "A tie is separate." of that entry says a tie that flips to a win is shown separately and gains half a win)
-  const UI7B = [["postseason probability by at least 10 percentage points.", "postseason probability by at least 10 points."], ["/^since w\\d+$/.test(n)?map.get('trend'):", ""], ["'Reversible losses|Reversible?|Flips to a win?'", "'Reversible losses|Reversible?'"], ["A tie that would have flipped to a win is shown separately (“Yes (from a tie)”) and gains half a win.", "A tie is separate."]];
+  const UI7B = [["postseason probability by at least 10 percentage points.", "postseason probability by at least 10 points."], ["/^since w\\d+$/.test(n)?map.get('trend'):", ""], ["'Reversible losses|Reversible?|Flips to a win?'", "'Reversible losses|Reversible?'"], ["A tie that would have flipped to a win is shown separately (“Yes (from a tie)”) and gains half a win.", "A tie is separate."],
+    // card 44: three sentences on the Playoff probability caveat
+    [" “± h” after a chance is the simulation error (two standard errors), in points. “<1%” and “>99%” are too close to the edge for the runs to fix a decimal. A change marked “within noise” is smaller than the simulation error.'", "'"]];
   for (const [n, o] of UI7B) { assert.equal(count(reverted, n), 1, 'UI7b string once: ' + n); reverted = reverted.split(n).join(o); }
   assert.equal(count(reverted, 'since w'), 0, 'the Since W<n> lookup is gone');
   assert.equal(sha256(Buffer.from(reverted, 'utf8')), '6516349502be56969a787dca54e20f74ba23af88849d0a2e37ba43b4d2eec6d6');
