@@ -544,6 +544,32 @@ async function watchStill(page, root) {
   assert.deepEqual((await page.evaluate(readWatch)).final, want.final, 'final score');
 }
 
+// A returning visitor with a stored week and matchup gets the current week and the focus team's game; a pick holds while the page stays open.
+async function watchReturning(page, root) {
+  const lineups = JSON.parse(fs.readFileSync(path.join(root, 'data', 'lineups-2026.json'), 'utf8'));
+  const weeks = Object.keys(lineups.weeks).map(Number).sort((a, b) => a - b);
+  const current = weeks.find(w => lineups.weeks[w].phase === 'current') ?? weeks.at(-1), old = weeks[0];
+  const teams = Object.keys(lineups.weeks[current].teams), focus = teams.filter(id => lineups.weeks[current].teams[id].opponent).at(-1);
+  const stored = { week: old, a: teams[0], b: teams[1], speed: 2, skin: 'dracula' };
+  await openWatch(page, root, `localStorage.setItem('fffl-watch', ${JSON.stringify(JSON.stringify(stored))});
+    localStorage.setItem('fffl-portal-v1', ${JSON.stringify(JSON.stringify({ focus }))});`);
+  const { sel } = await page.evaluate(readWatch);
+  assert.equal(sel.week, current, 'the week on a new visit');
+  assert.equal(sel.a, focus, 'the first team on a new visit');
+  assert.equal(sel.b, lineups.weeks[current].teams[focus].opponent, 'the focus team\'s opponent');
+  assert.deepEqual(await page.evaluate(() => [document.getElementById('pw-skin').value, document.getElementById('pw-speed').value]), ['dracula', '2']);
+  await page.evaluate(w => { const s = document.getElementById('pw-week'); s.value = String(w); s.dispatchEvent(new Event('change')); }, old);
+  const picked = (await page.evaluate(readWatch)).sel;
+  assert.equal(picked.week, old, 'the picked week');
+  await page.evaluate(() => { location.hash = '#standings'; });
+  await settle(page, root, 'standings');
+  await page.evaluate(() => { location.hash = '#watch'; });
+  await settle(page, root, 'watch');
+  assert.deepEqual((await page.evaluate(readWatch)).sel, picked, 'the pick after leaving and returning');
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('fffl-watch')));
+  assert.deepEqual(['week', 'a', 'b'].filter(k => k in kept), [], 'stored week or matchup');
+}
+
 // A copy in which every team's first starter of every week has no projection.
 function noProjectionCopy(dir) {
   const file = path.join(dir, 'data', 'lineups-2026.json'), data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -817,6 +843,7 @@ export function buildChecks(root) {
   checks.push({ name: 'what-if pick, ' + from, width, height, run: page => whatIfPick(page, root, source) });
   if (present(root, 'lineups-2026.json')) {
     for (const [w, h] of SIZES) checks.push({ name: `${w} watch a matchup`, width: w, height: h, run: page => watchNumbers(page, root) });
+    checks.push({ name: 'watch on a return visit', width, height, run: page => watchReturning(page, root) });
     checks.push({ name: 'watch with reduced motion', width, height, run: page => watchStill(page, root) });
     checks.push({ name: 'watch with a player who has no projection', width, height, prepare: noProjectionCopy, run: (page, dir) => watchNoProjection(page, dir) });
     checks.push({ name: 'watch without the lineup file', width, height, prepare: dir => fs.rmSync(path.join(dir, 'data', 'lineups-2026.json')),

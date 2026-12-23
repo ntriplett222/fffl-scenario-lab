@@ -13,6 +13,9 @@
 
   /* ===================== Pure part ===================== */
   const KEY = 'fffl-watch', FILE = 'data/lineups-2026.json';
+  // The only choices kept between visits. The week and matchup are not stored: each visit opens the current week and the focus team's game.
+  const PREFS = ['lineup', 'view', 'still', 'speed', 'skin'];
+  const storedPrefs = o => Object.fromEntries(PREFS.filter(k => o && Object.hasOwn(o, k)).map(k => [k, o[k]]));
   const TEXT = Object.freeze({
     loading: 'Loading the published lineups…',
     missing: 'The projected lineups have not been published yet, so there is no matchup to watch. No numbers are shown rather than guessing.',
@@ -20,6 +23,7 @@
     broken: 'The matchup could not be computed from the published lineups. Reload the page to try again.',
     decoration: 'The football is decoration, and one run is not a forecast.',
     finished: 'This week is finished: these runs are simulated from projections and are not the real results.',
+    partial: 'This playout uses projections only and does not include points already scored this week.',
     noProjection: 'no projection',
     emptySlot: 'Empty slot'
   });
@@ -93,15 +97,17 @@
     const sim = keep ?? E.simulateMatchup(lineups, sel.week, sel.a, sel.b, { lineup: sel.lineup });
     const pick = chooseRun(sim, sel.kind, rng);
     const teams = sim.ids.map(id => teamInfo(season, id));
+    const week = lineups.weeks[sel.week], final = week.phase === 'final';
+    // A starter of either team has points or is locked. A player who has not played can carry 0 points.
+    const partial = !final && sim.ids.some((id, side) => [...week.teams[id].lineup, ...sim.lineups[side]].some(p => p.locked || p.points));
     const players = sim.lineups.map((l, side) => l.map((p, i) => ({
       name: p.empty ? TEXT.emptySlot : p.name, pos: p.position ?? p.slot, nfl: p.nflTeam ?? '', slot: p.slot, proj: p.projection ?? 0,
-      empty: p.empty, noProjection: p.noProjection, kick: p.kickoff, inj: p.status && p.status !== 'ACTIVE' ? p.status : '',
+      empty: p.empty, noProjection: p.noProjection, kick: p.kickoff, inj: !final && p.status && p.status !== 'ACTIVE' ? p.status : '',
       points: sim.points[side][pick.run * l.length + i]
     })));
     const slots = E.runSlots(sim, pick.run).map(g => ({ ...g, key: slotName(g.kickoff), when: kickText(g.kickoff) }));
-    const week = lineups.weeks[sel.week];
     return {
-      sel: { ...sel }, week: sim.week, phase: week.phase, sim, run: pick.run, pick, teams, players, slots,
+      sel: { ...sel }, week: sim.week, phase: week.phase, partial, sim, run: pick.run, pick, teams, players, slots,
       timeline: E.runTimeline(sim, pick.run), totals: [sim.totals[0][pick.run], sim.totals[1][pick.run]],
       credit: lineups.credit ?? '', collectedAt: lineups.collectedAt ?? '',
       changes: sim.ids.map(id => {
@@ -112,19 +118,19 @@
     };
   }
   // The run as the playback's events: each slot, one play per starter (empty slots have no play), the slot's end, then the final.
-  // Win chances are the engine's for side A, as fractions.
+  // share0 and share are the engine's win chances before and after a play; wp0 and wp are side A's as fractions, for the animation.
   function buildEvents(M) {
     const events = [];
-    let wp = M.sim.winShare[0] / 100, n = 0, at = 0;
+    let share = M.sim.winShare, n = 0, at = 0;
     M.slots.forEach((slot, k) => {
       const mine = M.timeline.slice(at, at += slot.players.length).filter(p => !M.players[p.side][p.index].empty);
       if (!mine.length) return;
       events.push({ t: 'slot', k, first: n });
       for (const p of mine) {
-        const after = p.winShare[0] / 100, need = p.needs;
-        events.push({ t: 'play', k, s: p.side, j: p.index, v: p.points, score: p.score, share: p.winShare, wp0: wp, wp: after, need, leadChange: p.leadChange,
-          clutch: p.leadChange || Math.abs(after - wp) >= .2, n: n++ });
-        wp = after;
+        const wp0 = share[0] / 100, wp = p.winShare[0] / 100, need = p.needs;
+        events.push({ t: 'play', k, s: p.side, j: p.index, v: p.points, score: p.score, share0: share, share: p.winShare, wp0, wp, need, leadChange: p.leadChange,
+          clutch: p.leadChange || Math.abs(wp - wp0) >= .2, n: n++ });
+        share = p.winShare;
       }
       events.push({ t: 'end', k });
     });
@@ -132,17 +138,20 @@
     return events;
   }
 
+  // One side's win chance before and after a play, rounded from the engine's own figures.
+  const swingText = (event, side, runs) => `${chance(event.share0[side], runs)} to ${chance(event.share[side], runs)}`;
+
   function runLabel(M) {
     const n = M.pick.count.toLocaleString('en-US');
-    if (M.pick.kind === 'underdog') return `an underdog win (the median of the ${n} runs ${M.teams[M.pick.side].name} won)`;
+    if (M.pick.kind === 'underdog') return `an underdog win (a middle result of the ${n} runs ${M.teams[M.pick.side].name} won, with both teams near their usual score in those runs)`;
     if (M.pick.kind === 'random') return 'a random run';
-    return M.sel.kind === 'underdog' ? 'the typical run (there is no underdog win to show)' : 'the typical run (median margin)';
+    return M.sel.kind === 'underdog' ? 'the typical run (there is no underdog win to show)' : 'the typical run (a middle result, with both teams near their usual score)';
   }
   const dot = t => `<span class="pw-dot" style="background:${t.colour[0]}" aria-hidden="true"></span>`;
   // Next to the action, also on phones and in full screen: each side's share of runs, the projected points and what the football is.
   function oddsHtml(M) {
     const side = s => `<span class="pw-side">${dot(M.teams[s])}<b>${esc(M.teams[s].tag)}</b> wins <b data-share="${s}">${chance(M.sim.winShare[s], M.sim.runs)}</b> of runs · projected <b data-projected="${s}">${points(M.sim.projected[s])}</b></span>`;
-    return `<p class="pw-shares">${side(0)}${side(1)}</p><p class="pw-decor">${TEXT.decoration}${M.phase === 'final' ? ' ' + TEXT.finished : ''}</p>`;
+    return `<p class="pw-shares">${side(0)}${side(1)}</p><p class="pw-decor">${TEXT.decoration}${M.phase === 'final' ? ' ' + TEXT.finished : ''}</p>` + (M.partial ? `<p class="pw-decor pw-partial">${TEXT.partial}</p>` : '');
   }
   function playerNotes(p) {
     return (p.noProjection ? ` <span class="pw-q">${TEXT.noProjection}</span>` : '') + (p.inj ? ` <span class="pw-q">${esc(p.inj.toLowerCase().replace(/_/g, ' '))}</span>` : '');
@@ -187,9 +196,10 @@
     const sim = M.sim, fallback = POSITIONS.some(p => sim.spreads[p].source === 'fallback'), at = M.collectedAt ? kickText(M.collectedAt) : '';
     return `<ul>
 <li><b>The football.</b> ${TEXT.decoration} Each starter gets one play when their kickoff comes up: a run for a running back, a throw for a quarterback, a catch for a receiver or tight end, a kick for a kicker, a sack and return for a defence. The play gains 2 yards per point. Who blocks, who falls and where the ball is caught are made up.</li>
-<li><b>The runs.</b> This matchup was simulated ${sim.runs.toLocaleString('en-US')} times with a fixed seed (${sim.seed}), so it gives the same answer each time. The shares carry a sampling error of about ±${format().limit(2 * sim.standardError)} points (two standard errors). A tie counts as half a win to each. The typical run is the one with the median winning margin; its player lines are still a single draw.</li>
+<li><b>The runs.</b> This matchup was simulated ${sim.runs.toLocaleString('en-US')} times with a fixed seed (${sim.seed}), so it gives the same answer each time. The shares carry a sampling error of about ±${format().limit(2 * sim.standardError)} points (two standard errors). A tie counts as half a win to each. The typical run is a middle result, with both teams near their usual score: from the runs close to the median winning margin, the one whose two totals are nearest each team's median total. Its player lines are still a single draw.</li>
 <li><b>Spread.</b> Each player's points are drawn around their projection. How far they stray is measured from this season's projections and actual points, one figure per position (standard deviation as a share of the projection): ${spreadText(sim)}.${fallback ? ' Positions marked "fallback" have too few finished games so far, so a set figure is used.' : ''} Players are drawn independently: a quarterback and his receiver are not linked.</li>
 <li><b>Finished weeks</b> are also simulated from projections. They are not the real results.</li>
+<li><b>Games in progress.</b> ${TEXT.partial}</li>
 <li><b>Not the What-If odds.</b> This chance comes from player projections, while What-If uses each team's past scores, so the two can differ.</li>
 <li><b>Live win chance.</b> After each play, the same runs are counted again with every finished player fixed at their points in this run.</li>
 <li><b>Lineups and projections</b> are the published ones${at ? `, collected ${esc(at)}` : ''}. ${esc(M.credit)}. A player with no projection counts as 0.</li>
@@ -224,7 +234,7 @@
     githublight: SKIN('GitHub Light', true, '#f6f6f6 #ffffff #ededee #1f2328 #4f5862 #7f8996 #0969da #ffffff #959799 #1f2328 #14171a #474b4f #ffffff #d2d3d4 #9a9c9e #953800 #c9def7 #282c31 #2e80e0'),
     githubdarkhc: SKIN('GitHub Dark High Contrast', false, '#010409 #101318 #1f2227 #ffffff #b7bdc8 #b7bdc8 #409eff #010409 #010306 #010409 #010306 #2f3135 #ffffff #cccdce #8d8e90 #ffb757 #1b324b #0b0e13')
   };
-  const api = { KEY, FILE, TEXT, esc, chance, points, slotName, kickText, easternParts, weekList, weekMatchups, teamInfo, validSelection, buildModel, buildEvents,
+  const api = { KEY, FILE, TEXT, esc, chance, points, slotName, kickText, easternParts, weekList, weekMatchups, teamInfo, validSelection, storedPrefs, swingText, buildModel, buildEvents,
     runLabel, oddsHtml, lineupHtml, slotsHtml, scorecardHtml, howHtml, lineupNote, spreadText, SKINS };
   root.FFFL_HYBRID_PLAYOUT = api;
   if (typeof document === 'undefined') return;
@@ -262,7 +272,7 @@
     <p class="pw-ticker" id="pw-ticker"></p>
     <div class="pw-final" id="pw-final" hidden><p id="pw-finaltxt"></p><div class="pw-ctrls" id="pw-finalbtns"></div><div id="pw-finalhl"></div></div>
     <div class="pw-ctrls" id="pw-opts">
-      ${grp('Watch', '<label class="pw-field">Run <select id="pw-kind"><option value="typical">Typical (median)</option><option value="underdog">An underdog win</option><option value="random">A random run</option></select></label>' + sw('lineup', 'Optimal lineups') + '<span class="pw-seg" role="group" aria-label="View"><button type="button" id="pw-vfield" aria-pressed="true">Field</button><button type="button" id="pw-vplain" aria-pressed="false">Scoreboard</button></span><button type="button" id="pw-fsgo">Full screen</button>', ' pw-nofs')}
+      ${grp('Watch', '<label class="pw-field">Run <select id="pw-kind"><option value="typical">Typical run</option><option value="underdog">An underdog win</option><option value="random">A random run</option></select></label>' + sw('lineup', 'Optimal lineups') + '<span class="pw-seg" role="group" aria-label="View"><button type="button" id="pw-vfield" aria-pressed="true">Field</button><button type="button" id="pw-vplain" aria-pressed="false">Scoreboard</button></span><button type="button" id="pw-fsgo">Full screen</button>', ' pw-nofs')}
       ${grp('Sound and motion', sw('music', 'Music') + sw('sound', 'Sound') + sw('motion', 'Reduce motion', ' pw-nofs'))}
     </div>
   </section>
@@ -284,8 +294,9 @@
     const mq = q => win.matchMedia ? win.matchMedia(q) : { matches: false };
     const mqNarrow = mq('(max-width:600px)'), mqStill = mq('(prefers-reduced-motion: reduce)');
     const P = { week: null, a: null, b: null, kind: 'typical', lineup: 'set', view: null, still: null, speed: 1, skin: 'synthwave84' };
-    try { Object.assign(P, JSON.parse(win.localStorage.getItem(KEY) || '{}')); } catch (e) { /* storage blocked */ }
-    const save = () => { try { win.localStorage.setItem(KEY, JSON.stringify({ ...P, kind: 'typical' })); } catch (e) { /* storage blocked */ } };
+    try { Object.assign(P, storedPrefs(JSON.parse(win.localStorage.getItem(KEY) || '{}'))); } catch (e) { /* storage blocked */ }
+    const save = () => { try { win.localStorage.setItem(KEY, JSON.stringify(storedPrefs(P))); } catch (e) { /* storage blocked */ } };
+    let picked = false;   // a week or matchup was chosen on this page; it then holds until the page is closed
 
     let data = null, loading = false, built = false, active = false, raf = 0, last = 0;
     let M = null, EV = [], E = null, NPLAYS = 0, SLOTIX = [[], []], FS = false, PAL = SKINS.synthwave84.c;
@@ -444,7 +455,7 @@
           E.banner = { text: 'BIG DAY', sub: `${p.name.toUpperCase()} ${points(ev.v)}`, t: 0, side: ev.s, hold: 1 };
           burst(ev.s, 50); E.celebrate = 1400;
         } else if (Math.abs(swing) >= .2) {
-          E.banner = { text: 'BIG SWING', sub: `${T.tag} ${chance(100 * mine(ev.wp0), M.sim.runs)} TO ${chance(100 * mine(ev.wp), M.sim.runs)}`, t: 0, side: swing > 0 ? ev.s : 1 - ev.s, hold: 1 };
+          E.banner = { text: 'BIG SWING', sub: `${T.tag} ${swingText(ev, ev.s, M.sim.runs).toUpperCase()}`, t: 0, side: swing > 0 ? ev.s : 1 - ev.s, hold: 1 };
         } else if (p.proj >= 8 && ev.v < 3) {
           E.banner = { text: 'STUFFED', sub: `${p.name.toUpperCase()} ${points(ev.v)}`, t: 0, hold: 1 };
         }
@@ -577,7 +588,7 @@
       // the 3 biggest win-chance swings, in the order they happened, and the player of the game
       const plays = EV.filter(e => e.t === 'play'), sw3 = e => Math.abs(e.wp - e.wp0);
       HL = plays.filter(e => sw3(e) >= .005).sort((x, y) => sw3(y) - sw3(x) || x.n - y.n).slice(0, 3).sort((x, y) => x.n - y.n);
-      const pair = (s, e) => `${chance(100 * (s ? 1 - e.wp0 : e.wp0), M.sim.runs)} to ${chance(100 * (s ? 1 - e.wp : e.wp), M.sim.runs)}`;
+      const pair = (s, e) => swingText(e, s, M.sim.runs);
       const line = e => { const up = e.wp >= e.wp0 ? 0 : 1; return `<b>${esc(M.teams[e.s].tag)}: ${esc(M.players[e.s][e.j].name)} ${points(e.v)}</b> <span>${esc(M.teams[up].tag)} ${pair(up, e)}</span>`; };
       const cand = plays.filter(e => w === null || e.s === w), gain = e => w === null ? sw3(e) : (w ? e.wp0 - e.wp : e.wp - e.wp0);
       const best = cand.slice().sort((x, y) => gain(y) - gain(x) || y.v - x.v)[0];
@@ -623,7 +634,7 @@
           const behind = 1 - ld;
           if (!left[behind].length) t += ` ${tag(behind)} has no one left to play.`;
           else {
-            const target = E.sc[ld] + toCome[ld], need = Math.max(.1, target - E.sc[behind] + .1);
+            const { target, need } = F.toPass(E.sc[behind], E.sc[ld], left[ld].map(p => p.proj));
             t += `<span class="pw-needs"><b>${tag(behind)} needs ${points(need)}</b> from ${esc(nameList(left[behind]))} (projected ${points(toCome[behind])})${left[ld].length ? ` to pass ${tag(ld)}'s projected ${points(target)}` : ' to win'}.</span>`;
           }
         }
@@ -1486,7 +1497,7 @@
       if (fresh && E.playing) sfxBegin(EV[E.i]);
     }
     function restart() { audio(); reset(); start(); setPlaying(true); sfxBegin(EV[E.i]); }
-    const choose = change => { Object.assign(P, change); load(); };
+    const choose = change => { picked = picked || 'week' in change || 'a' in change; Object.assign(P, change); load(); };
     // Listeners on elements of the shell; the shell is built again after a notice, and these go with it.
     function wire() {
       cv = $('cv'); cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
@@ -1616,6 +1627,7 @@
         readAt = Date.now();
         if (t === text && built) return;
         halt(); text = t; data = parsed; built = false;
+        if (!picked) P.week = P.a = P.b = null;   // newer lineups: follow the current week again
         load(); run();
       }).catch(e => {
         if (data && built) return;   // keep what is shown if only a later read failed

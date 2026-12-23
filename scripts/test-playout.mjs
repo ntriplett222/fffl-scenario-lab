@@ -112,21 +112,41 @@ check('simulation: win shares count a tie as half, add up to 100 and carry the e
     close(m.standardError, F.standardError(m.winShare[0], m.runs), 1e-9, 'standard error');
   }
 });
-check('run choice: the typical run has the median margin; the underdog run is the median of the underdog\'s wins', () => {
-  const median = (margins, m, what) => {
-    assert.ok(margins.filter(v => v < m).length <= margins.length / 2, what + ': too many below');
-    assert.ok(margins.filter(v => v > m).length <= margins.length / 2, what + ': too many above');
-  };
-  for (const m of [sim, swapped]) {
+// The rule, worked out here by brute force: of the runs within 1% of all runs on either side of the list's median-margin run, with its
+// winner, the one whose totals are closest to the two teams' median totals over the list; then the lowest run number.
+const middleValue = x => { const v = [...x].sort((a, b) => a - b); return (v[Math.floor((v.length - 1) / 2)] + v[Math.floor(v.length / 2)]) / 2; };
+function typicalByHand(m, wins) {
+  const inOrder = Array.from(m.runOrder).filter(wins);
+  // counted from team A's side when A is drawn first, from B's otherwise, so that both orders meet at the same run
+  const mid = m.flipped ? inOrder.length - 1 - Math.floor(inOrder.length / 2) : Math.floor(inOrder.length / 2);
+  const reach = Math.floor(m.runs / 100), winner = Math.sign(m.margins[inOrder[mid]]);
+  const usual = m.totals.map(t => middleValue(inOrder.map(i => Math.round(t[i] * 10))));
+  const off = i => [0, 1].reduce((z, s) => z + (Math.round(m.totals[s][i] * 10) - usual[s]) ** 2, 0);
+  return inOrder.slice(Math.max(0, mid - reach), mid + reach + 1).filter(i => Math.sign(m.margins[i]) === winner)
+    .sort((a, b) => off(a) - off(b) || a - b)[0];
+}
+check('run choice: the typical run is a middle result with both teams near their median totals; the underdog run the same among the underdog\'s wins', () => {
+  for (const m of [sim, swapped, F.simulateMatchup(FIXTURE, 3, X, Y, { runs: 999 })]) {
     const t = F.typicalRun(m), u = F.underdogRun(m), dog = m.winShare[0] < m.winShare[1] ? 0 : 1;
-    median(Array.from(m.margins), m.margins[t.run], 'typical');
+    assert.equal(t.run, typicalByHand(m, () => true), 'typical');
     assert.equal(u.kind, 'underdog');
     assert.equal(u.side, dog);
-    const wins = Array.from(m.margins).filter(v => dog ? v < 0 : v > 0);
-    assert.equal(u.count, wins.length);
-    assert.ok(wins.includes(m.margins[u.run]));
-    median(wins, m.margins[u.run], 'underdog');
+    const wins = i => dog ? m.margins[i] < 0 : m.margins[i] > 0;
+    assert.equal(u.count, Array.from(m.runOrder).filter(wins).length);
+    assert.ok(wins(u.run));
+    assert.equal(u.run, typicalByHand(m, wins), 'underdog');
   }
+});
+// 201 built runs with margins from -10 to 10: the median-margin run (100) has totals far from both teams' usual 100.
+check('run choice: a run with usual totals beats the exact median margin, only within the 1% window and only with the same winner', () => {
+  const runs = 201, a = new Float64Array(runs).fill(100), b = new Float64Array(runs).fill(100), margins = new Float64Array(runs);
+  for (let i = 0; i < runs; i++) margins[i] = i - 100 + 1;   // run 100 has margin 1
+  for (let i = 98; i <= 102; i++) { a[i] = 140; b[i] = 140; }
+  const fake = { runs, margins, totals: [a, b], flipped: false, winShare: [50, 50], runOrder: Int32Array.from({ length: runs }, (_, i) => i) };
+  a[99] = b[99] = 100;    // closest, but margin 0: not the same winner
+  a[101] = 101; b[101] = 100;
+  a[103] = b[103] = 100;  // usual totals, but 3 runs away: the window is 2
+  assert.equal(F.typicalRun(fake).run, 101);
 });
 check('run choice: a random run follows its seed or generator', () => {
   assert.deepEqual(F.randomRun(sim, 7), F.randomRun(sim, 7));
@@ -184,6 +204,21 @@ check('a matchup with nothing to score: level at 50 each, and the underdog run f
   assert.deepEqual(m.winShare, [50, 50]);
   assert.equal(F.underdogRun(m).kind, 'typical');
   assert.ok(F.runTimeline(m, 0).every(p => p.needs === null && !p.leadChange));
+});
+check('what the side behind needs: the leader\'s score plus the projections to come, to the tenth, and a tenth more', () => {
+  assert.deepEqual(F.toPass(90, 95, [5.04]), { target: 100, need: 10.1 });
+  assert.deepEqual(F.toPass(12.3, 20, []), { target: 20, need: 7.8 });
+  assert.deepEqual(F.toPass(50, 40, [1.25]), { target: 41.3, need: .1 });
+  // half a tenth rounds up, whatever adding the parts as fractions would give
+  assert.deepEqual(F.toPass(0, 1.1, [2.2, 3.3, 4.45]), { target: 11.1, need: 11.2 });
+  const r = F.rng(3);
+  for (let n = 0; n < 2000; n++) {
+    const behind = Math.floor(r() * 900) / 10, leader = behind + Math.floor(r() * 300) / 10;
+    const { target, need } = F.toPass(behind, leader, [Math.floor(r() * 3000) / 100, Math.floor(r() * 3000) / 100]);
+    assert.equal(tenth(behind + need), tenth(target + .1), `${behind} and ${leader}`);
+    assert.equal(target, tenth(target));
+    assert.equal(need, tenth(need));
+  }
 });
 check('lead changes and what the last player needs', () => {
   const m = F.simulateMatchup(built, 16, 'a', 'b', { runs: 500 });

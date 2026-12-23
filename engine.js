@@ -135,11 +135,25 @@ function simulateMatchup(lineups,week,a,b,{runs=10000,seed,lineup='set'}={}){
   projected:teams.map(l=>Math.round(l.reduce((z,p)=>z+(p.projection??0),0)*100)/100),
   points:side.map(s=>points[s]),totals,margins,winShare,standardError:standardError(winShare[side[0]],runs),runOrder};
 }
-// The middle of a list of runs in margin order; the same run is picked when A and B are swapped.
-const middleRun=(sim,list)=>list[sim.flipped?list.length-1-(list.length>>1):list.length>>1];
+// The typical run of a list of runs in margin order: a middle result with both teams near their usual score. Of the runs within 1% of all
+// runs on either side of the list's median run (at least that run), with the same winner as it, the one whose two totals are closest to
+// the two teams' median totals over the list (smallest sum of squared differences; then the lowest run number).
+// The same run is picked when A and B are swapped.
+const median=x=>{const s=Float64Array.from(x).sort();return (s[(s.length-1)>>1]+s[s.length>>1])/2};
+function middleRun(sim,list){
+ const mid=sim.flipped?list.length-1-(list.length>>1):list.length>>1,reach=Math.floor(sim.runs/100),winner=Math.sign(sim.margins[list[mid]]);
+ const usual=sim.totals.map(t=>median(Array.from(list,i=>tenths(t[i]))));
+ let best=list[mid],least=Infinity;
+ for(let k=Math.max(0,mid-reach);k<=Math.min(list.length-1,mid+reach);k++){
+  const i=list[k];if(Math.sign(sim.margins[i])!==winner)continue;
+  const off=(tenths(sim.totals[0][i])-usual[0])**2+(tenths(sim.totals[1][i])-usual[1])**2;
+  if(off<least||(off===least&&i<best)){best=i;least=off}
+ }
+ return best;
+}
 // Each run choice returns {run, kind, count}: the run number, what was picked and how many runs it was picked from.
 function typicalRun(sim){return {run:middleRun(sim,sim.runOrder),kind:'typical',count:sim.runs}}
-// The median run among those the less likely side wins; the typical run (kind 'typical') if there are none or the chances are level.
+// The typical run among those the less likely side wins; the typical run (kind 'typical') if there are none or the chances are level.
 function underdogRun(sim){
  const [a,b]=sim.winShare;if(a===b)return typicalRun(sim);
  const side=a<b?0:1,list=sim.runOrder.filter(i=>side===0?sim.margins[i]>0:sim.margins[i]<0);
@@ -172,6 +186,12 @@ function runSlots(sim,run){
   return {kickoff:g.kickoff,noGame:key===Infinity,players,totals:totals.map(x=>x/10),score:score.map(x=>x/10)};
  });
 }
+// What the side behind still needs once the leader's players to come have scored their projections: {target, need}, in points.
+// target is the leader's score plus those projections, to the tenth; need is what puts the trailing score a tenth above it (at least .1).
+function toPass(trailing,leading,projections){
+ const target=Math.round((100*leading+projections.reduce((z,p)=>z+Math.round(100*p),0))/10);
+ return {target:target/10,need:Math.max(1,target-tenths(trailing)+1)/10};
+}
 // Win chance [a,b] once the listed players of a run have finished: their points are fixed, everyone else's come from the simulated runs.
 function liveWinShare(sim,run,finished){
  checkRun(sim,run);
@@ -203,5 +223,5 @@ function runTimeline(sim,run){
   return {...p,score:score.map(x=>x/10),winShare:liveWinShare(sim,run,finished),leadChange,needs};
  });
 }
-root.FFFL={validate,standings,seeds,cfps,projectedCFP,forecast,deterministic,future,center,scoreSamples,copy,rng,standardError,defaultSeed,positionSpreads,simulateMatchup,matchupSeed,typicalRun,underdogRun,randomRun,runSlots,liveWinShare,runTimeline};
+root.FFFL={validate,standings,seeds,cfps,projectedCFP,forecast,deterministic,future,center,scoreSamples,copy,rng,standardError,defaultSeed,positionSpreads,simulateMatchup,matchupSeed,typicalRun,underdogRun,randomRun,runSlots,liveWinShare,runTimeline,toPass};
 })(typeof globalThis!=='undefined'?globalThis:this);

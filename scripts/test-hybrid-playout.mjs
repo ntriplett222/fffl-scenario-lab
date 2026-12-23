@@ -51,6 +51,46 @@ check('run choice and optimal lineups come from the engine', () => {
   assert.deepEqual(best.sim.projected, F.simulateMatchup(FIXTURE, 16, X, Y, { lineup: 'best' }).projected);
   assert.match(P.lineupNote(best), /^Optimal lineups/);
 });
+check('a swing is rounded from the engine\'s own shares, not from a fraction of them', () => {
+  // 20.5 rounds to 21%, but 100 * (1 - 79.5 / 100) is just under 20.5
+  assert.equal(P.swingText({ share0: [79.5, 20.5], share: [68.5, 31.5] }, 1, 10000), '21% to 32%');
+  const events = P.buildEvents(M).filter(e => e.t === 'play');
+  events.forEach((e, n) => assert.deepEqual(e.share0, n ? events[n - 1].share : sim.winShare));
+  // the biggest swings, the player of the game and the BIG SWING banner all use it
+  assert.ok(source.includes('const pair = (s, e) => swingText(e, s, M.sim.runs);') && source.includes('swingText(ev, ev.s, M.sim.runs)'));
+  assert.ok(!/chance\([^;]*wp0?\b/.test(source), 'a chance rounded from a fraction');
+});
+check('the status line\'s "needs" figure comes from the engine', () => {
+  assert.ok(source.includes('F.toPass(E.sc[behind], E.sc[ld], left[ld].map(p => p.proj))'));
+});
+check('a finished week shows no injury labels; a week in play does', () => {
+  const data = copy(FIXTURE);
+  for (const w of [3, 16]) data.weeks[w].teams[X].lineup[0].status = 'QUESTIONABLE';
+  assert.equal(data.weeks[3].phase, 'final');
+  const past = P.buildModel(data, season, { ...sel, week: 3 }), now = P.buildModel(data, season, sel);
+  assert.ok(!(P.lineupHtml(past, 0) + P.scorecardHtml(past, null)).includes('questionable'));
+  assert.ok(P.lineupHtml(now, 0).includes('questionable') && P.scorecardHtml(now, null).includes('questionable'));
+});
+check('a week in play says that points already scored are not included, once a starter has points or is locked', () => {
+  const data = copy(FIXTURE), line = /does not include points already scored this week/;
+  for (const t of Object.values(data.weeks[16].teams)) for (const p of [...t.lineup, ...t.best]) { p.points = p.points === null ? null : 0; p.locked = false; }
+  const shown = (change, week = 16) => {
+    const d = copy(data); change(d.weeks[week].teams[Y].lineup[2]);
+    return line.test(P.oddsHtml(P.buildModel(d, season, { ...sel, week })));
+  };
+  assert.equal(shown(() => {}), false, 'nothing played; 0 points is not played');
+  assert.equal(shown(p => { p.points = 4.2; }), true, 'points');
+  assert.equal(shown(p => { p.locked = true; }), true, 'locked');
+  assert.equal(shown(p => { p.points = 4.2; p.locked = true; }, 3), false, 'a finished week');
+  assert.match(P.howHtml(M), line);
+});
+check('the week and matchup are not stored, and stored ones are ignored; viewing choices are kept', () => {
+  assert.deepEqual(P.storedPrefs({ week: 3, a: X, b: Y, kind: 'random', lineup: 'best', view: 'plain', still: true, speed: 2, skin: 'nord', sound: true, music: true }),
+    { lineup: 'best', view: 'plain', still: true, speed: 2, skin: 'nord' });
+  assert.deepEqual(P.storedPrefs(null), {});
+  assert.ok(source.includes('Object.assign(P, storedPrefs(JSON.parse(') && source.includes('setItem(KEY, JSON.stringify(storedPrefs(P)))'));
+  assert.equal((source.match(/localStorage\./g) || []).length, 2);
+});
 check('picker: the default week is the current one, else the latest; real matchups first; teams without one are listed and can be picked', () => {
   assert.equal(P.weekList(FIXTURE).initial, 16);
   assert.equal(P.weekList({ weeks: { 1: { phase: 'final' }, 2: { phase: 'final' } } }).initial, 2);
